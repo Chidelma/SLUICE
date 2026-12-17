@@ -331,10 +331,23 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     (`recent_activity`, `ActivityView`). Each app has a **Recent
     Activity…** item in the drive's menu. The list is not saved: it starts
     empty after a restart.)
-16. App icon. (Next. The owner chose logo concept 2d, "Rising Steps": a
-    drive at the bottom with chevrons climbing to a bucket at the top. A
-    full-color app icon on each system, and a one-color menu bar and tray
-    icon.)
+16. App icon. (Done. The owner chose logo concept 2d, "Rising Steps": a
+    drive at the bottom with chevrons climbing to a bucket at the top. The
+    sources are `packaging/icons/sluice.svg` (full color) and
+    `sluice-mono.svg` (one color). The macOS app icon set, the menu bar
+    template image, the Windows `.ico` files and the Linux icon are made from
+    them. The macOS menu bar draws the logo and adds a small SF Symbol for
+    syncing, paused, waiting for the drive and needs attention
+    (`MenuBarImage`, `StatusSymbol.badge`). The Windows tray shows the logo
+    with a dot in the tone's color (`AppIcons`). The Linux tray keeps the
+    theme's status icons, because a custom icon name only works once the
+    package is installed.)
+17. Interface polish from Swarx. (Next. The owner asked to use Swarx as the
+    UI/UX reference. Planned: Windows pop-up window above the tray that hides
+    when it loses focus, DPI-correct size, update rows in place on Windows
+    and GTK, clearer names for the row action button, color only the status
+    icon, Cmd+Q and Ctrl+Q, fewer refreshes when nothing syncs, and a macOS
+    Settings window. The Windows theme colors were done in slice 16.)
 
 ## Open questions
 

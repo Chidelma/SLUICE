@@ -27,4 +27,14 @@ struct StatusSymbolTests {
         #expect(PairTone.of(.driveMissing) == .quiet)
         #expect(StatusSymbol.forPair(.driveMissing) != StatusSymbol.forPair(.paused))
     }
+
+    @Test func aCalmMenuBarShowsOnlyTheLogo() {
+        #expect(StatusSymbol.badge(.upToDate) == nil)
+        #expect(StatusSymbol.badge(.empty) == nil)
+    }
+
+    @Test func everyOtherStateAddsItsOwnMark() {
+        let kinds: [OverallKind] = [.syncing, .paused, .waitingForDrive, .needsAttention]
+        #expect(Set(kinds.compactMap(StatusSymbol.badge)).count == kinds.count)
+    }
 }

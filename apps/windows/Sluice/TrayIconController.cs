@@ -1,8 +1,7 @@
 using System;
 using H.NotifyIcon;
-using Microsoft.UI;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Sluice.Bridge;
 using Sluice.Kit;
 
@@ -10,7 +9,6 @@ namespace Sluice;
 
 public sealed class TrayIconController : IDisposable
 {
-    private const string IconLetter = "S";
     private readonly TaskbarIcon icon;
     private PairTone shownTone = PairTone.Quiet;
 
@@ -52,14 +50,7 @@ public sealed class TrayIconController : IDisposable
         icon.IconSource = CreateIconSource(tone);
     }
 
-    private static GeneratedIconSource CreateIconSource(PairTone tone) =>
-        new()
-        {
-            Text = IconLetter,
-            Foreground = new SolidColorBrush(Colors.White),
-            Background = new SolidColorBrush(ToneBrushes.TrayColor(tone)),
-            FontWeight = Microsoft.UI.Text.FontWeights.Bold,
-        };
+    private static BitmapImage CreateIconSource(PairTone tone) => new(AppIcons.TrayIcon(tone));
 
     private static MenuFlyout CreateMenu(MainWindow window, SyncModel model)
     {

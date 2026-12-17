@@ -12,6 +12,16 @@ public enum StatusSymbol {
         }
     }
 
+    public static func badge(_ kind: OverallKind) -> String? {
+        switch kind {
+        case .empty, .upToDate: nil
+        case .syncing: "arrow.triangle.2.circlepath"
+        case .paused: "pause.fill"
+        case .waitingForDrive: "questionmark"
+        case .needsAttention: "exclamationmark"
+        }
+    }
+
     public static func forPair(_ state: PairStateKind) -> String {
         switch state {
         case .starting, .syncing: "arrow.triangle.2.circlepath"

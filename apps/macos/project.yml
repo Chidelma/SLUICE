@@ -55,6 +55,7 @@ targets:
         PRODUCT_NAME: Sluice
         INFOPLIST_KEY_CFBundleDisplayName: Sluice
         INFOPLIST_KEY_LSUIElement: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         SWIFT_VERSION: "6.0"
         SWIFT_TREAT_WARNINGS_AS_ERRORS: YES

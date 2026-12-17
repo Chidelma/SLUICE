@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Sluice has its own logo: a drive at the bottom with steps rising to a
+  bucket. It is the app icon on macOS, Windows and Linux. The macOS menu bar
+  shows the logo with a small mark while syncing, paused or when something
+  needs a look; the Windows tray shows the logo with a colored dot.
+- On Windows, status colors come from the Windows theme, so they stay easy to
+  read in dark mode.
 - Each drive's menu has **Recent Activity…**, a list of the last 50 files
   that were uploaded, copied to the drive, moved to the deleted area or
   failed, with when it happened.

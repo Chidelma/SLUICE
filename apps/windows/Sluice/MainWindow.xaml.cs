@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new SizeInt32(Width, Height));
         AppWindow.Closing += HideInsteadOfClosing;
+        AppWindow.SetIcon(AppIcons.AppIcon);
         WriteLabels();
         ShowFailure(failure);
         Refresh();
