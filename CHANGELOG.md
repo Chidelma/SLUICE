@@ -16,6 +16,11 @@
 - `sluice-engine`: full two-way sync passes with conflict copies, a delete
   guard, case-clash detection, change checks before every action, and a
   limit on parallel transfers.
+- macOS menu bar app (SwiftUI) and Linux app (GTK 4 with a tray icon): see
+  each folder's state, sync now, pause, allow large deletes, add and remove
+  folders, and open at login.
+- `sluice-ffi`: the bridge the apps share, with status text in plain English
+  and one check for the "add a folder" form.
 - `sluice-service`: pairs of folder and bucket with saved settings, secret keys
   in the system's secret store, syncing on folder changes and on a timer,
   pause and resume, and approval for large deletes.

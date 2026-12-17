@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "sluice-uniffi-bindgen-cs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[[bin]]
+name = "uniffi-bindgen-cs"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+uniffi-bindgen-cs = { git = "https://github.com/NordSecurity/uniffi-bindgen-cs", tag = "v0.12.1+v0.32.2" }

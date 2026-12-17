@@ -1,0 +1,144 @@
+use sluice_service::{PairState, PairStatus, SyncSummary};
+
+use crate::{OverallKind, OverallView, PairStateKind};
+
+pub struct StatusText;
+
+impl StatusText {
+    const MILLIS_PER_MINUTE: i64 = 60_000;
+    const MINUTES_PER_HOUR: i64 = 60;
+    const HOURS_PER_DAY: i64 = 24;
+    const NOT_SYNCED_YET: &'static str = "Not synced yet";
+    const NO_CHANGES: &'static str = "no changes";
+    const SEPARATOR: &'static str = " · ";
+
+    pub fn headline(state: &PairState) -> String {
+        let text = match state {
+            PairState::Starting => "Starting",
+            PairState::Syncing => "Syncing",
+            PairState::Idle => "Up to date",
+            PairState::Paused => "Paused",
+            PairState::NeedsApproval(_) => "Waiting for your approval",
+            PairState::Failed(_) => "Not syncing",
+        };
+        text.to_string()
+    }
+
+    pub fn detail(status: &PairStatus, now_millis: i64) -> String {
+        Self::message(&status.state).unwrap_or_else(|| Self::history(status, now_millis))
+    }
+
+    pub fn ago(then_millis: i64, now_millis: i64) -> String {
+        let minutes = (now_millis - then_millis).max(0) / Self::MILLIS_PER_MINUTE;
+        Self::ago_from_minutes(minutes)
+    }
+
+    pub fn summary(summary: &SyncSummary) -> String {
+        let parts = Self::summary_parts(summary);
+        Self::join_or(parts, Self::NO_CHANGES)
+    }
+
+    pub fn overall(kinds: &[PairStateKind]) -> OverallView {
+        let kind = Self::overall_kind(kinds);
+        let waiting = kinds
+            .iter()
+            .filter(|kind| Self::needs_attention(**kind))
+            .count();
+        OverallView {
+            kind,
+            headline: Self::overall_headline(kind, waiting),
+        }
+    }
+
+    fn message(state: &PairState) -> Option<String> {
+        match state {
+            PairState::NeedsApproval(message) | PairState::Failed(message) => Some(message.clone()),
+            _ => None,
+        }
+    }
+
+    fn history(status: &PairStatus, now_millis: i64) -> String {
+        let synced = status
+            .last_synced_millis
+            .map(|then| format!("Last synced {}", Self::ago(then, now_millis)));
+        let summary = status.last_summary.as_ref().map(Self::summary);
+        let parts: Vec<String> = synced.into_iter().chain(summary).collect();
+        Self::join_or(parts, Self::NOT_SYNCED_YET)
+    }
+
+    fn ago_from_minutes(minutes: i64) -> String {
+        let hours = minutes / Self::MINUTES_PER_HOUR;
+        let days = hours / Self::HOURS_PER_DAY;
+        match (minutes, hours, days) {
+            (0, _, _) => "just now".to_string(),
+            (1, _, _) => "1 minute ago".to_string(),
+            (_, 0, _) => format!("{minutes} minutes ago"),
+            (_, 1, _) => "1 hour ago".to_string(),
+            (_, _, 0) => format!("{hours} hours ago"),
+            (_, _, 1) => "1 day ago".to_string(),
+            _ => format!("{days} days ago"),
+        }
+    }
+
+    fn summary_parts(summary: &SyncSummary) -> Vec<String> {
+        [
+            (summary.uploaded, "uploaded"),
+            (summary.downloaded, "downloaded"),
+            (summary.deleted, "deleted"),
+            (summary.conflicts, "kept as conflicts"),
+            (summary.failed, "failed"),
+        ]
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, label)| format!("{count} {label}"))
+        .collect()
+    }
+
+    fn join_or(parts: Vec<String>, empty: &str) -> String {
+        match parts.is_empty() {
+            true => empty.to_string(),
+            false => parts.join(Self::SEPARATOR),
+        }
+    }
+
+    fn overall_kind(kinds: &[PairStateKind]) -> OverallKind {
+        let all_paused = kinds.iter().all(|kind| *kind == PairStateKind::Paused);
+        match (
+            kinds.is_empty(),
+            kinds.iter().any(|kind| Self::needs_attention(*kind)),
+            kinds.iter().any(|kind| Self::is_busy(*kind)),
+            all_paused,
+        ) {
+            (true, _, _, _) => OverallKind::Empty,
+            (false, true, _, _) => OverallKind::NeedsAttention,
+            (false, false, true, _) => OverallKind::Syncing,
+            (false, false, false, true) => OverallKind::Paused,
+            (false, false, false, false) => OverallKind::UpToDate,
+        }
+    }
+
+    fn needs_attention(kind: PairStateKind) -> bool {
+        matches!(kind, PairStateKind::NeedsApproval | PairStateKind::Failed)
+    }
+
+    fn is_busy(kind: PairStateKind) -> bool {
+        matches!(kind, PairStateKind::Syncing | PairStateKind::Starting)
+    }
+
+    fn overall_headline(kind: OverallKind, waiting: usize) -> String {
+        match kind {
+            OverallKind::Empty => "No folders yet".to_string(),
+            OverallKind::UpToDate => "Everything is up to date".to_string(),
+            OverallKind::Syncing => "Syncing".to_string(),
+            OverallKind::Paused => "Syncing is paused".to_string(),
+            OverallKind::NeedsAttention => Self::waiting_text(waiting),
+        }
+    }
+
+    fn waiting_text(waiting: usize) -> String {
+        match waiting {
+            1 => "1 folder needs your attention".to_string(),
+            _ => format!("{waiting} folders need your attention"),
+        }
+    }
+}

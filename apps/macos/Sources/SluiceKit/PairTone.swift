@@ -1,0 +1,17 @@
+import SluiceBridge
+
+public enum PairTone: Sendable, Equatable {
+    case calm
+    case busy
+    case quiet
+    case warning
+
+    public static func of(_ state: PairStateKind) -> PairTone {
+        switch state {
+        case .idle: .calm
+        case .starting, .syncing: .busy
+        case .paused: .quiet
+        case .needsApproval, .failed: .warning
+        }
+    }
+}

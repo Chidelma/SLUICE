@@ -1,0 +1,25 @@
+import SluiceBridge
+import SluiceKit
+import Testing
+
+struct StatusSymbolTests {
+    @Test func everyOverallKindHasASymbol() {
+        let kinds: [OverallKind] = [.empty, .upToDate, .syncing, .paused, .needsAttention]
+        #expect(Set(kinds.map(StatusSymbol.forOverall)).count == kinds.count)
+    }
+
+    @Test func aWaitingPairWarns() {
+        #expect(PairTone.of(.needsApproval) == .warning)
+        #expect(PairTone.of(.failed) == .warning)
+    }
+
+    @Test func aSyncingPairIsBusy() {
+        #expect(PairTone.of(.syncing) == .busy)
+        #expect(StatusSymbol.forPair(.syncing) == StatusSymbol.forPair(.starting))
+    }
+
+    @Test func anIdlePairIsCalm() {
+        #expect(PairTone.of(.idle) == .calm)
+        #expect(PairTone.of(.paused) == .quiet)
+    }
+}

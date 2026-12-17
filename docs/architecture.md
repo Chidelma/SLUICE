@@ -187,8 +187,26 @@ Manager, Secret Service), never in the record or in settings files.
    Keychain, Credential Manager, Secret Service), never in a file. Pause,
    resume, "sync now" and "allow the deletes" are commands to the pair's
    worker.)
-6. macOS app (UniFFI bridge, SwiftUI).
-7. Linux app (GTK 4).
+6. macOS app (UniFFI bridge, SwiftUI). (Done. `sluice-ffi` is the one bridge
+   for every app: `SluiceBridge` opens the service in the system's data
+   folder (`dirs::data_dir()/Sluice`) with the system secret store, and gives
+   each pair as a `PairView` with its headline and detail text already
+   written in plain English (`StatusText`), plus one overall state for the
+   menu bar or tray. `FormCheck` checks the "add a folder" form the same way
+   on every system. Reads take a shared lock, so the status keeps updating
+   while a slow connection check runs. The macOS app in `apps/macos`
+   (XcodeGen, `scripts/gates-macos.sh`) is a menu bar app: the menu shows the
+   overall state, each folder with its state and last sync, conflict copies
+   and problems, and a menu per folder (sync now, pause or resume, allow the
+   deletes, show in Finder, remove with a confirmation). "Add Folder" opens a
+   window that checks the form, can test the connection, and adds the
+   folder; slow calls run off the main thread. Open at Login uses
+   `SMAppService`.)
+7. Linux app (GTK 4). (Done. `crates/sluice-gtk`, binary `sluice`, built
+   only on Linux: a window with the same list and per-folder menu, an "Add a
+   Folder" dialog, a tray icon through StatusNotifierItem (`ksni`) with Open,
+   Sync All and Quit, and Open at Login through an autostart desktop file.
+   Without a tray, closing the window quits Sluice.)
 8. Windows app (WinUI 3).
 9. Packaging and release CI.
 

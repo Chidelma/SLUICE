@@ -1,3 +1,9 @@
 /target/
 /dist/
 .DS_Store
+*.xcodeproj/
+DerivedData/
+xcuserdata/
+*.xcresult
+apps/macos/Generated/
+tools/uniffi-bindgen-cs/target/

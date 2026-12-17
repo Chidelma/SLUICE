@@ -1,0 +1,39 @@
+use sluice_ffi::{OverallKind, PairStateKind};
+
+pub struct StateLook;
+
+impl StateLook {
+    pub const CALM: &'static str = "sluice-calm";
+    pub const BUSY: &'static str = "sluice-busy";
+    pub const QUIET: &'static str = "sluice-quiet";
+    pub const WARNING: &'static str = "sluice-warning";
+
+    pub fn pair_icon(state: PairStateKind) -> &'static str {
+        match state {
+            PairStateKind::Starting | PairStateKind::Syncing => "emblem-synchronizing-symbolic",
+            PairStateKind::Idle => "emblem-ok-symbolic",
+            PairStateKind::Paused => "media-playback-pause-symbolic",
+            PairStateKind::NeedsApproval => "dialog-question-symbolic",
+            PairStateKind::Failed => "dialog-warning-symbolic",
+        }
+    }
+
+    pub fn pair_style(state: PairStateKind) -> &'static str {
+        match state {
+            PairStateKind::Idle => Self::CALM,
+            PairStateKind::Starting | PairStateKind::Syncing => Self::BUSY,
+            PairStateKind::Paused => Self::QUIET,
+            PairStateKind::NeedsApproval | PairStateKind::Failed => Self::WARNING,
+        }
+    }
+
+    pub fn overall_icon(kind: OverallKind) -> &'static str {
+        match kind {
+            OverallKind::Empty => "folder-remote-symbolic",
+            OverallKind::UpToDate => "emblem-ok-symbolic",
+            OverallKind::Syncing => "emblem-synchronizing-symbolic",
+            OverallKind::Paused => "media-playback-pause-symbolic",
+            OverallKind::NeedsAttention => "dialog-warning-symbolic",
+        }
+    }
+}
