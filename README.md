@@ -14,8 +14,7 @@ controlled, visible channel between your files and your bucket.
 
 The sync core, the S3 client, the drive scanner, the background service and
 native apps for macOS, Windows and Linux are built, with packages for each.
-Sluice is now becoming a one-way mirror from the drive to the bucket, with
-browser sign-in for Amazon S3. No release has been published yet, and the
+Sluice is a one-way mirror from the drive to the bucket. No release has been published yet, and the
 packages are not signed. See
 [docs/architecture.md](docs/architecture.md).
 

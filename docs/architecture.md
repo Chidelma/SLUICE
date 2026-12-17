@@ -256,8 +256,10 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     bucket or this drive's own claim. Each pass finds the drive by its id
     (`DriveFinder`) and checks the claim first. The download, conflict and
     delete-on-the-drive code is gone.)
-12. Sign in with AWS in the browser for Amazon S3; access keys stay for
-    other providers.
+12. Browser sign-in for Amazon S3. (Not now: the owner chose on 2026-12-17 to
+    keep access keys for every provider. The AWS browser sign-in ends after
+    at most 12 hours unless the account raises its "Sign-in duration", which
+    does not suit a program that syncs all day.)
 
 ## Open questions
 
@@ -268,7 +270,6 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   metadata at upload would avoid that.
 - The drive's folder watch stays on the old place when a drive comes back
   under a new name; until Sluice restarts, the timer finds its changes.
-- Amazon S3 sign-in in the browser (slice 12).
 - The macOS and Windows apps have no app icon yet (the Linux icon in
   `packaging/linux` is a first draft); the owner chooses the final icon.
 - Signing and notarizing the macOS package and signing the Windows app.
