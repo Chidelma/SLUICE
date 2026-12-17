@@ -8,9 +8,9 @@ impl DriveLetters {
     const LETTER_COUNT: u8 = 26;
     #[cfg(windows)]
     const USABLE_KINDS: [u32; 3] = [
-        windows_sys::Win32::Storage::FileSystem::DRIVE_REMOVABLE,
-        windows_sys::Win32::Storage::FileSystem::DRIVE_FIXED,
-        windows_sys::Win32::Storage::FileSystem::DRIVE_REMOTE,
+        windows_sys::Win32::System::WindowsProgramming::DRIVE_REMOVABLE,
+        windows_sys::Win32::System::WindowsProgramming::DRIVE_FIXED,
+        windows_sys::Win32::System::WindowsProgramming::DRIVE_REMOTE,
     ];
 
     pub fn in_mask(mask: u32) -> Vec<char> {
