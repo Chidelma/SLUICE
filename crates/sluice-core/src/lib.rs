@@ -1,3 +1,4 @@
+mod atomic_file;
 mod change;
 mod local_file;
 mod path_error;
@@ -14,6 +15,7 @@ mod sync_decision;
 mod sync_record;
 mod synced_file;
 
+pub use atomic_file::AtomicFile;
 pub use change::Change;
 pub use local_file::LocalFile;
 pub use path_error::PathError;

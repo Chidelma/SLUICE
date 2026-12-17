@@ -41,7 +41,9 @@ own data folder (never inside the synced folder):
 
 - macOS: `~/Library/Application Support/Sluice/pairs/<pair>/sync-record.jsonl`
 - Windows: `%APPDATA%\Sluice\pairs\<pair>\sync-record.jsonl`
-- Linux: `~/.local/share/sluice/pairs/<pair>/sync-record.jsonl`
+- Linux: `~/.local/share/Sluice/pairs/<pair>/sync-record.jsonl`
+
+The pair settings sit beside them in `pairs.json`.
 
 The file is JSON Lines: a header line with the format and version, then one
 JSON object per file. Sluice writes a new copy next to it and renames it into
@@ -126,6 +128,7 @@ Each layer depends only on the layers below it.
 | Remote | `crates/sluice-s3` | Rust | Lists, reads, writes and deletes objects on any S3-compatible service. |
 | Local | `crates/sluice-local` | Rust | Scans a folder or volume, applies ignore rules, watches for changes. |
 | Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
+| Service | `crates/sluice-service` | Rust | Pair settings, secret keys, folder watching, a worker per pair, and each pair's status. |
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, transfer with a limit on parallel work, update the record. |
 | Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
 | macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
@@ -168,8 +171,22 @@ Manager, Secret Service), never in the record or in settings files.
    that is renamed into place only if the local file is still as expected.
    The record is saved every 200 steps and at the end.)
 4. Watching: file system events start a pass; a full scan on a timer catches
-   missed events.
-5. Credentials and pair settings, stored per system.
+   missed events. (Done, in `sluice-service`. Each pair has its own worker
+   task. A change in the folder starts a pass once the folder has been quiet
+   for 2 seconds; a pass also runs every 5 minutes (the pair's
+   `check_minutes`) to see changes made in the bucket, and when the user asks.
+   Read-only events and `.sluice-part` files are not changes. If the folder
+   cannot be watched, the pair says so and relies on the timer.)
+5. Credentials and pair settings, stored per system. (Done, in
+   `sluice-service`. `SyncService` adds a pair only after it reached the
+   bucket, refuses a folder that is missing or inside, or around, another
+   synced folder or Sluice's data folder, and keeps each pair's status: Starting,
+   Syncing, Idle, Paused, Needs approval (the delete guard) or Failed. Settings
+   are `pairs.json` in the data folder, written in one rename; secret keys are
+   in the system's secret store under the service name `Sluice` (keyring 3:
+   Keychain, Credential Manager, Secret Service), never in a file. Pause,
+   resume, "sync now" and "allow the deletes" are commands to the pair's
+   worker.)
 6. macOS app (UniFFI bridge, SwiftUI).
 7. Linux app (GTK 4).
 8. Windows app (WinUI 3).

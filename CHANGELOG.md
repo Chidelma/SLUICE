@@ -16,5 +16,8 @@
 - `sluice-engine`: full two-way sync passes with conflict copies, a delete
   guard, case-clash detection, change checks before every action, and a
   limit on parallel transfers.
+- `sluice-service`: pairs of folder and bucket with saved settings, secret keys
+  in the system's secret store, syncing on folder changes and on a timer,
+  pause and resume, and approval for large deletes.
 - `sluice-s3`: list, upload (in parts for large files), download, delete and
   connection check for any S3-compatible service.

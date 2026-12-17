@@ -1,0 +1,270 @@
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use sluice_core::RelativePath;
+use sluice_service::{
+    MemorySecrets, PairSetup, PairState, PairStatus, SecretStore, ServiceError, SettingsFile,
+    SyncService,
+};
+use sluice_test_server::TestServer;
+use tempfile::TempDir;
+use tokio::runtime::Runtime;
+
+struct Fixture {
+    runtime: Runtime,
+    server: TestServer,
+    folder: TempDir,
+    data: TempDir,
+    secrets: Arc<MemorySecrets>,
+}
+
+impl Fixture {
+    fn start() -> Self {
+        let runtime = Runtime::new().unwrap();
+        let server = runtime.block_on(TestServer::start());
+        Self {
+            runtime,
+            server,
+            folder: TempDir::new().unwrap(),
+            data: TempDir::new().unwrap(),
+            secrets: Arc::new(MemorySecrets::new()),
+        }
+    }
+
+    fn open(&self) -> SyncService {
+        SyncService::open(self.data.path(), self.secrets.clone()).unwrap()
+    }
+
+    fn setup(&self, folder: &Path, secret: &str) -> PairSetup {
+        PairSetup {
+            name: "Documents".to_string(),
+            local_folder: folder.display().to_string(),
+            endpoint: self.server.endpoint.clone(),
+            region: "us-east-1".to_string(),
+            bucket: TestServer::BUCKET.to_string(),
+            prefix: "laptop".to_string(),
+            key_id: TestServer::KEY_ID.to_string(),
+            secret: secret.to_string(),
+        }
+    }
+
+    fn add(&self, service: &SyncService) -> String {
+        service
+            .add_pair(&self.setup(self.folder.path(), TestServer::SECRET))
+            .unwrap()
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        fs::write(self.folder.path().join(name), text).unwrap();
+    }
+
+    fn remote_has(&self, name: &str) -> bool {
+        let path = RelativePath::parse(name).unwrap();
+        self.runtime
+            .block_on(self.server.store("laptop").head(&path))
+            .unwrap()
+            .is_some()
+    }
+
+    fn put_remote(&self, name: &str, text: &str) {
+        let scratch = TempDir::new().unwrap();
+        let file = scratch.path().join("upload");
+        fs::write(&file, text).unwrap();
+        let path = RelativePath::parse(name).unwrap();
+        self.runtime
+            .block_on(self.server.store("laptop").upload(&path, &file))
+            .unwrap();
+    }
+}
+
+fn wait_for(what: &str, check: impl Fn() -> bool) {
+    let started = Instant::now();
+    while !check() {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "timed out waiting for {what}"
+        );
+        thread::sleep(Duration::from_millis(100));
+    }
+}
+
+fn status(service: &SyncService, id: &str) -> PairStatus {
+    service
+        .statuses()
+        .into_iter()
+        .find(|status| status.id == id)
+        .unwrap()
+}
+
+fn uploaded(service: &SyncService, id: &str) -> u64 {
+    status(service, id)
+        .last_summary
+        .map(|summary| summary.uploaded)
+        .unwrap_or(0)
+}
+
+#[test]
+fn adding_a_pair_uploads_its_files() {
+    let fixture = Fixture::start();
+    fixture.write("a.txt", "one");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || uploaded(&service, &id) == 1);
+    assert!(fixture.remote_has("a.txt"));
+    assert_eq!(status(&service, &id).state, PairState::Idle);
+}
+
+#[test]
+fn a_local_change_syncs_without_asking() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    fixture.write("later.txt", "new");
+    wait_for("the watcher to upload the new file", || {
+        fixture.remote_has("later.txt")
+    });
+}
+
+#[test]
+fn sync_now_downloads_remote_changes() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    fixture.put_remote("from-phone.txt", "hello");
+    service.sync_now(&id).unwrap();
+    wait_for("the download", || {
+        fixture.folder.path().join("from-phone.txt").exists()
+    });
+}
+
+#[test]
+fn a_wrong_secret_is_refused() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), "wrong"));
+    assert!(matches!(result, Err(ServiceError::Connection(_))));
+    assert!(service.statuses().is_empty());
+}
+
+#[test]
+fn a_missing_folder_is_refused() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let missing = fixture.folder.path().join("missing");
+    let result = service.add_pair(&fixture.setup(&missing, TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::MissingFolder(_))));
+}
+
+#[test]
+fn a_folder_inside_a_synced_folder_is_refused() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    fixture.add(&service);
+    let inner = fixture.folder.path().join("inner");
+    fs::create_dir(&inner).unwrap();
+    let result = service.add_pair(&fixture.setup(&inner, TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::OverlappingFolder(_))));
+}
+
+#[test]
+fn pairs_come_back_after_a_restart() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    service.shutdown();
+    fixture.write("while-closed.txt", "x");
+    let reopened = fixture.open();
+    wait_for("the upload after restart", || {
+        fixture.remote_has("while-closed.txt")
+    });
+    assert_eq!(reopened.statuses().len(), 1);
+}
+
+#[test]
+fn a_paused_pair_does_not_sync_until_resumed() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    service.set_paused(&id, true).unwrap();
+    wait_for("the paused state", || {
+        status(&service, &id).state == PairState::Paused
+    });
+    fixture.write("waiting.txt", "x");
+    service.sync_now(&id).unwrap();
+    thread::sleep(Duration::from_secs(3));
+    assert!(!fixture.remote_has("waiting.txt"));
+    service.set_paused(&id, false).unwrap();
+    wait_for("the upload after resume", || {
+        fixture.remote_has("waiting.txt")
+    });
+}
+
+#[test]
+fn removing_a_pair_forgets_it_and_its_secret() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    service.remove_pair(&id).unwrap();
+    assert!(service.statuses().is_empty());
+    assert!(service.settings().is_empty());
+    assert_eq!(fixture.secrets.load(&id).unwrap(), None);
+}
+
+#[test]
+fn many_deletes_wait_for_approval() {
+    let fixture = Fixture::start();
+    for number in 0..25 {
+        fixture.write(&format!("file-{number}.txt"), "x");
+    }
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the uploads", || uploaded(&service, &id) == 25);
+    for number in 0..25 {
+        fs::remove_file(fixture.folder.path().join(format!("file-{number}.txt"))).unwrap();
+    }
+    service.sync_now(&id).unwrap();
+    wait_for("the approval request", || {
+        matches!(status(&service, &id).state, PairState::NeedsApproval(_))
+    });
+    assert!(fixture.remote_has("file-7.txt"));
+    service.allow_deletes(&id).unwrap();
+    wait_for("the deletes", || !fixture.remote_has("file-7.txt"));
+}
+
+#[test]
+fn a_pair_without_its_secret_shows_a_failure() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    service.shutdown();
+    fixture.secrets.delete(&id).unwrap();
+    let reopened = fixture.open();
+    assert!(matches!(status(&reopened, &id).state, PairState::Failed(_)));
+}
+
+#[test]
+fn settings_are_saved_as_a_file() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    fixture.add(&service);
+    let saved = SettingsFile::in_folder(fixture.data.path()).load().unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].bucket, TestServer::BUCKET);
+    let text = fs::read_to_string(fixture.data.path().join("pairs.json")).unwrap();
+    assert!(!text.contains(TestServer::SECRET));
+}
