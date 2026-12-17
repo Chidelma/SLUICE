@@ -114,7 +114,14 @@ Manager, Secret Service), never in the record or in settings files.
 0. Rust workspace, `sluice-core` (safe paths, sync decisions, sync record
    file), and the gates. (Done.)
 1. Remote: `sluice-s3` lists a prefix, uploads, downloads and deletes, tested
-   against a local S3-compatible server.
+   against a local S3-compatible server. (Done. `RemoteStore` uses the
+   official AWS SDK with path-style addressing and checksums only when the
+   service requires them, which most S3-compatible services need. Files over
+   64 MiB upload in parts of at least 16 MiB, never more than 10,000 parts; a
+   failed multipart upload is aborted. A listing that gives no ETag is
+   completed with a HEAD request per object. Keys that are not safe relative
+   paths, such as folder markers, are skipped and named in the listing. The
+   tests run `s3s-fs` as an S3 server on 127.0.0.1.)
 2. Local: `sluice-local` scans a folder or volume into `LocalFile` values, with
    default ignore rules (`.git`, `node_modules`, build folders, system files).
 3. Engine: one full sync pass for one pair, with conflict copies, a limit on
@@ -133,8 +140,6 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
 
 ## Open questions
 
-- Which S3 library to use in slice 1 (the official AWS SDK, or a smaller
-  request signer with a plain HTTP client).
 - How to compare content on the first sync when the ETag is not an MD5 hash
   (multipart uploads). Plan: Sluice stores a SHA-256 of each file in the
   object's metadata when it uploads, and compares hashes when both are known.

@@ -1,0 +1,152 @@
+mod support;
+
+use std::fs;
+
+use sluice_core::RelativePath;
+use sluice_s3::{AccessKey, RemoteStore, TransferSizes};
+use support::{KEY_ID, TestServer};
+use tempfile::TempDir;
+
+fn path(text: &str) -> RelativePath {
+    RelativePath::parse(text).unwrap()
+}
+
+async fn upload_text(store: &RemoteStore, name: &str, text: &str) -> sluice_core::RemoteObject {
+    let folder = TempDir::new().unwrap();
+    let file = folder.path().join("upload");
+    fs::write(&file, text).unwrap();
+    store.upload(&path(name), &file).await.unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn check_bucket_accepts_the_bucket() {
+    let server = TestServer::start().await;
+    server.store("").check_bucket().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_secret_is_refused() {
+    let server = TestServer::start().await;
+    let store = server.store_with_key("", &AccessKey::new(KEY_ID, "wrong-secret"));
+    assert!(store.list().await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_bucket_lists_nothing() {
+    let server = TestServer::start().await;
+    let listing = server.store("").list().await.unwrap();
+    assert!(listing.objects.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_shows_in_the_listing() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    let uploaded = upload_text(&store, "notes/today.txt", "hello").await;
+    let listing = store.list().await.unwrap();
+    assert_eq!(
+        listing.objects.get(&path("notes/today.txt")),
+        Some(&uploaded)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_reports_size_and_etag() {
+    let server = TestServer::start().await;
+    let uploaded = upload_text(&server.store(""), "a.txt", "hello").await;
+    assert_eq!(uploaded.size, 5);
+    assert!(!uploaded.etag.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prefix_keeps_objects_in_its_folder() {
+    let server = TestServer::start().await;
+    upload_text(&server.store("laptop"), "a.txt", "hello").await;
+    let whole_bucket = server.store("").list().await.unwrap();
+    assert!(whole_bucket.objects.contains_key(&path("laptop/a.txt")));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prefix_lists_only_its_folder() {
+    let server = TestServer::start().await;
+    upload_text(&server.store("laptop"), "a.txt", "hello").await;
+    upload_text(&server.store("phone"), "b.txt", "hello").await;
+    let laptop = server.store("laptop/").list().await.unwrap();
+    assert_eq!(
+        laptop.objects.keys().collect::<Vec<_>>(),
+        vec![&path("a.txt")]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_download_writes_the_content() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    let uploaded = upload_text(&store, "a.txt", "hello world").await;
+    let folder = TempDir::new().unwrap();
+    let destination = folder.path().join("copy");
+    let downloaded = store.download(&path("a.txt"), &destination).await.unwrap();
+    assert_eq!(fs::read_to_string(&destination).unwrap(), "hello world");
+    assert_eq!(downloaded, uploaded);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn downloading_a_missing_object_fails() {
+    let server = TestServer::start().await;
+    let folder = TempDir::new().unwrap();
+    let result = server
+        .store("")
+        .download(&path("missing.txt"), &folder.path().join("copy"))
+        .await;
+    assert!(result.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn head_finds_an_object() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    let uploaded = upload_text(&store, "a.txt", "hello").await;
+    assert_eq!(store.head(&path("a.txt")).await.unwrap(), Some(uploaded));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn head_of_a_missing_object_is_none() {
+    let server = TestServer::start().await;
+    assert_eq!(
+        server.store("").head(&path("missing.txt")).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn delete_removes_the_object() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    upload_text(&store, "a.txt", "hello").await;
+    store.delete(&path("a.txt")).await.unwrap();
+    assert_eq!(store.head(&path("a.txt")).await.unwrap(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_large_file_uploads_in_parts_and_downloads_whole() {
+    let server = TestServer::start().await;
+    let sizes = TransferSizes {
+        multipart_threshold: 5 * 1024 * 1024,
+        part_size: 5 * 1024 * 1024,
+    };
+    let store = server.store("").with_sizes(sizes);
+    let folder = TempDir::new().unwrap();
+    let source = folder.path().join("large");
+    let content: Vec<u8> = (0..11 * 1024 * 1024)
+        .map(|index| (index % 251) as u8)
+        .collect();
+    fs::write(&source, &content).unwrap();
+    let uploaded = store.upload(&path("large.bin"), &source).await.unwrap();
+    let destination = folder.path().join("copy");
+    store
+        .download(&path("large.bin"), &destination)
+        .await
+        .unwrap();
+    assert_eq!(uploaded.size, content.len() as u64);
+    assert_eq!(fs::read(&destination).unwrap(), content);
+}

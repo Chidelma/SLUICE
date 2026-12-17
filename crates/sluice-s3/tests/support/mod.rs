@@ -1,0 +1,65 @@
+use std::fs;
+
+use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
+use s3s::auth::SimpleAuth;
+use s3s::service::S3ServiceBuilder;
+use s3s_fs::FileSystem;
+use sluice_s3::{AccessKey, RemoteSettings, RemoteStore};
+use tempfile::TempDir;
+use tokio::net::TcpListener;
+use tokio::task::JoinHandle;
+
+pub const BUCKET: &str = "sluice-test";
+pub const KEY_ID: &str = "test-key";
+pub const SECRET: &str = "test-secret-value";
+
+pub struct TestServer {
+    pub endpoint: String,
+    _root: TempDir,
+    task: JoinHandle<()>,
+}
+
+impl TestServer {
+    pub async fn start() -> Self {
+        let root = TempDir::new().unwrap();
+        fs::create_dir(root.path().join(BUCKET)).unwrap();
+        let mut builder = S3ServiceBuilder::new(FileSystem::new(root.path()).unwrap());
+        builder.set_auth(SimpleAuth::from_single(KEY_ID, SECRET));
+        let service = builder.build();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move {
+            let server = ConnectionBuilder::new(TokioExecutor::new());
+            loop {
+                let (socket, _) = listener.accept().await.unwrap();
+                let connection = server
+                    .serve_connection(TokioIo::new(socket), service.clone())
+                    .into_owned();
+                tokio::spawn(async move {
+                    let _ = connection.await;
+                });
+            }
+        });
+        Self {
+            endpoint,
+            _root: root,
+            task,
+        }
+    }
+
+    pub fn store(&self, prefix: &str) -> RemoteStore {
+        self.store_with_key(prefix, &AccessKey::new(KEY_ID, SECRET))
+    }
+
+    pub fn store_with_key(&self, prefix: &str, key: &AccessKey) -> RemoteStore {
+        let settings = RemoteSettings::new(&self.endpoint, "us-east-1", BUCKET, prefix).unwrap();
+        RemoteStore::connect(&settings, key)
+    }
+}
+
+impl Drop for TestServer {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}

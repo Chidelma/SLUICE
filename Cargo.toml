@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/sluice-core"]
+members = ["crates/sluice-core", "crates/sluice-s3"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,11 +10,17 @@ publish = false
 license = "MIT"
 
 [workspace.dependencies]
+aws-sdk-s3 = { version = "1.166", features = ["behavior-version-latest"] }
+hyper-util = { version = "0.1", features = ["server-auto", "http1", "tokio"] }
+s3s = "0.17"
+s3s-fs = "0.17"
+tokio = { version = "1", features = ["fs", "io-util", "rt", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 thiserror = "2"
 sluice-core = { path = "crates/sluice-core" }
+sluice-s3 = { path = "crates/sluice-s3" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
