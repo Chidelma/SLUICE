@@ -207,7 +207,15 @@ Manager, Secret Service), never in the record or in settings files.
    Folder" dialog, a tray icon through StatusNotifierItem (`ksni`) with Open,
    Sync All and Quit, and Open at Login through an autostart desktop file.
    Without a tray, closing the window quits Sluice.)
-8. Windows app (WinUI 3).
+8. Windows app (WinUI 3). (Done. `apps/windows`: `SluiceBridge` holds the C#
+   bindings made by `uniffi-bindgen-cs` (`scripts/windows-bridge.ps1`),
+   `SluiceKit` the tested model (`SyncModel`, `StateLook`), and `Sluice` the
+   WinUI 3 app: a window with the same list and per-folder menu, an "Add a
+   Folder" dialog with a folder picker and a connection test, and a
+   notification area icon (H.NotifyIcon) whose colour shows the overall
+   state. Closing the window hides it; Quit stops the sync service first.
+   Open at Sign-in uses the user's Run key. Gates: `scripts/gates-windows.ps1`
+   in the Windows lane.)
 9. Packaging and release CI.
 
 Later: files that stay in the bucket until opened (File Provider on macOS,

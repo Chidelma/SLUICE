@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using Sluice.Bridge;
+
+namespace Sluice.Kit.Tests;
+
+public sealed class FakeBridge(string? failure = null) : ISluiceBridge
+{
+    private readonly List<PairView> pairs = [];
+
+    public List<string> Calls { get; } = [];
+
+    public string AddPair(PairForm form)
+    {
+        Record($"add {form.Name}");
+        pairs.Add(View(form.Name));
+        return "pair-1";
+    }
+
+    public void AllowDeletes(string id) => Record($"allow {id}");
+
+    public string DataFolder() => "data";
+
+    public string? FormProblem(PairForm form) => form.Bucket.Length == 0 ? "Enter the bucket name." : null;
+
+    public OverallView Overall() => new(pairs.Count == 0 ? OverallKind.Empty : OverallKind.UpToDate, "headline");
+
+    public PairView[] Pairs() => [.. pairs];
+
+    public void RemovePair(string id) => Record($"remove {id}");
+
+    public void SetPaused(string id, bool paused) => Record($"pause {id} {paused}");
+
+    public void Shutdown() => Calls.Add("shutdown");
+
+    public void SyncAll() => Record("sync all");
+
+    public void SyncNow(string id) => Record($"sync {id}");
+
+    public void TestConnection(PairForm form) => Record($"test {form.Bucket}");
+
+    public static PairView View(string name) =>
+        new("pair-1", name, $"C:\\{name}", $"bucket/{name}/", PairStateKind.Idle, "Up to date", "Last synced just now", 0, null, [], [], []);
+
+    private void Record(string call)
+    {
+        Calls.Add(call);
+        if (failure is not null)
+        {
+            throw new BridgeException.Failed(failure);
+        }
+    }
+}

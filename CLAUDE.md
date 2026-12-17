@@ -12,6 +12,9 @@ to Sluice.
   (through the Mac lock, like the Rust gates). The GTK app compiles only on
   Linux, so its code is checked by the Linux lane; `~/.local/share/sluice-ci/linux-dev.zsh <worktree> <log> '<command>'`
   runs one command in the Linux image for quick checks.
+- The Windows app builds only on Windows: the Windows lane
+  (`~/.local/share/sluice-ci/windows-lane.zsh`) runs `scripts/gates-windows.ps1`
+  after the Rust gates.
 - Shared clone `~/Developer/AnvilTargets/git/SLUICE`, worktrees
   `~/Developer/AnvilTargets/work/SLUICE/<name>`, build folders
   `/Volumes/ANVIL/Builds/targets/sluice-<name>`, logs `/Volumes/ANVIL/Logs/SLUICE/`.

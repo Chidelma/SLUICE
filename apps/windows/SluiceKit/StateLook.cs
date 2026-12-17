@@ -1,0 +1,31 @@
+using Sluice.Bridge;
+
+namespace Sluice.Kit;
+
+public static class StateLook
+{
+    public static PairTone ToneOf(PairStateKind state) => state switch
+    {
+        PairStateKind.Idle => PairTone.Calm,
+        PairStateKind.Starting or PairStateKind.Syncing => PairTone.Busy,
+        PairStateKind.Paused => PairTone.Quiet,
+        _ => PairTone.Warning,
+    };
+
+    public static string GlyphOf(PairStateKind state) => state switch
+    {
+        PairStateKind.Starting or PairStateKind.Syncing => "\uE895",
+        PairStateKind.Idle => "\uE73E",
+        PairStateKind.Paused => "\uE769",
+        PairStateKind.NeedsApproval => "\uE9CE",
+        _ => "\uE7BA",
+    };
+
+    public static PairTone ToneOf(OverallKind kind) => kind switch
+    {
+        OverallKind.UpToDate => PairTone.Calm,
+        OverallKind.Syncing => PairTone.Busy,
+        OverallKind.NeedsAttention => PairTone.Warning,
+        _ => PairTone.Quiet,
+    };
+}
