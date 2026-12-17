@@ -24,6 +24,14 @@ impl RelativePath {
         &self.text
     }
 
+    pub fn segments(&self) -> impl Iterator<Item = &str> {
+        self.text.split(Self::SEPARATOR)
+    }
+
+    pub fn file_name(&self) -> &str {
+        self.text.rsplit(Self::SEPARATOR).next().unwrap_or_default()
+    }
+
     fn check_characters(text: &str) -> Result<(), PathError> {
         match text.find(Self::FORBIDDEN_CHARACTERS) {
             Some(_) => Err(PathError::ForbiddenCharacter {

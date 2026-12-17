@@ -2385,6 +2385,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sluice-local"
+version = "0.1.0"
+dependencies = [
+ "sluice-core",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "sluice-s3"
 version = "0.1.0"
 dependencies = [

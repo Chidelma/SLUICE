@@ -95,3 +95,17 @@ fn error_message_names_the_path() {
 fn paths_sort_by_text() {
     assert!(RelativePath::parse("a/b").unwrap() < RelativePath::parse("b").unwrap());
 }
+
+#[test]
+fn segments_split_at_slashes() {
+    let path = RelativePath::parse("a/b/c.txt").unwrap();
+    assert_eq!(path.segments().collect::<Vec<_>>(), vec!["a", "b", "c.txt"]);
+}
+
+#[test]
+fn file_name_is_the_last_segment() {
+    assert_eq!(
+        RelativePath::parse("a/b/c.txt").unwrap().file_name(),
+        "c.txt"
+    );
+}

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/sluice-core", "crates/sluice-s3"]
+members = ["crates/sluice-core", "crates/sluice-local", "crates/sluice-s3"]
 
 [workspace.package]
 version = "0.1.0"
@@ -20,6 +20,7 @@ serde_json = "1"
 tempfile = "3"
 thiserror = "2"
 sluice-core = { path = "crates/sluice-core" }
+sluice-local = { path = "crates/sluice-local" }
 sluice-s3 = { path = "crates/sluice-s3" }
 
 [workspace.lints.rust]

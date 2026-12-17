@@ -124,6 +124,14 @@ Manager, Secret Service), never in the record or in settings files.
    tests run `s3s-fs` as an S3 server on 127.0.0.1.)
 2. Local: `sluice-local` scans a folder or volume into `LocalFile` values, with
    default ignore rules (`.git`, `node_modules`, build folders, system files).
+   (Done. `LocalRoot` scans without following links, and names every entry it
+   skips with a reason: a link, a special file, a name that is not Unicode, a
+   name that is not a safe path, or a folder it could not read. Empty folders
+   are not synced. `IgnoreRules` ignores names such as `.git`, `node_modules`,
+   `.DS_Store`, `Thumbs.db` and `System Volume Information`, Office and
+   LibreOffice lock files (`~$`, `.~lock.`), macOS `._` files, and Sluice's own
+   unfinished downloads (`.sluice-part`). `stat` reads one file again before
+   the engine acts on it.)
 3. Engine: one full sync pass for one pair, with conflict copies, a limit on
    parallel transfers, and the record saved as work completes. Content
    comparison for the first sync.
@@ -140,6 +148,12 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
 
 ## Open questions
 
+- Names that differ only in letter case (`A.txt` and `a.txt`) can live side
+  by side in a bucket and on Linux, but not on the usual macOS and Windows
+  disks. The engine must notice such pairs and keep one as a conflict instead
+  of letting one overwrite the other.
+- The same accented name can be stored in two Unicode forms (composed and
+  decomposed). Keys are kept exactly as the disk gives them for now.
 - How to compare content on the first sync when the ETag is not an MD5 hash
   (multipart uploads). Plan: Sluice stores a SHA-256 of each file in the
   object's metadata when it uploads, and compares hashes when both are known.
