@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sluice
+Comment=Keep a folder in step with an S3 bucket
+Exec=sluice
+Icon=com.chidelma.Sluice
+Categories=Network;FileTransfer;Utility;
+Terminal=false

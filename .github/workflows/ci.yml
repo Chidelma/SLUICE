@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: 1.97.1
+  NEXTEST_VERSION: 0.9.150
+  CARGO_TERM_COLOR: always
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04 }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: macos, os: macos-26 }
+          - { name: win-x64, os: windows-2025 }
+          - { name: win-arm64, os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST_VERSION"
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@${{ env.NEXTEST_VERSION }}
+      - if: runner.os == 'Linux'
+        name: Install GTK 4
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev
+      - if: runner.os != 'Windows'
+        run: scripts/gates.sh
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/gates.ps1
+      - if: runner.os == 'Linux'
+        name: Package the Linux app
+        run: scripts/package-linux.sh
+
+  changelog:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test scripts/release-changelog.test.mjs
+      - run: node scripts/release-changelog.mjs --verify
+
+  macos-app:
+    runs-on: macos-26
+    env:
+      SLUICE_DERIVED_DATA: ${{ github.workspace }}/DerivedData
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Install Rust and XcodeGen
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-apple-darwin
+          rustup default "$RUST_VERSION"
+          brew install xcodegen
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/gates-macos.sh
+      - name: Package the macOS app
+        run: scripts/package-macos.sh
+
+  windows-app:
+    name: Windows app (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-2025 }
+          - { rid: win-arm64, os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: Swatinem/rust-cache@v2
+      - shell: pwsh
+        run: ./scripts/gates-windows.ps1 -Runtime ${{ matrix.rid }}
+      - name: Package the Windows app
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -Runtime ${{ matrix.rid }}

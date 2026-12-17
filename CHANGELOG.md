@@ -17,6 +17,8 @@
   guard, case-clash detection, change checks before every action, and a
   limit on parallel transfers.
 - Windows app (WinUI 3 with a notification area icon).
+- Packages for each system (macOS installer, Linux `.deb` and `.tar.gz`,
+  Windows `.zip`) and a release workflow driven by this changelog.
 - macOS menu bar app (SwiftUI) and Linux app (GTK 4 with a tray icon): see
   each folder's state, sync now, pause, allow large deletes, add and remove
   folders, and open at login.

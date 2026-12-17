@@ -11,9 +11,29 @@ controlled, visible channel between your files and your bucket.
 
 ## Status
 
-Early work. The shared Rust core (safe paths, sync decisions and the sync
-record) exists; the S3 client, the folder scanner, the sync engine and the apps
-come next. See [docs/architecture.md](docs/architecture.md).
+Every planned slice is built: the sync core, the S3 client, the folder
+scanner, the two-way sync engine, the background service, and native apps
+for macOS, Windows and Linux, with packages for each. No release has been
+published yet, and the packages are not signed. See
+[docs/architecture.md](docs/architecture.md).
+
+## Using Sluice
+
+1. Open Sluice and choose **Add Folder**.
+2. Choose the folder, then enter the endpoint (for example
+   `https://s3.us-east-1.amazonaws.com` or your own MinIO address), the
+   region, the bucket, an optional folder inside the bucket, and an access
+   key.
+3. Choose **Test Connection**, then **Add**.
+
+Sluice syncs when a file changes in the folder, every five minutes to see
+changes in the bucket, and when you choose **Sync Now**. If a pass would
+delete most files on one side, Sluice waits until you choose **Allow the
+Deletes**. When a file changed on both sides, the bucket's version is saved
+next to yours as `name (conflict 1).ext`.
+
+The secret key is kept in the system's secret store (Keychain, Credential
+Manager or the Secret Service), never in a file.
 
 ## Principles
 
@@ -36,7 +56,11 @@ come next. See [docs/architecture.md](docs/architecture.md).
 ```
 
 This runs `cargo fmt`, `cargo clippy`, the tests (`cargo nextest`) and
-`cargo doc`.
+`cargo doc`. The apps have their own gates: `scripts/gates-macos.sh` (needs
+XcodeGen and `SLUICE_DERIVED_DATA`), `scripts/gates-windows.ps1` (on Windows,
+with .NET 10) and the GTK app inside `scripts/gates.sh` on Linux. Packages:
+`scripts/package-macos.sh`, `scripts/package-linux.sh` and
+`scripts/package-windows.ps1`.
 
 ## License
 

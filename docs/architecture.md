@@ -216,7 +216,18 @@ Manager, Secret Service), never in the record or in settings files.
    state. Closing the window hides it; Quit stops the sync service first.
    Open at Sign-in uses the user's Run key. Gates: `scripts/gates-windows.ps1`
    in the Windows lane.)
-9. Packaging and release CI.
+9. Packaging and release CI. (Done. `scripts/package-macos.sh` builds a
+   universal (Apple silicon and Intel) app and an installer package,
+   `scripts/package-linux.sh` a `.deb` and a `.tar.gz` with a desktop file and
+   icon, and `scripts/package-windows.ps1` a self-contained `.zip` for x64 or
+   ARM64. The version comes from the newest `## [YY.WW.DD] - YYYY-MM-DD`
+   heading in `CHANGELOG.md` (`scripts/release-changelog.mjs`).
+   `.github/workflows/ci.yml` runs every gate and package on GitHub's
+   machines for release pull requests; `release.yml` builds the packages on
+   `main` and publishes a GitHub release with `SHA256SUMS.txt` when the
+   changelog names a version that has no tag yet. The packages are not
+   signed: signing needs an Apple Developer ID and a Windows code-signing
+   certificate, which the owner must provide.)
 
 Later: files that stay in the bucket until opened (File Provider on macOS,
 Cloud Files on Windows), client-side encryption, Android and iOS.
@@ -229,3 +240,6 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   sync downloads it to compare. Storing a SHA-256 in the object's metadata at
   upload would avoid that.
 - Unfinished `.sluice-part` files from a crash are ignored but not yet removed.
+- The macOS and Windows apps have no app icon yet (the Linux icon in
+  `packaging/linux` is a first draft); the owner chooses the final icon.
+- Signing and notarizing the macOS package and signing the Windows app.

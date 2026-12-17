@@ -1,0 +1,14 @@
+Package: sluice
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Maintainer: Chidelma
+Depends: libgtk-4-1 (>= 4.10)
+Recommends: gnome-keyring | kwalletmanager
+Section: utils
+Priority: optional
+Homepage: https://github.com/Chidelma/SLUICE
+Description: two-way sync between a folder and an S3 bucket
+ Sluice keeps a folder or volume in step with a bucket on any
+ S3-compatible service. It keeps both versions when a file changes on
+ both sides, asks before large deletes, and keeps secret keys in the
+ system keyring.
