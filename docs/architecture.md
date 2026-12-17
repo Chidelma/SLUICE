@@ -1,0 +1,140 @@
+# Architecture
+
+## What Sluice does
+
+Sluice keeps a folder on your computer and a place in an S3-compatible bucket
+the same. You choose both ends:
+
+- the **local side**: a folder, or a whole volume or disk;
+- the **remote side**: an S3-compatible endpoint, a bucket and an optional
+  prefix (a folder inside the bucket), with your own credentials.
+
+One local side and one remote side together are a **sync pair**. Sluice runs
+from the menu bar (macOS), the notification area (Windows) or the tray
+(Linux), and keeps every pair in sync in both directions.
+
+## Plain objects in the bucket
+
+Each file becomes one ordinary object. Its key is the prefix plus the file's
+path inside the local side, with `/` between folders. So
+`~/Documents/taxes/2026.pdf` with the prefix `laptop/` becomes
+`laptop/taxes/2026.pdf`. Any other S3 tool can read, upload or download these
+objects, and Sluice sees those changes on its next pass.
+
+## Why Sluice keeps a sync record
+
+Sluice needs no database. It does need to remember one small fact per file:
+what the file looked like on both sides **the last time they matched**. Without
+that memory, some cases cannot be told apart:
+
+| You see | It could mean | Right action |
+|---|---|---|
+| A file is in the bucket but not on disk | It is new in the bucket | Download it |
+| | You deleted it on disk | Delete it from the bucket |
+| A file is on both sides but differs | Only one side changed | Copy that side over the other |
+| | Both sides changed | Keep both (a conflict) |
+
+The **sync record** is that memory. It holds one line per file: the path, the
+local size and modified time, and the remote size and ETag (the object's
+version tag from S3). It is one plain text file per sync pair, in the app's
+own data folder (never inside the synced folder):
+
+- macOS: `~/Library/Application Support/Sluice/pairs/<pair>/sync-record.jsonl`
+- Windows: `%APPDATA%\Sluice\pairs\<pair>\sync-record.jsonl`
+- Linux: `~/.local/share/sluice/pairs/<pair>/sync-record.jsonl`
+
+The file is JSON Lines: a header line with the format and version, then one
+JSON object per file. Sluice writes a new copy next to it and renames it into
+place, so a crash leaves either the old record or the new one, never half of
+one. A record from another format version is refused, never guessed at.
+
+If the record is lost, nothing is deleted: every file then looks new on both
+sides, and Sluice only uploads, downloads or compares content.
+
+## Sync decisions
+
+For each path, Sluice compares each side with the record and gets one change
+per side: **Missing** (absent now and before), **New**, **Unchanged**,
+**Edited** or **Removed**. The pair of changes decides the action
+(`SyncDecision` in `sluice-core`):
+
+| Local | Remote | Action |
+|---|---|---|
+| Missing | Missing | Nothing |
+| Unchanged | Unchanged | Nothing |
+| New | Missing | Upload |
+| Edited | Unchanged | Upload |
+| Edited | Removed | Upload (keep the edit) |
+| Missing | New | Download |
+| Unchanged | Edited | Download |
+| Removed | Edited | Download (keep the edit) |
+| Removed | Unchanged | Delete the remote object |
+| Unchanged | Removed | Delete the local file |
+| Removed | Removed | Forget the record line |
+| New | New | Compare the content (first sync of files on both sides) |
+| Edited | Edited | Conflict |
+| any other pair | | Conflict |
+
+Rules that follow from the table:
+
+1. An edit is never lost. A delete on one side never removes an edit made on
+   the other side.
+2. A conflict keeps both versions. The local file stays, and the remote
+   version is saved beside it as a conflict copy, for you to resolve.
+3. Timestamps alone never pick a winner.
+
+## Safe paths
+
+Every path, whether it comes from the disk, from a bucket listing or from the
+record, becomes a `RelativePath` before Sluice uses it. A `RelativePath` is
+relative, uses `/` between parts, and has no empty, `.` or `..` part, no
+backslash and no null character. So a crafted object key such as
+`../../.ssh/authorized_keys` can never write outside the local side.
+
+## Layers
+
+Each layer depends only on the layers below it.
+
+| Layer | Where | Language | Job |
+|---|---|---|---|
+| Core | `crates/sluice-core` | Rust | Safe paths, the sync record, sync decisions. No I/O except the record file. |
+| Remote | `crates/sluice-s3` | Rust | Lists, reads, writes and deletes objects on any S3-compatible service. |
+| Local | `crates/sluice-local` | Rust | Scans a folder or volume, applies ignore rules, watches for changes. |
+| Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, transfer with a limit on parallel work, update the record. |
+| Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
+| macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
+| Windows app | `apps/windows` | C#, WinUI 3 | Notification area icon, status window, settings. |
+| Linux app | `crates/sluice-gtk` | Rust, gtk4-rs | Tray item (StatusNotifierItem), status window, settings. |
+
+Credentials live in the system's secret store (Keychain, Windows Credential
+Manager, Secret Service), never in the record or in settings files.
+
+## Slices
+
+0. Rust workspace, `sluice-core` (safe paths, sync decisions, sync record
+   file), and the gates. (Done.)
+1. Remote: `sluice-s3` lists a prefix, uploads, downloads and deletes, tested
+   against a local S3-compatible server.
+2. Local: `sluice-local` scans a folder or volume into `LocalFile` values, with
+   default ignore rules (`.git`, `node_modules`, build folders, system files).
+3. Engine: one full sync pass for one pair, with conflict copies, a limit on
+   parallel transfers, and the record saved as work completes. Content
+   comparison for the first sync.
+4. Watching: file system events start a pass; a full scan on a timer catches
+   missed events.
+5. Credentials and pair settings, stored per system.
+6. macOS app (UniFFI bridge, SwiftUI).
+7. Linux app (GTK 4).
+8. Windows app (WinUI 3).
+9. Packaging and release CI.
+
+Later: files that stay in the bucket until opened (File Provider on macOS,
+Cloud Files on Windows), client-side encryption, Android and iOS.
+
+## Open questions
+
+- Which S3 library to use in slice 1 (the official AWS SDK, or a smaller
+  request signer with a plain HTTP client).
+- How to compare content on the first sync when the ETag is not an MD5 hash
+  (multipart uploads). Plan: Sluice stores a SHA-256 of each file in the
+  object's metadata when it uploads, and compares hashes when both are known.
