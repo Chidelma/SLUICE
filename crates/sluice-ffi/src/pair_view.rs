@@ -13,7 +13,6 @@ pub struct PairView {
     pub detail: String,
     pub last_synced_millis: Option<i64>,
     pub summary: Option<SummaryView>,
-    pub conflicts: Vec<String>,
     pub clashes: Vec<String>,
     pub problems: Vec<String>,
 }
@@ -30,7 +29,6 @@ impl PairView {
             remote_text: status.remote_text,
             last_synced_millis: status.last_synced_millis,
             summary: status.last_summary.map(SummaryView::from),
-            conflicts: status.conflicts,
             clashes: status.clashes,
             problems: status.problems,
         }

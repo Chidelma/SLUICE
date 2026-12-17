@@ -18,8 +18,8 @@ use crate::pair_handle::PairHandle;
 use crate::pair_worker::PairWorker;
 use crate::status_board::StatusBoard;
 use crate::{
-    DriveMarker, DriveRule, PairId, PairSettings, PairSetup, PairState, PairStatus, SecretStore,
-    ServiceError, SettingsFile,
+    BucketClaim, DriveId, DriveMarker, DriveRule, PairId, PairSettings, PairSetup, PairState,
+    PairStatus, SecretStore, ServiceError, SettingsFile,
 };
 
 pub struct SyncService {
@@ -74,13 +74,7 @@ impl SyncService {
 
     pub fn test_connection(&self, setup: &PairSetup) -> Result<(), ServiceError> {
         self.checked_drive(&setup.drive)?;
-        let settings = RemoteSettings::new(
-            &setup.endpoint,
-            &setup.region,
-            &setup.bucket,
-            Self::WHOLE_BUCKET,
-        )?;
-        let store = RemoteStore::connect(&settings, &AccessKey::new(&setup.key_id, &setup.secret));
+        let store = Self::store_for(setup)?;
         Ok(self.runtime.block_on(store.check_bucket())?)
     }
 
@@ -91,10 +85,13 @@ impl SyncService {
         Self::check_overlap(&pairs, &drive, &self.data_folder)?;
         Self::check_bucket_free(&pairs, setup)?;
         let id = PairId::next(&Self::ids(&pairs));
-        Self::mark_drive(&drive, &id)?;
+        let drive_id = DriveMarker::read(&drive).unwrap_or_else(DriveId::new_text);
+        Self::mark_drive(&drive, &drive_id)?;
+        self.claim_bucket(setup, &drive_id)?;
         self.secrets.save(&id, &setup.secret)?;
         let mut settings = PairSettings::from_setup(&id, setup);
         settings.drive = drive;
+        settings.drive_id = drive_id;
         pairs.push(settings.clone());
         self.save_settings(&pairs)?;
         drop(pairs);
@@ -105,9 +102,8 @@ impl SyncService {
     pub fn remove_pair(&self, id: &str) -> Result<(), ServiceError> {
         let mut pairs = self.lock_pairs();
         let position = Self::position(&pairs, id)?;
-        let removed = pairs.remove(position);
+        pairs.remove(position);
         self.save_settings(&pairs)?;
-        DriveMarker::new(&removed.drive, id).remove();
         drop(pairs);
         self.lock_handles().remove(id);
         self.board.remove(id);
@@ -172,7 +168,8 @@ impl SyncService {
             check_every: Duration::from_secs(
                 u64::from(settings.check_minutes) * Self::SECONDS_PER_MINUTE,
             ),
-            marker: DriveMarker::new(&settings.drive, &settings.id),
+            finder: settings.finder(),
+            claim: settings.claim(),
         });
         self.launch(&settings.id, worker);
         PairHandle::new(command_sender, paused, watch)
@@ -193,7 +190,7 @@ impl SyncService {
         changes: mpsc::UnboundedSender<()>,
     ) -> Option<FolderWatch> {
         let watch = FolderWatch::start(&settings.drive, changes).ok();
-        let connected = DriveMarker::new(&settings.drive, &settings.id).present();
+        let connected = settings.marker().present();
         self.note_missing_watch(&settings.id, Self::lost_watch(watch.is_some(), connected));
         watch
     }
@@ -280,6 +277,25 @@ impl SyncService {
             true => Err(ServiceError::BucketInUse(setup.bucket.clone())),
             false => Ok(()),
         }
+    }
+
+    fn store_for(setup: &PairSetup) -> Result<RemoteStore, ServiceError> {
+        let settings = RemoteSettings::new(
+            &setup.endpoint,
+            &setup.region,
+            &setup.bucket,
+            Self::WHOLE_BUCKET,
+        )?;
+        Ok(RemoteStore::connect(
+            &settings,
+            &AccessKey::new(&setup.key_id, &setup.secret),
+        ))
+    }
+
+    fn claim_bucket(&self, setup: &PairSetup, drive_id: &str) -> Result<(), ServiceError> {
+        let store = Self::store_for(setup)?;
+        let claim = BucketClaim::new(drive_id, &setup.bucket);
+        self.runtime.block_on(claim.take(&store))
     }
 
     fn mark_drive(drive: &Path, id: &str) -> Result<(), ServiceError> {

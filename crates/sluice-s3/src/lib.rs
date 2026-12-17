@@ -1,4 +1,5 @@
 mod access_key;
+mod copy_source;
 mod file_part;
 mod multipart_upload;
 mod object_prefix;
@@ -10,6 +11,7 @@ mod remote_store;
 mod transfer_sizes;
 
 pub use access_key::AccessKey;
+pub use copy_source::CopySource;
 pub use file_part::FilePart;
 pub use object_prefix::ObjectPrefix;
 pub use part_plan::PartPlan;

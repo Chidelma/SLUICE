@@ -21,6 +21,12 @@ pub enum ServiceError {
     DriveInUse(String),
     #[error("the bucket {0} is already synced with another drive")]
     BucketInUse(String),
+    #[error(
+        "the bucket {0} already holds files; choose an empty bucket, or the bucket this drive used before"
+    )]
+    BucketNotEmpty(String),
+    #[error("the bucket {0} belongs to another drive; Sluice will not change it")]
+    BucketClaimed(String),
     #[error("Sluice cannot write to the drive {0}; check that it is not read-only")]
     ReadOnlyDrive(String),
     #[error("the bucket settings are not valid: {0}")]

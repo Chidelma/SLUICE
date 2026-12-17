@@ -11,7 +11,6 @@ impl PairNotes {
 
     pub fn append_to(column: &gtk::Box, pair: &PairView) {
         let groups = [
-            (GtkText::CONFLICTS, &pair.conflicts),
             (GtkText::CLASHES, &pair.clashes),
             (GtkText::PROBLEMS, &pair.problems),
         ];

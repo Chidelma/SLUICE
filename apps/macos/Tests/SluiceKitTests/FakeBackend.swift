@@ -69,7 +69,7 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
         PairView(
             id: "pair-1", name: name, drive: "/Volumes/\(name)", remoteText: "\(name) at https://s3.example.com",
             state: .idle,
-            headline: "Up to date", detail: "Last synced just now", lastSyncedMillis: 0, summary: nil, conflicts: [],
-            clashes: [], problems: [])
+            headline: "Up to date", detail: "Last synced just now", lastSyncedMillis: 0, summary: nil, clashes: [],
+            problems: [])
     }
 }

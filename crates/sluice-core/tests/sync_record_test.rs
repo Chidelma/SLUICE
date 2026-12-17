@@ -37,7 +37,7 @@ fn path_state_uses_the_recorded_file() {
     record.set(path("a.txt"), synced());
     let state: PathState =
         record.path_state(&path("a.txt"), None, Some(RemoteObject::new(3, "tag")));
-    assert_eq!(SyncDecision::decide(&state), SyncAction::DeleteRemote);
+    assert_eq!(SyncDecision::decide(&state), SyncAction::Trash);
 }
 
 #[test]

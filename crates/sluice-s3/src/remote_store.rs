@@ -6,15 +6,16 @@ use aws_sdk_s3::config::{
     ResponseChecksumValidation,
 };
 use aws_sdk_s3::error::SdkError;
+use aws_sdk_s3::operation::get_object::{GetObjectError, GetObjectOutput};
 use aws_sdk_s3::operation::head_object::{HeadObjectError, HeadObjectOutput};
 use aws_sdk_s3::primitives::ByteStream;
 use aws_sdk_s3::types::Object;
 use sluice_core::{RelativePath, RemoteObject};
-use tokio::fs::File;
-use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
-use crate::{AccessKey, ObjectPrefix, RemoteError, RemoteListing, RemoteSettings, TransferSizes};
+use crate::{
+    AccessKey, CopySource, ObjectPrefix, RemoteError, RemoteListing, RemoteSettings, TransferSizes,
+};
 
 #[derive(Debug, Clone)]
 pub struct RemoteStore {
@@ -30,8 +31,9 @@ impl RemoteStore {
     const LIST: &'static str = "list the bucket";
     const HEAD: &'static str = "describe an object";
     const UPLOAD: &'static str = "store an object";
-    const DOWNLOAD: &'static str = "send an object";
     const DELETE: &'static str = "delete an object";
+    const COPY: &'static str = "copy an object";
+    const READ: &'static str = "read an object";
 
     pub fn connect(settings: &RemoteSettings, key: &AccessKey) -> Self {
         let credentials =
@@ -96,26 +98,6 @@ impl RemoteStore {
         Ok(RemoteObject::new(size, &etag))
     }
 
-    pub async fn download(
-        &self,
-        path: &RelativePath,
-        destination: &Path,
-    ) -> Result<RemoteObject, RemoteError> {
-        let output = self
-            .client
-            .get_object()
-            .bucket(&self.bucket)
-            .key(self.prefix.key_for(path))
-            .send()
-            .await
-            .map_err(|error| RemoteError::request(Self::DOWNLOAD, error))?;
-        let size = Self::size_of(output.content_length());
-        let remote = RemoteObject::new(size, output.e_tag().unwrap_or_default());
-        let written = Self::write_body(output.body, destination).await?;
-        Self::check_length(destination, written, size)?;
-        Ok(remote)
-    }
-
     pub async fn delete(&self, path: &RelativePath) -> Result<(), RemoteError> {
         self.client
             .delete_object()
@@ -125,6 +107,70 @@ impl RemoteStore {
             .await
             .map_err(|error| RemoteError::request(Self::DELETE, error))?;
         Ok(())
+    }
+
+    pub async fn copy(&self, from: &RelativePath, to: &RelativePath) -> Result<(), RemoteError> {
+        self.client
+            .copy_object()
+            .bucket(&self.bucket)
+            .key(self.prefix.key_for(to))
+            .copy_source(CopySource::text(&self.bucket, &self.prefix.key_for(from)))
+            .send()
+            .await
+            .map_err(|error| RemoteError::request(Self::COPY, error))?;
+        Ok(())
+    }
+
+    pub async fn put_text(&self, path: &RelativePath, text: &str) -> Result<(), RemoteError> {
+        self.client
+            .put_object()
+            .bucket(&self.bucket)
+            .key(self.prefix.key_for(path))
+            .body(ByteStream::from(text.as_bytes().to_vec()))
+            .send()
+            .await
+            .map_err(|error| RemoteError::request(Self::UPLOAD, error))?;
+        Ok(())
+    }
+
+    pub async fn read_text(&self, path: &RelativePath) -> Result<Option<String>, RemoteError> {
+        let result = self
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(self.prefix.key_for(path))
+            .send()
+            .await;
+        let Some(output) = Self::object_or_missing(result)? else {
+            return Ok(None);
+        };
+        Self::body_text(output).await.map(Some)
+    }
+
+    fn object_or_missing(
+        result: Result<GetObjectOutput, SdkError<GetObjectError>>,
+    ) -> Result<Option<GetObjectOutput>, RemoteError> {
+        match result {
+            Ok(output) => Ok(Some(output)),
+            Err(error) if Self::is_missing_key(&error) => Ok(None),
+            Err(error) => Err(RemoteError::request(Self::READ, error)),
+        }
+    }
+
+    fn is_missing_key(error: &SdkError<GetObjectError>) -> bool {
+        error
+            .as_service_error()
+            .is_some_and(GetObjectError::is_no_such_key)
+    }
+
+    async fn body_text(output: GetObjectOutput) -> Result<String, RemoteError> {
+        let bytes = output
+            .body
+            .collect()
+            .await
+            .map_err(|error| RemoteError::request(Self::READ, error))?
+            .into_bytes();
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 
     async fn read_all_pages(&self, listing: &mut RemoteListing) -> Result<(), RemoteError> {
@@ -212,29 +258,6 @@ impl RemoteStore {
             .await
             .map_err(|error| RemoteError::io(file, error))?;
         Ok(metadata.len())
-    }
-
-    async fn write_body(body: ByteStream, destination: &Path) -> Result<u64, RemoteError> {
-        let failed = |error| RemoteError::io(destination, error);
-        let mut file = File::create(destination).await.map_err(failed)?;
-        let mut reader = body.into_async_read();
-        let written = tokio::io::copy(&mut reader, &mut file)
-            .await
-            .map_err(failed)?;
-        file.flush().await.map_err(failed)?;
-        file.sync_all().await.map_err(failed)?;
-        Ok(written)
-    }
-
-    fn check_length(destination: &Path, written: u64, expected: u64) -> Result<(), RemoteError> {
-        match written == expected {
-            true => Ok(()),
-            false => Err(RemoteError::ShortDownload {
-                path: destination.to_path_buf(),
-                written,
-                expected,
-            }),
-        }
     }
 
     fn size_of(length: Option<i64>) -> u64 {

@@ -77,29 +77,6 @@ async fn a_prefix_lists_only_its_folder() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_download_writes_the_content() {
-    let server = TestServer::start().await;
-    let store = server.store("");
-    let uploaded = upload_text(&store, "a.txt", "hello world").await;
-    let folder = TempDir::new().unwrap();
-    let destination = folder.path().join("copy");
-    let downloaded = store.download(&path("a.txt"), &destination).await.unwrap();
-    assert_eq!(fs::read_to_string(&destination).unwrap(), "hello world");
-    assert_eq!(downloaded, uploaded);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn downloading_a_missing_object_fails() {
-    let server = TestServer::start().await;
-    let folder = TempDir::new().unwrap();
-    let result = server
-        .store("")
-        .download(&path("missing.txt"), &folder.path().join("copy"))
-        .await;
-    assert!(result.is_err());
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn head_finds_an_object() {
     let server = TestServer::start().await;
     let store = server.store("");
@@ -126,7 +103,7 @@ async fn delete_removes_the_object() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_large_file_uploads_in_parts_and_downloads_whole() {
+async fn a_large_file_uploads_in_parts_and_reads_back_whole() {
     let server = TestServer::start().await;
     let sizes = TransferSizes {
         multipart_threshold: 5 * 1024 * 1024,
@@ -135,16 +112,58 @@ async fn a_large_file_uploads_in_parts_and_downloads_whole() {
     let store = server.store("").with_sizes(sizes);
     let folder = TempDir::new().unwrap();
     let source = folder.path().join("large");
-    let content: Vec<u8> = (0..11 * 1024 * 1024)
-        .map(|index| (index % 251) as u8)
+    let content: String = (0..11 * 1024 * 1024)
+        .map(|index| char::from(b'a' + (index % 26) as u8))
         .collect();
     fs::write(&source, &content).unwrap();
-    let uploaded = store.upload(&path("large.bin"), &source).await.unwrap();
-    let destination = folder.path().join("copy");
+    let uploaded = store.upload(&path("large.txt"), &source).await.unwrap();
+    assert_eq!(uploaded.size, content.len() as u64);
+    assert_eq!(
+        store.read_text(&path("large.txt")).await.unwrap(),
+        Some(content)
+    );
+}
+
+#[tokio::test]
+async fn copy_makes_a_second_object() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    upload_text(&store, "a/b c.txt", "hello").await;
     store
-        .download(&path("large.bin"), &destination)
+        .copy(
+            &path("a/b c.txt"),
+            &path(".sluice-deleted/2026-12-17/a/b c.txt"),
+        )
         .await
         .unwrap();
-    assert_eq!(uploaded.size, content.len() as u64);
-    assert_eq!(fs::read(&destination).unwrap(), content);
+    assert!(store.head(&path("a/b c.txt")).await.unwrap().is_some());
+    assert_eq!(
+        store
+            .head(&path(".sluice-deleted/2026-12-17/a/b c.txt"))
+            .await
+            .unwrap()
+            .map(|object| object.size),
+        Some(5)
+    );
+}
+
+#[tokio::test]
+async fn small_text_is_written_and_read_back() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    store
+        .put_text(&path(".sluice-drive"), "drive-1\n")
+        .await
+        .unwrap();
+    assert_eq!(
+        store.read_text(&path(".sluice-drive")).await.unwrap(),
+        Some("drive-1\n".to_string())
+    );
+}
+
+#[tokio::test]
+async fn reading_missing_text_is_none() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    assert_eq!(store.read_text(&path(".sluice-drive")).await.unwrap(), None);
 }

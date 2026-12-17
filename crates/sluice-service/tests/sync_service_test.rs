@@ -68,6 +68,24 @@ impl Fixture {
             .is_some()
     }
 
+    fn remote_text(&self, name: &str) -> Option<String> {
+        let path = RelativePath::parse(name).unwrap();
+        self.runtime
+            .block_on(self.server.store("").read_text(&path))
+            .unwrap()
+    }
+
+    fn put_remote_text(&self, name: &str, text: &str) {
+        let path = RelativePath::parse(name).unwrap();
+        self.runtime
+            .block_on(self.server.store("").put_text(&path, text))
+            .unwrap();
+    }
+
+    fn drive_id(&self) -> String {
+        DriveMarker::read(self.folder.path()).unwrap()
+    }
+
     fn put_remote(&self, name: &str, text: &str) {
         let scratch = TempDir::new().unwrap();
         let file = scratch.path().join("upload");
@@ -131,7 +149,7 @@ fn a_local_change_syncs_without_asking() {
 }
 
 #[test]
-fn sync_now_downloads_remote_changes() {
+fn sync_now_moves_objects_that_are_not_on_the_drive_away() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let id = fixture.add(&service);
@@ -140,9 +158,10 @@ fn sync_now_downloads_remote_changes() {
     });
     fixture.put_remote("from-phone.txt", "hello");
     service.sync_now(&id).unwrap();
-    wait_for("the download", || {
-        fixture.folder.path().join("from-phone.txt").exists()
+    wait_for("the stray object to move", || {
+        !fixture.remote_has("from-phone.txt")
     });
+    assert!(!fixture.folder.path().join("from-phone.txt").exists());
 }
 
 #[test]
@@ -292,15 +311,35 @@ fn a_bucket_syncs_with_one_drive_only() {
 }
 
 #[test]
-fn adding_a_drive_marks_it_and_keeps_the_mark_local() {
+fn adding_a_drive_marks_it_and_claims_the_bucket() {
     let fixture = Fixture::start();
     let service = fixture.open();
-    let id = fixture.add(&service);
-    assert!(DriveMarker::new(fixture.folder.path(), &id).present());
-    wait_for("the first pass", || {
-        status(&service, &id).last_summary.is_some()
-    });
-    assert!(!fixture.remote_has(DriveMarker::FILE_NAME));
+    fixture.add(&service);
+    let drive_id = fixture.drive_id();
+    assert_eq!(drive_id.len(), 32);
+    assert_eq!(
+        fixture.remote_text(DriveMarker::FILE_NAME),
+        Some(format!("{drive_id}\n"))
+    );
+}
+
+#[test]
+fn a_bucket_with_files_is_refused() {
+    let fixture = Fixture::start();
+    fixture.put_remote("old.txt", "x");
+    let service = fixture.open();
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::BucketNotEmpty(_))));
+    assert!(service.statuses().is_empty());
+}
+
+#[test]
+fn a_bucket_of_another_drive_is_refused() {
+    let fixture = Fixture::start();
+    fixture.put_remote_text(DriveMarker::FILE_NAME, "another-drive\n");
+    let service = fixture.open();
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::BucketClaimed(_))));
 }
 
 #[test]
@@ -309,6 +348,7 @@ fn a_drive_without_its_mark_waits_instead_of_deleting() {
     fixture.write("keep.txt", "x");
     let service = fixture.open();
     let id = fixture.add(&service);
+    let drive_id = fixture.drive_id();
     wait_for("the upload", || fixture.remote_has("keep.txt"));
     fs::remove_file(fixture.folder.path().join(DriveMarker::FILE_NAME)).unwrap();
     fs::remove_file(fixture.folder.path().join("keep.txt")).unwrap();
@@ -317,7 +357,7 @@ fn a_drive_without_its_mark_waits_instead_of_deleting() {
         status(&service, &id).state == PairState::DriveMissing
     });
     assert!(fixture.remote_has("keep.txt"));
-    DriveMarker::new(fixture.folder.path(), &id)
+    DriveMarker::new(fixture.folder.path(), &drive_id)
         .write()
         .unwrap();
     fixture.write("back.txt", "x");
@@ -328,10 +368,54 @@ fn a_drive_without_its_mark_waits_instead_of_deleting() {
 }
 
 #[test]
-fn removing_a_pair_removes_its_mark() {
+fn a_drive_is_found_by_its_mark_at_a_new_place() {
+    let fixture = Fixture::start();
+    let places = TempDir::new().unwrap();
+    let first = places.path().join("Photos");
+    let second = places.path().join("Photos 1");
+    fs::create_dir(&first).unwrap();
+    let service = fixture.open();
+    let id = service
+        .add_pair(&fixture.setup(&first, TestServer::SECRET))
+        .unwrap();
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    fs::rename(&first, &second).unwrap();
+    fs::write(second.join("moved.txt"), "x").unwrap();
+    service.sync_now(&id).unwrap();
+    wait_for("the upload from the new place", || {
+        fixture.remote_has("moved.txt")
+    });
+    assert!(status(&service, &id).drive.ends_with("Photos 1"));
+}
+
+#[test]
+fn a_bucket_taken_by_another_drive_stops_the_sync() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let id = fixture.add(&service);
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    fixture.put_remote_text(DriveMarker::FILE_NAME, "another-drive\n");
+    fixture.write("late.txt", "x");
+    service.sync_now(&id).unwrap();
+    wait_for("the failure", || {
+        matches!(status(&service, &id).state, PairState::Failed(_))
+    });
+    assert!(!fixture.remote_has("late.txt"));
+}
+
+#[test]
+fn a_removed_drive_can_pair_with_its_bucket_again() {
+    let fixture = Fixture::start();
+    fixture.write("a.txt", "one");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || fixture.remote_has("a.txt"));
+    let drive_id = fixture.drive_id();
     service.remove_pair(&id).unwrap();
-    assert!(!fixture.folder.path().join(DriveMarker::FILE_NAME).exists());
+    assert_eq!(fixture.drive_id(), drive_id);
+    fixture.add(&service);
 }

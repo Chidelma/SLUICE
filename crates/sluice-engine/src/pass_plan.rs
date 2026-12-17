@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use sluice_core::{LocalFile, RelativePath, RemoteObject, SyncAction, SyncRecord};
 use sluice_local::IgnoreRules;
 
-use crate::{CaseClash, PlannedStep};
+use crate::{CaseClash, PlannedStep, TrashBin};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PassPlan {
@@ -37,10 +37,8 @@ impl PassPlan {
     }
 
     pub fn into_phases(self) -> (Vec<PlannedStep>, Vec<PlannedStep>) {
-        let (deletes, others): (Vec<PlannedStep>, Vec<PlannedStep>) = self
-            .steps
-            .into_iter()
-            .partition(PlannedStep::deletes_locally);
+        let (deletes, others): (Vec<PlannedStep>, Vec<PlannedStep>) =
+            self.steps.into_iter().partition(PlannedStep::trashes);
         (others, deletes)
     }
 
@@ -54,9 +52,16 @@ impl PassPlan {
             .keys()
             .chain(remote.keys())
             .chain(record.entries().map(|(path, _)| path))
-            .filter(|path| !rules.is_ignored_path(path))
+            .filter(|path| Self::counts(path, rules))
             .cloned()
             .collect()
+    }
+
+    fn counts(path: &RelativePath, rules: &IgnoreRules) -> bool {
+        if TrashBin::holds(path) {
+            return false;
+        }
+        !rules.is_ignored_path(path)
     }
 
     fn steps(

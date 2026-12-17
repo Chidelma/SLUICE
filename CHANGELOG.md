@@ -7,6 +7,12 @@
 - Started again from scratch: a Rust core with native apps (SwiftUI, WinUI 3,
   GTK 4) replaces the Go and Fyne code.
 
+- Sluice is now a one-way mirror from the drive to the bucket. Files deleted
+  from the drive move to `.sluice-deleted/` in the bucket and are removed
+  after 30 days. Nothing is downloaded, and there are no conflict copies.
+- Pairing needs an empty bucket, or the bucket this drive used before. The
+  drive and the bucket share an id, so a drive is found again under a new
+  name, and a bucket is never synced from the wrong drive.
 - A pair is now one external drive and one whole bucket. Folders, the system
   disk and folders inside a bucket can no longer be chosen, and a bucket can
   belong to only one drive.
@@ -19,8 +25,7 @@
   sync record file.
 - `sluice-local`: folder and volume scanning with default ignore rules for
   rebuildable folders, system files and lock files.
-- `sluice-engine`: full two-way sync passes with conflict copies, a delete
-  guard, case-clash detection, change checks before every action, and a
+- `sluice-engine`: sync passes with a delete guard, case-clash detection, change checks before every action, and a
   limit on parallel transfers.
 - Windows app (WinUI 3 with a notification area icon).
 - Packages for each system (macOS installer, Linux `.deb` and `.tar.gz`,
@@ -33,5 +38,5 @@
 - `sluice-service`: pairs of folder and bucket with saved settings, secret keys
   in the system's secret store, syncing on folder changes and on a timer,
   pause and resume, and approval for large deletes.
-- `sluice-s3`: list, upload (in parts for large files), download, delete and
-  connection check for any S3-compatible service.
+- `sluice-s3`: list, upload (in parts for large files), copy, delete, small
+  text objects and a connection check for any S3-compatible service.

@@ -4,13 +4,15 @@ use serde::{Deserialize, Serialize};
 use sluice_core::PathError;
 use sluice_s3::RemoteSettings;
 
-use crate::PairSetup;
+use crate::{BucketClaim, DriveFinder, DriveMarker, PairSetup};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairSettings {
     pub id: String,
     pub name: String,
     pub drive: PathBuf,
+    #[serde(default)]
+    pub drive_id: String,
     pub endpoint: String,
     pub region: String,
     pub bucket: String,
@@ -31,6 +33,7 @@ impl PairSettings {
             id: id.to_string(),
             name: setup.name.clone(),
             drive: PathBuf::from(&setup.drive),
+            drive_id: String::new(),
             endpoint: setup.endpoint.clone(),
             region: setup.region.clone(),
             bucket: setup.bucket.clone(),
@@ -51,6 +54,25 @@ impl PairSettings {
         )?;
         settings.path_style = self.path_style;
         Ok(settings)
+    }
+
+    pub fn marker(&self) -> DriveMarker {
+        DriveMarker::new(&self.drive, self.drive_key())
+    }
+
+    pub fn finder(&self) -> DriveFinder {
+        DriveFinder::new(&self.drive, self.drive_key())
+    }
+
+    pub fn claim(&self) -> BucketClaim {
+        BucketClaim::new(self.drive_key(), &self.bucket)
+    }
+
+    fn drive_key(&self) -> &str {
+        if self.drive_id.is_empty() {
+            return &self.id;
+        }
+        &self.drive_id
     }
 
     pub fn remote_text(&self) -> String {

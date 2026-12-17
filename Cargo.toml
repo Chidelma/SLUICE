@@ -21,6 +21,7 @@ publish = false
 license = "MIT"
 
 [workspace.dependencies]
+uuid = { version = "1.29", features = ["v4"] }
 async-channel = "2"
 dirs = "7"
 futures-util = "0.3"

@@ -19,6 +19,5 @@ public sealed class PairViewComparer : IEqualityComparer<PairView>
         && first.Detail == second.Detail && first.Name == second.Name;
 
     private static bool SameLists(PairView first, PairView second) =>
-        first.Conflicts.SequenceEqual(second.Conflicts) && first.Clashes.SequenceEqual(second.Clashes)
-        && first.Problems.SequenceEqual(second.Problems);
+        first.Clashes.SequenceEqual(second.Clashes) && first.Problems.SequenceEqual(second.Problems);
 }

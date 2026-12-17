@@ -40,7 +40,6 @@ impl GtkText {
     pub const KEY_ID: &'static str = "Key ID";
     pub const SECRET: &'static str = "Secret key";
     pub const SECRET_NOTE: &'static str = "Sluice keeps the secret key in your system keyring.";
-    pub const CONFLICTS: &'static str = "Conflict copies";
     pub const CLASHES: &'static str = "Skipped: names that differ only in case";
     pub const PROBLEMS: &'static str = "Problems";
     pub const STOPPED: &'static str = "The request stopped before it finished.";

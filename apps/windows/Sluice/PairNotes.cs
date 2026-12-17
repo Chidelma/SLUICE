@@ -12,7 +12,6 @@ public static class PairNotes
     {
         var groups = new[]
         {
-            (Title: SluiceText.Conflicts, Lines: pair.Conflicts),
             (Title: SluiceText.Clashes, Lines: pair.Clashes),
             (Title: SluiceText.Problems, Lines: pair.Problems),
         };

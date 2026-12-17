@@ -18,12 +18,6 @@ pub enum RemoteError {
     Body { path: PathBuf, message: String },
     #[error("the storage service did not send {0}")]
     MissingField(&'static str),
-    #[error("the download of {} stopped early: {written} of {expected} bytes", path.display())]
-    ShortDownload {
-        path: PathBuf,
-        written: u64,
-        expected: u64,
-    },
 }
 
 impl RemoteError {

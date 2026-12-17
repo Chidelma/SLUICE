@@ -31,7 +31,7 @@ impl PlannedStep {
         self.action != SyncAction::Nothing
     }
 
-    pub fn deletes_locally(&self) -> bool {
-        self.action == SyncAction::DeleteLocal
+    pub fn trashes(&self) -> bool {
+        self.action == SyncAction::Trash
     }
 }

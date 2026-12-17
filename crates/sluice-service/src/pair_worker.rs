@@ -1,14 +1,16 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sluice_engine::{PassOptions, SyncPair, SyncPass};
+use sluice_local::LocalRoot;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use crate::pair_command::PairCommand;
 use crate::status_board::StatusBoard;
 use crate::wake::Wake;
-use crate::{DriveMarker, PairState};
+use crate::{BucketClaim, DriveFinder, PairState};
 
 pub struct PairWorker {
     pub id: String,
@@ -19,7 +21,8 @@ pub struct PairWorker {
     pub changes: UnboundedReceiver<()>,
     pub _keep_changes_open: UnboundedSender<()>,
     pub check_every: Duration,
-    pub marker: DriveMarker,
+    pub finder: DriveFinder,
+    pub claim: BucketClaim,
 }
 
 impl PairWorker {
@@ -48,24 +51,42 @@ impl PairWorker {
         Wake::Sync(false)
     }
 
-    async fn sync_unless_paused(&self, allow_deletes: bool) {
+    async fn sync_unless_paused(&mut self, allow_deletes: bool) {
         match self.paused.load(Ordering::SeqCst) {
             true => self.board.set_state(&self.id, PairState::Paused),
             false => self.sync_if_connected(allow_deletes).await,
         }
     }
 
-    async fn sync_if_connected(&self, allow_deletes: bool) {
-        match self.marker.present() {
-            true => self.sync(allow_deletes).await,
-            false => self.board.set_state(&self.id, PairState::DriveMissing),
+    async fn sync_if_connected(&mut self, allow_deletes: bool) {
+        match self.finder.find() {
+            Some(drive) => self.sync_drive(&drive, allow_deletes).await,
+            None => self.board.set_state(&self.id, PairState::DriveMissing),
         }
     }
 
+    async fn sync_drive(&mut self, drive: &Path, allow_deletes: bool) {
+        self.follow(drive);
+        match self.claim.check(&self.pair.remote).await {
+            Ok(()) => self.sync(allow_deletes).await,
+            Err(error) => self
+                .board
+                .set_state(&self.id, PairState::Failed(error.to_string())),
+        }
+    }
+
+    fn follow(&mut self, drive: &Path) {
+        if self.pair.local.root() == drive {
+            return;
+        }
+        self.pair.local = LocalRoot::new(drive);
+        self.board.set_drive(&self.id, drive.display().to_string());
+    }
+
     fn wait(&self) -> Duration {
-        match self.marker.present() {
-            true => self.check_every,
-            false => Self::DRIVE_CHECK,
+        match self.finder.find() {
+            Some(_) => self.check_every,
+            None => Self::DRIVE_CHECK,
         }
     }
 

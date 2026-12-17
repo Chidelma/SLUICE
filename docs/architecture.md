@@ -2,42 +2,64 @@
 
 ## What Sluice does
 
-Sluice keeps a folder on your computer and a place in an S3-compatible bucket
-the same. You choose both ends:
+Sluice copies an external drive to a bucket on an S3-compatible service, in
+one direction only: the drive is the truth, and the bucket is its mirror.
+You choose both ends:
 
-- the **local side**: a folder, or a whole volume or disk;
-- the **remote side**: an S3-compatible endpoint, a bucket and an optional
-  prefix (a folder inside the bucket), with your own credentials.
+- the **drive**: a whole external drive (USB disk, SD card). Folders and the
+  system disk cannot be chosen;
+- the **bucket**: an S3-compatible endpoint and a whole bucket, with your own
+  credentials.
 
-One local side and one remote side together are a **sync pair**. Sluice runs
-from the menu bar (macOS), the notification area (Windows) or the tray
-(Linux), and keeps every pair in sync in both directions.
+One drive and one bucket together are a **sync pair**. Each drive has its own
+bucket, and one computer can have many pairs. Sluice runs from the menu bar
+(macOS), the notification area (Windows) or the tray (Linux).
+
+## The right bucket for the right drive
+
+A drive's place changes: `/Volumes/Photos` can come back as
+`/Volumes/Photos 1`, and `E:` can become `F:`. So Sluice never trusts the
+place alone.
+
+- **Drive id.** Pairing writes `.sluice-drive` to the root of the drive. It
+  holds a random id. A drive that already has the file keeps its id.
+- **Bucket claim.** Pairing writes an object with the same name and id to the
+  root of the bucket. Pairing needs an empty bucket, or a bucket whose claim
+  holds this drive's id (the same drive, paired again). A bucket with other
+  files, or with another drive's claim, is refused.
+- **Before every pass** Sluice looks for the drive id: first at the saved
+  place, then beside it (the other folders in `/Volumes` or `/media/<user>`,
+  or every drive letter on Windows). When no drive has the id, the pair shows
+  "Drive not connected" and checks again every 15 seconds; nothing is
+  deleted. When the bucket's claim no longer holds the id, the pass stops.
+- Removing a pair keeps `.sluice-drive` on the drive and the claim in the
+  bucket, so the same drive can pair with its bucket again.
 
 ## Plain objects in the bucket
 
-Each file becomes one ordinary object. Its key is the prefix plus the file's
-path inside the local side, with `/` between folders. So
-`~/Documents/taxes/2026.pdf` with the prefix `laptop/` becomes
-`laptop/taxes/2026.pdf`. Any other S3 tool can read, upload or download these
-objects, and Sluice sees those changes on its next pass.
+Each file becomes one ordinary object. Its key is the file's path on the
+drive, with `/` between folders: `/Volumes/Photos/2026/beach.jpg` becomes
+`2026/beach.jpg`. Any other S3 tool can read these objects.
+
+## The deleted area
+
+A file deleted from the drive is not deleted from the bucket at once. It
+moves to `.sluice-deleted/<day>/<path>` (the day is the UTC date, such as
+`2026-12-17`), with a copy inside the bucket and then a delete. Each pass
+removes the days that are more than 30 days old. An object that appears in
+the bucket but is not on the drive moves to the deleted area in the same way.
 
 ## Why Sluice keeps a sync record
 
 Sluice needs no database. It does need to remember one small fact per file:
-what the file looked like on both sides **the last time they matched**. Without
-that memory, some cases cannot be told apart:
+what the file looked like on both sides **the last time they matched**. With
+it, Sluice uploads only what changed, and tells a file deleted from the drive
+(it is in the record) from a drive that was never synced.
 
-| You see | It could mean | Right action |
-|---|---|---|
-| A file is in the bucket but not on disk | It is new in the bucket | Download it |
-| | You deleted it on disk | Delete it from the bucket |
-| A file is on both sides but differs | Only one side changed | Copy that side over the other |
-| | Both sides changed | Keep both (a conflict) |
-
-The **sync record** is that memory. It holds one line per file: the path, the
-local size and modified time, and the remote size and ETag (the object's
-version tag from S3). It is one plain text file per sync pair, in the app's
-own data folder (never inside the synced folder):
+The **sync record** holds one line per file: the path, the drive's size and
+modified time, and the object's size and ETag (the object's version tag from
+S3). It is one plain text file per sync pair, in the app's own data folder
+(never on the drive):
 
 - macOS: `~/Library/Application Support/Sluice/pairs/<pair>/sync-record.jsonl`
 - Windows: `%APPDATA%\Sluice\pairs\<pair>\sync-record.jsonl`
@@ -50,8 +72,8 @@ JSON object per file. Sluice writes a new copy next to it and renames it into
 place, so a crash leaves either the old record or the new one, never half of
 one. A record from another format version is refused, never guessed at.
 
-If the record is lost, nothing is deleted: every file then looks new on both
-sides, and Sluice only uploads, downloads or compares content.
+If the record is lost, every file looks new on both sides: Sluice compares
+them and uploads only the files that differ.
 
 ## Sync decisions
 
@@ -60,49 +82,28 @@ per side: **Missing** (absent now and before), **New**, **Unchanged**,
 **Edited** or **Removed**. The pair of changes decides the action
 (`SyncDecision` in `sluice-core`):
 
-| Local | Remote | Action |
+| Drive | Bucket | Action |
 |---|---|---|
 | Missing | Missing | Nothing |
 | Unchanged | Unchanged | Nothing |
-| New | Missing | Upload |
-| Edited | Unchanged | Upload |
-| Edited | Removed | Upload (keep the edit) |
-| Missing | New | Download |
-| Unchanged | Edited | Download |
-| Removed | Edited | Download (keep the edit) |
-| Removed | Unchanged | Delete the remote object |
-| Unchanged | Removed | Delete the local file |
+| New | New | Compare the content; upload when it differs |
 | Removed | Removed | Forget the record line |
-| New | New | Compare the content (first sync of files on both sides) |
-| Edited | Edited | Conflict |
-| any other pair | | Conflict |
+| Missing or Removed | anything else | Move the object to the deleted area |
+| anything else | | Upload |
 
-Rules that follow from the table:
-
-1. An edit is never lost. A delete on one side never removes an edit made on
-   the other side.
-2. A conflict keeps both versions. The local file stays, and the remote
-   version is saved beside it as a conflict copy, for you to resolve.
-3. Timestamps alone never pick a winner.
-
-## Conflicts
-
-When both sides changed, Sluice keeps both versions on both sides. The local
-version keeps the original name. The remote version is downloaded beside it
-as `name (conflict 1).ext` (the number goes up until the name is free). Then
-the local version is uploaded over the original object, and the conflict copy
-uploads on the next pass like any new file. On the first sync, a file that is
-on both sides is compared first: by its MD5 when the ETag is a plain MD5, or
-else by downloading it and comparing the bytes. Equal files are only
-recorded; different files become a conflict.
+So the drive always wins: an edit or a delete made in the bucket is replaced
+by the drive's file on the next pass, and nothing is ever written to the
+drive except `.sluice-drive`. Timestamps alone never pick a winner. A file
+that is on both sides at the first pass is compared by its MD5 when the ETag
+is a plain MD5; otherwise it is uploaded again.
 
 ## Delete guard
 
-An unplugged disk, an emptied folder or a wrong prefix can look like "every
-file was deleted". If one pass would delete at least 20 files and at least
-half of the synced files on one side, Sluice stops and asks the user to allow
-it (`PassOptions::allow_mass_delete`). A local side that is missing
-altogether stops the pass with an error, before anything is planned.
+An emptied drive or a wrong drive can look like "every file was deleted". If
+one pass would move at least 20 files and at least half of the synced files
+to the deleted area, Sluice stops and asks the user to allow it
+(`PassOptions::allow_mass_delete`). A drive that is missing altogether stops
+the pass with an error, before anything is planned.
 
 ## Names that differ only in case
 
@@ -116,7 +117,7 @@ Every path, whether it comes from the disk, from a bucket listing or from the
 record, becomes a `RelativePath` before Sluice uses it. A `RelativePath` is
 relative, uses `/` between parts, and has no empty, `.` or `..` part, no
 backslash and no null character. So a crafted object key such as
-`../../.ssh/authorized_keys` can never write outside the local side.
+`../../.ssh/authorized_keys` can never point outside the drive.
 
 ## Layers
 
@@ -126,10 +127,10 @@ Each layer depends only on the layers below it.
 |---|---|---|---|
 | Core | `crates/sluice-core` | Rust | Safe paths, the sync record, sync decisions. No I/O except the record file. |
 | Remote | `crates/sluice-s3` | Rust | Lists, reads, writes and deletes objects on any S3-compatible service. |
-| Local | `crates/sluice-local` | Rust | Scans a folder or volume, applies ignore rules, watches for changes. |
+| Local | `crates/sluice-local` | Rust | Scans a drive, applies ignore rules, watches for changes. |
 | Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
-| Service | `crates/sluice-service` | Rust | Pair settings, secret keys, folder watching, a worker per pair, and each pair's status. |
-| Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, transfer with a limit on parallel work, update the record. |
+| Service | `crates/sluice-service` | Rust | Pair settings, secret keys, drive ids and bucket claims, drive watching, a worker per pair, and each pair's status. |
+| Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, upload or move to the deleted area with a limit on parallel work, update the record, empty old days. |
 | Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
 | macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
 | Windows app | `apps/windows` | C#, WinUI 3 | Notification area icon, status window, settings. |
@@ -246,12 +247,15 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     empty folder. The owner decided on 2026-12-17 that Sluice becomes a
     one-way mirror from the drive to the bucket; the next slices replace the
     two-way engine.)
-11. One-way mirror: the drive is the truth. New and changed files upload, a
-    file deleted on the drive moves to `.sluice-deleted/` in the bucket and
-    is removed from there after 30 days, large deletes still wait for
-    approval, pairing needs an empty bucket, the bucket holds a claim object
-    with the drive's id, and Sluice finds each drive by its id file, not by
-    its path.
+11. One-way mirror. (Done. The drive is the truth: new and changed files
+    upload, and the bucket's own edits are replaced. A file deleted on the
+    drive moves to `.sluice-deleted/<day>/` in the bucket and is removed from
+    there after 30 days (`TrashBin`, `CalendarDay`); large deletes still wait
+    for approval. Pairing writes a random drive id to `.sluice-drive` and the
+    same id to a claim object in the bucket (`BucketClaim`); it needs an empty
+    bucket or this drive's own claim. Each pass finds the drive by its id
+    (`DriveFinder`) and checks the claim first. The download, conflict and
+    delete-on-the-drive code is gone.)
 12. Sign in with AWS in the browser for Amazon S3; access keys stay for
     other providers.
 
@@ -259,10 +263,12 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
 
 - The same accented name can be stored in two Unicode forms (composed and
   decomposed). Keys are kept exactly as the disk gives them for now.
-- A large file uploaded in parts has an ETag that is not an MD5, so the first
-  sync downloads it to compare. Storing a SHA-256 in the object's metadata at
-  upload would avoid that.
-- Unfinished `.sluice-part` files from a crash are ignored but not yet removed.
+- A large file uploaded in parts has an ETag that is not an MD5, so after a
+  lost record it is uploaded again. Storing a SHA-256 in the object's
+  metadata at upload would avoid that.
+- The drive's folder watch stays on the old place when a drive comes back
+  under a new name; until Sluice restarts, the timer finds its changes.
+- Amazon S3 sign-in in the browser (slice 12).
 - The macOS and Windows apps have no app icon yet (the Linux icon in
   `packaging/linux` is a first draft); the owner chooses the final icon.
 - Signing and notarizing the macOS package and signing the Windows app.

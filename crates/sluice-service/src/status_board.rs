@@ -11,8 +11,6 @@ pub struct StatusBoard {
 }
 
 impl StatusBoard {
-    const RECENT_CONFLICTS: usize = 20;
-
     pub fn insert(&self, status: PairStatus) {
         self.lock().insert(status.id.clone(), status);
     }
@@ -27,6 +25,10 @@ impl StatusBoard {
 
     pub fn set_state(&self, id: &str, state: PairState) {
         self.change(id, |status| status.state = state);
+    }
+
+    pub fn set_drive(&self, id: &str, drive: String) {
+        self.change(id, |status| status.drive = drive);
     }
 
     pub fn add_problem(&self, id: &str, problem: String) {
@@ -76,17 +78,5 @@ impl StatusBoard {
             .iter()
             .map(|(path, message)| format!("{path}: {message}"))
             .collect();
-        status.conflicts.extend(
-            report
-                .conflicts
-                .iter()
-                .map(|(_, copy)| copy.as_str().to_string()),
-        );
-        Self::keep_recent(&mut status.conflicts);
-    }
-
-    fn keep_recent(conflicts: &mut Vec<String>) {
-        let extra = conflicts.len().saturating_sub(Self::RECENT_CONFLICTS);
-        conflicts.drain(..extra);
     }
 }

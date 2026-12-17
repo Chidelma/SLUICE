@@ -1,9 +1,13 @@
+use crate::{CalendarDay, TrashBin};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PassOptions {
     pub parallel_transfers: usize,
     pub allow_mass_delete: bool,
     pub delete_floor: usize,
     pub delete_percent: usize,
+    pub today: CalendarDay,
+    pub keep_deleted_days: i64,
 }
 
 impl PassOptions {
@@ -19,6 +23,8 @@ impl Default for PassOptions {
             allow_mass_delete: false,
             delete_floor: Self::DELETE_FLOOR,
             delete_percent: Self::DELETE_PERCENT,
+            today: CalendarDay::today(),
+            keep_deleted_days: TrashBin::KEEP_DAYS,
         }
     }
 }

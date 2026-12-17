@@ -28,11 +28,13 @@ packages are not signed. See
    whole bucket.
 3. Choose **Test Connection**, then **Add**.
 
-Sluice syncs when a file changes on the drive, every five minutes to see
-changes in the bucket, and when you choose **Sync Now**. If a pass would
-delete most files on one side, Sluice waits until you choose **Allow the
-Deletes**. When a file changed on both sides, the bucket's version is saved
-next to yours as `name (conflict 1).ext`.
+The bucket must be empty the first time. Sluice copies in one direction
+only, from the drive to the bucket. It syncs when a file changes on the
+drive, every five minutes, and when you choose **Sync Now**. A file you
+delete from the drive moves to `.sluice-deleted/` in the bucket and stays
+there for 30 days. If a pass would remove most files, Sluice waits until you
+choose **Allow the Deletes**. When the drive is unplugged, Sluice waits for
+it, even if it comes back under another name.
 
 The secret key is kept in the system's secret store (Keychain, Credential
 Manager or the Secret Service), never in a file.
@@ -41,7 +43,8 @@ Manager or the Secret Service), never in a file.
 
 1. You control the endpoint, bucket, region, credentials and cost.
 2. Files are stored as plain objects, readable by any S3 tool.
-3. An edit is never lost, and a conflict keeps both versions.
+3. The drive is the truth: nothing is written to it, and deleted files stay
+   in the bucket for 30 days.
 4. Folders that can be rebuilt (`.git`, `node_modules`, build output) are
    ignored by default.
 5. One Rust core does all the syncing; each system gets a native app on top.

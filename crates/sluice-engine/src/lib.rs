@@ -1,5 +1,5 @@
+mod calendar_day;
 mod case_clash;
-mod conflict_name;
 mod delete_guard;
 mod engine_error;
 mod etag_digest;
@@ -16,9 +16,10 @@ mod step_result;
 mod step_runner;
 mod sync_pair;
 mod sync_pass;
+mod trash_bin;
 
+pub use calendar_day::CalendarDay;
 pub use case_clash::CaseClash;
-pub use conflict_name::ConflictName;
 pub use delete_guard::DeleteGuard;
 pub use engine_error::EngineError;
 pub use etag_digest::EtagDigest;
@@ -31,3 +32,4 @@ pub use step_kind::StepKind;
 pub use step_result::StepResult;
 pub use sync_pair::SyncPair;
 pub use sync_pass::SyncPass;
+pub use trash_bin::TrashBin;

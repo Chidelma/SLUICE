@@ -17,6 +17,7 @@ sluice-local.workspace = true
 sluice-s3.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
+uuid.workspace = true
 
 [dev-dependencies]
 sluice-core.workspace = true

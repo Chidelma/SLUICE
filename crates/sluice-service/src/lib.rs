@@ -1,4 +1,7 @@
 mod any_folder;
+mod bucket_claim;
+mod drive_finder;
+mod drive_id;
 mod drive_marker;
 mod drive_place;
 mod drive_rule;
@@ -24,6 +27,9 @@ mod system_secrets;
 mod wake;
 
 pub use any_folder::AnyFolder;
+pub use bucket_claim::BucketClaim;
+pub use drive_finder::DriveFinder;
+pub use drive_id::DriveId;
 pub use drive_marker::DriveMarker;
 pub use drive_place::DrivePlace;
 pub use drive_rule::DriveRule;

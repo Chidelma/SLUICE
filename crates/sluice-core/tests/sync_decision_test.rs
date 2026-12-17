@@ -26,24 +26,13 @@ fn nothing_when_the_file_is_missing_everywhere() {
 }
 
 #[test]
-fn upload_a_new_local_file() {
+fn upload_a_new_file_on_the_drive() {
     assert_eq!(decide(Some(local(1000)), None, None), SyncAction::Upload);
 }
 
 #[test]
-fn download_a_new_remote_object() {
-    assert_eq!(
-        decide(None, None, Some(remote("first"))),
-        SyncAction::Download
-    );
-}
-
-#[test]
-fn compare_content_when_both_sides_are_new() {
-    assert_eq!(
-        decide(Some(local(1000)), None, Some(remote("first"))),
-        SyncAction::CompareContent
-    );
+fn an_object_that_is_not_on_the_drive_goes_to_the_trash() {
+    assert_eq!(decide(None, None, Some(remote("first"))), SyncAction::Trash);
 }
 
 #[test]
@@ -55,7 +44,7 @@ fn nothing_when_both_sides_are_unchanged() {
 }
 
 #[test]
-fn upload_a_local_edit() {
+fn upload_a_file_edited_on_the_drive() {
     assert_eq!(
         decide(Some(local(2000)), Some(synced()), Some(remote("first"))),
         SyncAction::Upload
@@ -63,66 +52,54 @@ fn upload_a_local_edit() {
 }
 
 #[test]
-fn upload_when_only_the_local_size_changed() {
+fn the_drive_wins_over_an_edit_in_the_bucket() {
     assert_eq!(
-        decide(
-            Some(LocalFile::new(11, 1000)),
-            Some(synced()),
-            Some(remote("first"))
-        ),
+        decide(Some(local(1000)), Some(synced()), Some(remote("second"))),
         SyncAction::Upload
     );
 }
 
 #[test]
-fn download_a_remote_edit() {
+fn the_drive_wins_when_both_sides_changed() {
     assert_eq!(
-        decide(Some(local(1000)), Some(synced()), Some(remote("second"))),
-        SyncAction::Download
+        decide(Some(local(2000)), Some(synced()), Some(remote("second"))),
+        SyncAction::Upload
     );
 }
 
 #[test]
-fn delete_remote_when_deleted_locally() {
-    assert_eq!(
-        decide(None, Some(synced()), Some(remote("first"))),
-        SyncAction::DeleteRemote
-    );
-}
-
-#[test]
-fn delete_local_when_deleted_remotely() {
+fn upload_again_when_the_object_was_deleted_from_the_bucket() {
     assert_eq!(
         decide(Some(local(1000)), Some(synced()), None),
-        SyncAction::DeleteLocal
+        SyncAction::Upload
     );
 }
 
 #[test]
-fn forget_the_record_when_deleted_on_both_sides() {
+fn a_file_deleted_on_the_drive_goes_to_the_trash() {
+    assert_eq!(
+        decide(None, Some(synced()), Some(remote("first"))),
+        SyncAction::Trash
+    );
+}
+
+#[test]
+fn a_file_deleted_on_the_drive_goes_to_the_trash_even_after_a_bucket_edit() {
+    assert_eq!(
+        decide(None, Some(synced()), Some(remote("second"))),
+        SyncAction::Trash
+    );
+}
+
+#[test]
+fn forget_a_file_deleted_on_both_sides() {
     assert_eq!(decide(None, Some(synced()), None), SyncAction::ForgetRecord);
 }
 
 #[test]
-fn conflict_when_edited_on_both_sides() {
+fn compare_when_both_sides_are_new() {
     assert_eq!(
-        decide(Some(local(2000)), Some(synced()), Some(remote("second"))),
-        SyncAction::Conflict
-    );
-}
-
-#[test]
-fn download_when_deleted_locally_but_edited_remotely() {
-    assert_eq!(
-        decide(None, Some(synced()), Some(remote("second"))),
-        SyncAction::Download
-    );
-}
-
-#[test]
-fn upload_when_edited_locally_but_deleted_remotely() {
-    assert_eq!(
-        decide(Some(local(2000)), Some(synced()), None),
-        SyncAction::Upload
+        decide(Some(local(1000)), None, Some(remote("first"))),
+        SyncAction::CompareContent
     );
 }

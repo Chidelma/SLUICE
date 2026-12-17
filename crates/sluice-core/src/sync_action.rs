@@ -2,10 +2,7 @@
 pub enum SyncAction {
     Nothing,
     Upload,
-    Download,
-    DeleteRemote,
-    DeleteLocal,
+    Trash,
     ForgetRecord,
     CompareContent,
-    Conflict,
 }

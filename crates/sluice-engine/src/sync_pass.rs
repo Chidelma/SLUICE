@@ -4,7 +4,11 @@ use sluice_core::SyncRecord;
 use sluice_local::LocalScan;
 
 use crate::step_runner::StepRunner;
-use crate::{DeleteGuard, EngineError, PassOptions, PassPlan, PassReport, PlannedStep, SyncPair};
+use sluice_s3::RemoteListing;
+
+use crate::{
+    DeleteGuard, EngineError, PassOptions, PassPlan, PassReport, PlannedStep, SyncPair, TrashBin,
+};
 
 pub struct SyncPass;
 
@@ -18,12 +22,30 @@ impl SyncPass {
         let plan = PassPlan::build(&scan.files, &listing.objects, &record, &pair.rules);
         DeleteGuard::check(&plan, record.len(), options)?;
         let mut report = PassReport::starting(&scan, &listing, &plan);
-        let runner = StepRunner::new(pair, plan.known.clone());
-        let (transfers, deletes) = plan.into_phases();
-        Self::run_phase(&runner, pair, options, transfers, &mut record, &mut report).await?;
-        Self::run_phase(&runner, pair, options, deletes, &mut record, &mut report).await?;
+        let runner = StepRunner::new(pair, options.today);
+        let (uploads, trash) = plan.into_phases();
+        Self::run_phase(&runner, pair, options, uploads, &mut record, &mut report).await?;
+        Self::run_phase(&runner, pair, options, trash, &mut record, &mut report).await?;
         pair.record.save(&record)?;
+        Self::purge(pair, &listing, options, &mut report).await;
         Ok(report)
+    }
+
+    async fn purge(
+        pair: &SyncPair,
+        listing: &RemoteListing,
+        options: &PassOptions,
+        report: &mut PassReport,
+    ) {
+        let expired = TrashBin::expired(
+            listing.objects.keys(),
+            &options.today,
+            options.keep_deleted_days,
+        );
+        for path in expired {
+            let result = pair.remote.delete(&path).await;
+            report.add_purge(path, result.map_err(|error| error.to_string()));
+        }
     }
 
     async fn scan(pair: &SyncPair) -> Result<LocalScan, EngineError> {

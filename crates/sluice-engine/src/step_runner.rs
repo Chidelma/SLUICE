@@ -1,25 +1,24 @@
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::path::PathBuf;
 
 use sluice_core::{LocalFile, RelativePath, RemoteObject, SyncAction, SyncedFile};
 
 use crate::local_actions::LocalActions;
 use crate::step_done::StepDone;
 use crate::step_problem::StepProblem;
-use crate::{ConflictName, EtagDigest, PlannedStep, RecordEffect, StepKind, StepResult, SyncPair};
+use crate::{
+    CalendarDay, EtagDigest, PlannedStep, RecordEffect, StepKind, StepResult, SyncPair, TrashBin,
+};
 
 pub struct StepRunner<'a> {
     pair: &'a SyncPair,
-    taken: Mutex<BTreeSet<RelativePath>>,
+    today: CalendarDay,
 }
 
 impl<'a> StepRunner<'a> {
-    pub fn new(pair: &'a SyncPair, known: BTreeSet<RelativePath>) -> Self {
-        Self {
-            pair,
-            taken: Mutex::new(known),
-        }
+    const NO_TRASH_NAME: &'static str = "the path is too long for the deleted area";
+
+    pub fn new(pair: &'a SyncPair, today: CalendarDay) -> Self {
+        Self { pair, today }
     }
 
     pub async fn run(&self, step: PlannedStep) -> StepResult {
@@ -30,12 +29,9 @@ impl<'a> StepRunner<'a> {
     async fn perform(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
         match step.action {
             SyncAction::Upload => self.upload(step).await,
-            SyncAction::Download => self.download(step).await,
-            SyncAction::DeleteRemote => self.delete_remote(step).await,
-            SyncAction::DeleteLocal => self.delete_local(step),
+            SyncAction::Trash => self.trash(step).await,
             SyncAction::ForgetRecord => Ok(StepDone::new(StepKind::Forgot, RecordEffect::Remove)),
             SyncAction::CompareContent => self.compare(step).await,
-            SyncAction::Conflict => self.conflict(step).await,
             SyncAction::Nothing => Ok(StepDone::new(StepKind::Nothing, RecordEffect::Keep)),
         }
     }
@@ -50,30 +46,13 @@ impl<'a> StepRunner<'a> {
         ))
     }
 
-    async fn download(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
-        self.expect_local(&step.path, &step.state.local)?;
-        let target = self.pair.local.path_of(&step.path);
-        let part = LocalActions::part_path(&target);
-        let remote = self.fetch_part(&step.path, &target, &part).await?;
-        self.place_part(&step.path, &step.state.local, &part, &target)?;
-        let local = self.current_local(&step.path)?;
-        Ok(StepDone::new(
-            StepKind::Downloaded,
-            Self::record(local, remote),
-        ))
-    }
-
-    async fn delete_remote(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
+    async fn trash(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
         self.expect_remote(&step.path, &step.state.remote).await?;
+        let target = TrashBin::path_for(&step.path, &self.today)
+            .ok_or_else(|| StepProblem::Failed(Self::NO_TRASH_NAME.to_string()))?;
+        self.pair.remote.copy(&step.path, &target).await?;
         self.pair.remote.delete(&step.path).await?;
-        Ok(StepDone::new(StepKind::DeletedRemote, RecordEffect::Remove))
-    }
-
-    fn delete_local(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
-        self.expect_local(&step.path, &step.state.local)?;
-        let target = self.pair.local.path_of(&step.path);
-        LocalActions::remove_with_empty_folders(self.pair.local.root(), &target)?;
-        Ok(StepDone::new(StepKind::DeletedLocal, RecordEffect::Remove))
+        Ok(StepDone::new(StepKind::Trashed, RecordEffect::Remove))
     }
 
     async fn compare(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
@@ -95,7 +74,7 @@ impl<'a> StepRunner<'a> {
                 StepKind::Matched,
                 Self::record(local, remote),
             )),
-            false => self.compare_by_download(step).await,
+            false => self.upload(step).await,
         }
     }
 
@@ -119,82 +98,6 @@ impl<'a> StepRunner<'a> {
         }
     }
 
-    async fn compare_by_download(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
-        let target = self.pair.local.path_of(&step.path);
-        let part = LocalActions::part_path(&target);
-        let remote = self.fetch_part(&step.path, &target, &part).await?;
-        let same = Self::same_content(part.clone(), target).await?;
-        self.after_content_check(step, same, &part, remote).await
-    }
-
-    async fn same_content(part: PathBuf, target: PathBuf) -> Result<bool, StepProblem> {
-        Ok(
-            tokio::task::spawn_blocking(move || LocalActions::same_content(&part, &target))
-                .await??,
-        )
-    }
-
-    async fn after_content_check(
-        &self,
-        step: &PlannedStep,
-        same: bool,
-        part: &Path,
-        remote: RemoteObject,
-    ) -> Result<StepDone, StepProblem> {
-        match same {
-            true => self.matched_after_download(&step.path, part, remote),
-            false => self.keep_both(&step.path, part, remote).await,
-        }
-    }
-
-    fn matched_after_download(
-        &self,
-        path: &RelativePath,
-        part: &Path,
-        remote: RemoteObject,
-    ) -> Result<StepDone, StepProblem> {
-        LocalActions::discard(part);
-        let local = self.current_local(path)?;
-        Ok(StepDone::new(
-            StepKind::Matched,
-            Self::record(local, remote),
-        ))
-    }
-
-    async fn conflict(&self, step: &PlannedStep) -> Result<StepDone, StepProblem> {
-        let target = self.pair.local.path_of(&step.path);
-        let part = LocalActions::part_path(&target);
-        let remote = self.fetch_part(&step.path, &target, &part).await?;
-        self.keep_both(&step.path, &part, remote).await
-    }
-
-    async fn keep_both(
-        &self,
-        path: &RelativePath,
-        part: &Path,
-        remote: RemoteObject,
-    ) -> Result<StepDone, StepProblem> {
-        let copy = self.claim_conflict_name(path);
-        LocalActions::replace(part, &self.pair.local.path_of(&copy))?;
-        self.expect_remote(path, &Some(remote)).await?;
-        let before = self.pair.local.stat(path)?;
-        let (local, uploaded) = self.send_and_check(path, &before).await?;
-        Ok(StepDone::new(
-            StepKind::Conflict(copy),
-            Self::record(local, uploaded),
-        ))
-    }
-
-    fn claim_conflict_name(&self, path: &RelativePath) -> RelativePath {
-        let mut taken = self
-            .taken
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let copy = ConflictName::free(path, &taken);
-        taken.insert(copy.clone());
-        copy
-    }
-
     async fn send_and_check(
         &self,
         path: &RelativePath,
@@ -205,33 +108,6 @@ impl<'a> StepRunner<'a> {
         self.expect_local(path, expected)?;
         let local = expected.clone().ok_or(StepProblem::Changed)?;
         Ok((local, remote))
-    }
-
-    async fn fetch_part(
-        &self,
-        path: &RelativePath,
-        target: &Path,
-        part: &Path,
-    ) -> Result<RemoteObject, StepProblem> {
-        LocalActions::prepare_parent(target)?;
-        let fetched = self.pair.remote.download(path, part).await;
-        Ok(fetched.inspect_err(|_| LocalActions::discard(part))?)
-    }
-
-    fn place_part(
-        &self,
-        path: &RelativePath,
-        expected: &Option<LocalFile>,
-        part: &Path,
-        target: &Path,
-    ) -> Result<(), StepProblem> {
-        self.expect_local(path, expected)
-            .inspect_err(|_| LocalActions::discard(part))?;
-        Ok(LocalActions::replace(part, target)?)
-    }
-
-    fn current_local(&self, path: &RelativePath) -> Result<LocalFile, StepProblem> {
-        self.pair.local.stat(path)?.ok_or(StepProblem::Changed)
     }
 
     fn expect_local(

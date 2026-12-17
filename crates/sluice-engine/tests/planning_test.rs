@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sluice_core::{LocalFile, RelativePath, RemoteObject, SyncAction, SyncRecord, SyncedFile};
 use sluice_engine::{
-    CaseClash, ConflictName, DeleteGuard, EngineError, EtagDigest, PassOptions, PassPlan,
+    CalendarDay, CaseClash, DeleteGuard, EngineError, EtagDigest, PassOptions, PassPlan, TrashBin,
 };
 use sluice_local::IgnoreRules;
 
@@ -25,38 +25,6 @@ fn names_that_differ_only_in_case_clash() {
 #[test]
 fn distinct_names_do_not_clash() {
     assert!(CaseClash::find(&paths(&["a.md", "b.md"])).is_empty());
-}
-
-#[test]
-fn a_conflict_name_keeps_the_extension() {
-    assert_eq!(
-        ConflictName::free(&path("docs/report.final.md"), &BTreeSet::new()),
-        path("docs/report.final (conflict 1).md")
-    );
-}
-
-#[test]
-fn a_conflict_name_without_an_extension() {
-    assert_eq!(
-        ConflictName::free(&path("Makefile"), &BTreeSet::new()),
-        path("Makefile (conflict 1)")
-    );
-}
-
-#[test]
-fn a_conflict_name_for_a_dot_file() {
-    assert_eq!(
-        ConflictName::free(&path(".bashrc"), &BTreeSet::new()),
-        path(".bashrc (conflict 1)")
-    );
-}
-
-#[test]
-fn a_conflict_name_skips_taken_names() {
-    assert_eq!(
-        ConflictName::free(&path("a.txt"), &paths(&["a (conflict 1).txt"])),
-        path("a (conflict 2).txt")
-    );
 }
 
 #[test]
@@ -111,24 +79,85 @@ fn a_few_deletes_pass_the_guard() {
 }
 
 #[test]
-fn many_local_deletes_trip_the_guard() {
+fn many_deletes_on_the_drive_trip_the_guard() {
     let mut record = SyncRecord::new();
-    let mut local = BTreeMap::new();
+    let mut remote = BTreeMap::new();
     for number in 0..30 {
         let name = path(&format!("f{number}.txt"));
         record.set(
             name.clone(),
             SyncedFile::new(LocalFile::new(1, 1), RemoteObject::new(1, "tag")),
         );
-        local.insert(name, LocalFile::new(1, 1));
+        remote.insert(name, RemoteObject::new(1, "tag"));
     }
-    let plan = PassPlan::build(&local, &BTreeMap::new(), &record, &IgnoreRules::default());
+    let plan = PassPlan::build(&BTreeMap::new(), &remote, &record, &IgnoreRules::default());
     let result = DeleteGuard::check(&plan, record.len(), &PassOptions::default());
     assert!(matches!(
         result,
         Err(EngineError::TooManyDeletes {
-            side: "on this computer",
-            ..
+            count: 30,
+            total: 30
         })
     ));
+}
+
+#[test]
+fn the_deleted_area_is_left_out_of_the_plan() {
+    let remote = BTreeMap::from([(
+        path(".sluice-deleted/2026-12-01/a.txt"),
+        RemoteObject::new(1, "tag"),
+    )]);
+    let plan = PassPlan::build(
+        &BTreeMap::new(),
+        &remote,
+        &SyncRecord::new(),
+        &IgnoreRules::default(),
+    );
+    assert!(plan.steps.is_empty());
+}
+
+#[test]
+fn a_day_prints_as_year_month_day() {
+    assert_eq!(CalendarDay::from_days(0).text(), "1970-01-01");
+    assert_eq!(CalendarDay::from_days(20_804).text(), "2026-12-17");
+    assert_eq!(CalendarDay::from_days(11_016).text(), "2000-02-29");
+}
+
+#[test]
+fn a_day_reads_back_from_its_text() {
+    assert_eq!(
+        CalendarDay::parse("2026-12-17"),
+        Some(CalendarDay::from_days(20_804))
+    );
+    assert_eq!(
+        CalendarDay::parse("2000-02-29"),
+        Some(CalendarDay::from_days(11_016))
+    );
+}
+
+#[test]
+fn a_wrong_day_does_not_parse() {
+    assert_eq!(CalendarDay::parse("2026-02-30"), None);
+    assert_eq!(CalendarDay::parse("2026-12"), None);
+    assert_eq!(CalendarDay::parse("notes"), None);
+}
+
+#[test]
+fn a_deleted_file_goes_under_the_day() {
+    assert_eq!(
+        TrashBin::path_for(&path("photos/a.jpg"), &CalendarDay::from_days(20_804)),
+        Some(path(".sluice-deleted/2026-12-17/photos/a.jpg"))
+    );
+}
+
+#[test]
+fn only_files_older_than_the_keep_days_expire() {
+    let kept = path(".sluice-deleted/2026-11-17/a.txt");
+    let old = path(".sluice-deleted/2026-11-16/b.txt");
+    let other = path("2026-01-01/c.txt");
+    let today = CalendarDay::from_days(20_804);
+    assert_eq!(
+        TrashBin::expired([&kept, &old, &other].into_iter(), &today, 30),
+        vec![old]
+    );
 }

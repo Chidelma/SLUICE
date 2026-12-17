@@ -85,9 +85,7 @@ impl StatusText {
     fn summary_parts(summary: &SyncSummary) -> Vec<String> {
         [
             (summary.uploaded, "uploaded"),
-            (summary.downloaded, "downloaded"),
-            (summary.deleted, "deleted"),
-            (summary.conflicts, "kept as conflicts"),
+            (summary.deleted, "moved to deleted"),
             (summary.failed, "failed"),
         ]
         .into_iter()

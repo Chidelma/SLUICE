@@ -52,13 +52,13 @@ fn a_quiet_summary_says_no_changes() {
 fn a_summary_lists_only_what_happened() {
     let summary = SyncSummary {
         uploaded: 3,
-        conflicts: 1,
+        deleted: 1,
         matched: 40,
         ..SyncSummary::default()
     };
     assert_eq!(
         StatusText::summary(&summary),
-        "3 uploaded · 1 kept as conflicts"
+        "3 uploaded · 1 moved to deleted"
     );
 }
 
@@ -118,7 +118,6 @@ fn status_with(state: PairState) -> PairStatus {
         state,
         last_synced_millis: None,
         last_summary: None,
-        conflicts: Vec::new(),
         clashes: Vec::new(),
         problems: Vec::new(),
     }

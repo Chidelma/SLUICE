@@ -9,7 +9,6 @@ pub struct PairStatus {
     pub state: PairState,
     pub last_synced_millis: Option<i64>,
     pub last_summary: Option<SyncSummary>,
-    pub conflicts: Vec<String>,
     pub clashes: Vec<String>,
     pub problems: Vec<String>,
 }
@@ -24,7 +23,6 @@ impl PairStatus {
             state: PairState::Starting,
             last_synced_millis: None,
             last_summary: None,
-            conflicts: Vec::new(),
             clashes: Vec::new(),
             problems: Vec::new(),
         }

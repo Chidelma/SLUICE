@@ -43,7 +43,6 @@ public enum SluiceText {
     public static let badEndpoint = "The endpoint must start with https:// or http://."
     public static let missingBucket = "Enter the bucket name."
     public static let missingKey = "Enter the key ID and the secret key."
-    public static let conflicts = "Conflict copies"
     public static let clashes = "Skipped: names that differ only in case"
     public static let problems = "Problems"
     public static let loginApproval = "Allow Sluice in System Settings › General › Login Items."

@@ -39,7 +39,6 @@ public static class SluiceText
     public const string KeyId = "Key ID";
     public const string Secret = "Secret key";
     public const string SecretNote = "Sluice keeps the secret key in Windows Credential Manager.";
-    public const string Conflicts = "Conflict copies";
     public const string Clashes = "Skipped: names that differ only in case";
     public const string Problems = "Problems";
     public const string CannotStart = "Sluice could not start";
