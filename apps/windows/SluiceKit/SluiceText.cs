@@ -13,6 +13,13 @@ public static class SluiceText
     public const string AllowDeletes = "Allow the Deletes";
     public const string OpenDrive = "Open Drive";
     public const string Remove = "Remove…";
+    public const string RestoreToNewDrive = "Restore to a New Drive…";
+    public const string RestoreTitle = "Restore to a New Drive";
+    public const string Restore = "Restore";
+    public const string RestoreNote = "The new drive must be empty. Files in the deleted area are not copied.";
+
+    public static string RestoreDetail(string name, string bucket) =>
+        $"Sluice copies the backup in {bucket} to the new drive. After that, the new drive takes the place of {name}, and {name} is no longer synced.";
     public const string Quit = "Quit Sluice";
     public const string LaunchAtLogin = "Open at Sign-in";
     public const string More = "More";

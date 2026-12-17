@@ -38,6 +38,13 @@ public sealed class SyncModel
 
     public void Remove(string id) => Run(() => bridge.RemovePair(id));
 
+    public string? Restore(string id, string drive)
+    {
+        var problem = TryRun(() => bridge.RestorePair(id, drive));
+        Refresh();
+        return problem;
+    }
+
     public void DismissMessage() => Message = null;
 
     public string? FormProblem(PairForm form) => bridge.FormProblem(form);

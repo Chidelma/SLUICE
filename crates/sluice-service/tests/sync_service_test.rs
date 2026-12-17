@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use sluice_core::RelativePath;
 use sluice_service::{
     AnyFolder, DriveMarker, ExternalDrives, MemorySecrets, PairSetup, PairState, PairStatus,
-    SecretStore, ServiceError, SettingsFile, SyncService,
+    RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -368,7 +368,7 @@ fn a_drive_without_its_mark_waits_instead_of_deleting() {
 }
 
 #[test]
-fn a_drive_is_found_by_its_mark_at_a_new_place() {
+fn a_renamed_drive_is_found_by_its_mark_and_watched_again() {
     let fixture = Fixture::start();
     let places = TempDir::new().unwrap();
     let first = places.path().join("Photos");
@@ -388,6 +388,11 @@ fn a_drive_is_found_by_its_mark_at_a_new_place() {
         fixture.remote_has("moved.txt")
     });
     assert!(status(&service, &id).drive.ends_with("Photos 1"));
+    assert!(service.settings()[0].drive.ends_with("Photos 1"));
+    fs::write(second.join("later.txt"), "x").unwrap();
+    wait_for("the watcher at the new place", || {
+        fixture.remote_has("later.txt")
+    });
 }
 
 #[test]
@@ -418,4 +423,78 @@ fn a_removed_drive_can_pair_with_its_bucket_again() {
     service.remove_pair(&id).unwrap();
     assert_eq!(fixture.drive_id(), drive_id);
     fixture.add(&service);
+}
+
+#[test]
+fn a_backup_is_restored_to_a_new_drive_that_then_takes_over() {
+    let fixture = Fixture::start();
+    fixture.write("a.txt", "one");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || fixture.remote_has("a.txt"));
+    let new_drive = TempDir::new().unwrap();
+    service
+        .restore_pair(&id, &new_drive.path().display().to_string())
+        .unwrap();
+    wait_for("the restore", || new_drive.path().join("a.txt").exists());
+    wait_for("the new drive to take over", || {
+        DriveMarker::read(new_drive.path()).is_some()
+    });
+    let new_id = DriveMarker::read(new_drive.path()).unwrap();
+    assert_ne!(new_id, fixture.drive_id());
+    assert_eq!(
+        fixture.remote_text(DriveMarker::FILE_NAME),
+        Some(format!("{new_id}\n"))
+    );
+    assert!(!new_drive.path().join(RestoreMark::FILE_NAME).exists());
+    fs::write(new_drive.path().join("b.txt"), "two").unwrap();
+    fixture.write("old.txt", "from the old drive");
+    service.sync_now(&id).unwrap();
+    wait_for("the upload from the new drive", || {
+        fixture.remote_has("b.txt")
+    });
+    assert!(!fixture.remote_has("old.txt"));
+    assert_eq!(service.settings()[0].drive_id, new_id);
+}
+
+#[test]
+fn a_drive_with_files_is_refused_for_a_restore() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    let new_drive = TempDir::new().unwrap();
+    fs::write(new_drive.path().join("mine.txt"), "x").unwrap();
+    let result = service.restore_pair(&id, &new_drive.path().display().to_string());
+    assert!(matches!(result, Err(ServiceError::DriveNotEmpty(_))));
+}
+
+#[test]
+fn system_files_do_not_count_against_an_empty_drive() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    let new_drive = TempDir::new().unwrap();
+    fs::create_dir(new_drive.path().join(".Spotlight-V100")).unwrap();
+    fs::write(new_drive.path().join(".DS_Store"), "x").unwrap();
+    assert!(
+        service
+            .restore_pair(&id, &new_drive.path().display().to_string())
+            .is_ok()
+    );
+}
+
+#[test]
+fn an_unfinished_restore_can_start_again() {
+    let fixture = Fixture::start();
+    fixture.write("a.txt", "one");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || fixture.remote_has("a.txt"));
+    let new_drive = TempDir::new().unwrap();
+    RestoreMark::new(new_drive.path(), &id).write().unwrap();
+    fs::write(new_drive.path().join("half.txt"), "x").unwrap();
+    service
+        .restore_pair(&id, &new_drive.path().display().to_string())
+        .unwrap();
+    wait_for("the restore", || new_drive.path().join("a.txt").exists());
 }

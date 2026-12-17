@@ -9,6 +9,16 @@ public enum SluiceText {
     public static let allowDeletes = "Allow the Deletes"
     public static let showInFinder = "Show in Finder"
     public static let remove = "Remove…"
+    public static let restoreToNewDrive = "Restore to a New Drive…"
+    public static let restoreTitle = "Restore to a New Drive"
+    public static let restore = "Restore"
+    public static let restoreNote =
+        "The new drive must be empty. Files in the deleted area are not copied."
+
+    public static func restoreDetail(name: String, bucket: String) -> String {
+        "Sluice copies the backup in \(bucket) to the new drive. "
+            + "After that, the new drive takes the place of \(name), and \(name) is no longer synced."
+    }
     public static let quit = "Quit Sluice"
     public static let launchAtLogin = "Open at Login"
     public static let emptyTitle = "No drives yet"

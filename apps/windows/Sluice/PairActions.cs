@@ -16,6 +16,12 @@ public sealed class PairActions(MainWindow window, SyncModel model)
 
     public void OpenDrive(PairView pair) => Process.Start(new ProcessStartInfo(pair.Drive) { UseShellExecute = true });
 
+    public async void Restore(PairView pair)
+    {
+        await new RestoreDriveDialog(model, pair, window.Content.XamlRoot).ShowAsync();
+        window.Refresh();
+    }
+
     public async void ConfirmRemove(PairView pair)
     {
         var dialog = new ContentDialog

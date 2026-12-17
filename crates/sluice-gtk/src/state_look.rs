@@ -10,7 +10,9 @@ impl StateLook {
 
     pub fn pair_icon(state: PairStateKind) -> &'static str {
         match state {
-            PairStateKind::Starting | PairStateKind::Syncing => "emblem-synchronizing-symbolic",
+            PairStateKind::Starting | PairStateKind::Syncing | PairStateKind::Restoring => {
+                "emblem-synchronizing-symbolic"
+            }
             PairStateKind::Idle => "emblem-ok-symbolic",
             PairStateKind::Paused => "media-playback-pause-symbolic",
             PairStateKind::DriveMissing => "drive-harddisk-symbolic",
@@ -22,7 +24,9 @@ impl StateLook {
     pub fn pair_style(state: PairStateKind) -> &'static str {
         match state {
             PairStateKind::Idle => Self::CALM,
-            PairStateKind::Starting | PairStateKind::Syncing => Self::BUSY,
+            PairStateKind::Starting | PairStateKind::Syncing | PairStateKind::Restoring => {
+                Self::BUSY
+            }
             PairStateKind::Paused | PairStateKind::DriveMissing => Self::QUIET,
             PairStateKind::NeedsApproval | PairStateKind::Failed => Self::WARNING,
         }

@@ -1,5 +1,5 @@
 use sluice_ffi::{OverallKind, PairStateKind, StatusText};
-use sluice_service::{PairState, PairStatus, SyncSummary};
+use sluice_service::{PairSettings, PairSetup, PairState, PairStatus, SyncSummary};
 
 const MINUTE: i64 = 60_000;
 
@@ -156,4 +156,35 @@ fn a_failed_pair_wins_over_a_missing_drive() {
 #[test]
 fn no_pairs_means_no_drives_yet() {
     assert_eq!(StatusText::overall(&[]).headline, "No drives yet");
+}
+
+#[test]
+fn a_restore_shows_its_progress() {
+    let mut status = PairStatus::starting(&PairSettings::from_setup(
+        "pair-1",
+        &PairSetup {
+            name: "Photos".to_string(),
+            drive: "/Volumes/Photos".to_string(),
+            endpoint: "https://s3.example.com".to_string(),
+            region: "us-east-1".to_string(),
+            bucket: "photos".to_string(),
+            key_id: "key".to_string(),
+            secret: "secret".to_string(),
+        },
+    ));
+    status.state = PairState::Restoring {
+        done: 12,
+        total: 400,
+    };
+    assert_eq!(StatusText::headline(&status.state), "Restoring");
+    assert_eq!(
+        StatusText::detail(&status, 0),
+        "Copied 12 of 400 files from the bucket to the new drive."
+    );
+}
+
+#[test]
+fn a_restore_counts_as_busy() {
+    let overall = StatusText::overall(&[PairStateKind::Idle, PairStateKind::Restoring]);
+    assert_eq!(overall.kind, OverallKind::Syncing);
 }

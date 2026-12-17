@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StepKind {
     Uploaded,
+    Restored,
     Trashed,
     Forgot,
     Matched,

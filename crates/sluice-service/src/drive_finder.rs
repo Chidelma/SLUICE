@@ -20,6 +20,14 @@ impl DriveFinder {
         }
     }
 
+    pub fn drive_id(&self) -> &str {
+        &self.drive_id
+    }
+
+    pub fn moved_to(&self, drive: &Path) -> Self {
+        Self::new(drive, &self.drive_id)
+    }
+
     pub fn find(&self) -> Option<PathBuf> {
         let mut places = vec![self.saved.clone()];
         places.extend(self.other_places());

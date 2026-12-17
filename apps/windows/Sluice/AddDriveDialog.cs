@@ -13,7 +13,7 @@ public sealed class AddDriveDialog
     private const double FieldWidth = 360;
     private readonly SyncModel model;
     private readonly ContentDialog dialog;
-    private readonly ComboBox drives = new() { Header = SluiceText.Drive, Width = FieldWidth, PlaceholderText = SluiceText.NoDrive };
+    private readonly DrivePicker drives = new(FieldWidth);
     private readonly TextBox name = Field(SluiceText.Name, string.Empty);
     private readonly TextBox endpoint = Field(SluiceText.Endpoint, SluiceText.EndpointHint);
     private readonly TextBox region = Field(SluiceText.Region, string.Empty);
@@ -39,7 +39,7 @@ public sealed class AddDriveDialog
         dialog.PrimaryButtonClick += OnAddClicked;
         dialog.SecondaryButtonClick += OnTestClicked;
         Connect();
-        RefreshDrives();
+        drives.Refresh();
     }
 
     public async Task ShowAsync() => await dialog.ShowAsync();
@@ -49,7 +49,7 @@ public sealed class AddDriveDialog
     private StackPanel Fields()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(DriveRow());
+        panel.Children.Add(drives.Row());
         foreach (var element in new UIElement[] { name, endpoint, region, bucket, Note(SluiceText.WholeBucketNote), keyId, secret })
         {
             panel.Children.Add(element);
@@ -62,19 +62,9 @@ public sealed class AddDriveDialog
     private static TextBlock Note(string text) =>
         new() { Text = text, TextWrapping = TextWrapping.Wrap, Width = FieldWidth, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
 
-    private StackPanel DriveRow()
-    {
-        var refresh = new Button { Content = SluiceText.Refresh, VerticalAlignment = VerticalAlignment.Bottom };
-        refresh.Click += (_, _) => RefreshDrives();
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        row.Children.Add(drives);
-        row.Children.Add(refresh);
-        return row;
-    }
-
     private void Connect()
     {
-        drives.SelectionChanged += (_, _) => TakeDrive(drives.SelectedItem as ExternalDrive);
+        drives.Changed += () => TakeDrive(drives.Chosen);
         foreach (var box in new[] { name, endpoint, region, bucket, keyId })
         {
             box.TextChanged += (_, _) => Update();
@@ -83,9 +73,7 @@ public sealed class AddDriveDialog
     }
 
     private PairForm Form() =>
-        new(name.Text.Trim(), ChosenPath(), endpoint.Text.Trim(), region.Text.Trim(), bucket.Text.Trim(), keyId.Text.Trim(), secret.Password);
-
-    private string ChosenPath() => (drives.SelectedItem as ExternalDrive)?.Path ?? string.Empty;
+        new(name.Text.Trim(), drives.ChosenPath, endpoint.Text.Trim(), region.Text.Trim(), bucket.Text.Trim(), keyId.Text.Trim(), secret.Password);
 
     private void Update()
     {
@@ -98,15 +86,6 @@ public sealed class AddDriveDialog
     {
         dialog.IsPrimaryButtonEnabled = ready;
         dialog.IsSecondaryButtonEnabled = ready;
-    }
-
-    private void RefreshDrives()
-    {
-        var chosen = ChosenPath();
-        var connected = DriveList.Current();
-        drives.ItemsSource = connected;
-        drives.SelectedItem = connected.FirstOrDefault(drive => drive.Path == chosen);
-        Update();
     }
 
     private void TakeDrive(ExternalDrive? drive)

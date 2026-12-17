@@ -9,7 +9,7 @@ public enum PairTone: Sendable, Equatable {
     public static func of(_ state: PairStateKind) -> PairTone {
         switch state {
         case .idle: .calm
-        case .starting, .syncing: .busy
+        case .starting, .syncing, .restoring: .busy
         case .paused, .driveMissing: .quiet
         case .needsApproval, .failed: .warning
         }

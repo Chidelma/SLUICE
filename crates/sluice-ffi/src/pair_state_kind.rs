@@ -4,6 +4,7 @@ use sluice_service::PairState;
 pub enum PairStateKind {
     Starting,
     Syncing,
+    Restoring,
     Idle,
     Paused,
     DriveMissing,
@@ -16,6 +17,7 @@ impl PairStateKind {
         match state {
             PairState::Starting => Self::Starting,
             PairState::Syncing => Self::Syncing,
+            PairState::Restoring { .. } => Self::Restoring,
             PairState::Idle => Self::Idle,
             PairState::Paused => Self::Paused,
             PairState::DriveMissing => Self::DriveMissing,

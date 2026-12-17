@@ -1,8 +1,11 @@
+use std::path::PathBuf;
+
 use crate::pair_command::PairCommand;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Wake {
     Sync(bool),
+    Restore(PathBuf, String),
     Stop,
 }
 
@@ -11,6 +14,7 @@ impl Wake {
         match command {
             Some(PairCommand::SyncNow) => Self::Sync(false),
             Some(PairCommand::AllowDeletes) => Self::Sync(true),
+            Some(PairCommand::Restore(drive, drive_id)) => Self::Restore(drive, drive_id),
             Some(PairCommand::Stop) | None => Self::Stop,
         }
     }

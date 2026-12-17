@@ -90,6 +90,11 @@ impl PairRow {
             "win.open-drive",
             &pair.drive,
         ));
+        menu.append_item(&Self::item(
+            GtkText::RESTORE_TO_NEW_DRIVE,
+            "win.restore-drive",
+            &pair.id,
+        ));
         menu.append_item(&Self::item(GtkText::REMOVE, "win.remove", &pair.id));
         menu
     }

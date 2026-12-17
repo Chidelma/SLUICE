@@ -75,4 +75,24 @@ struct SyncModelTests {
         model.dismissMessage()
         #expect(model.message == nil)
     }
+
+    @Test func aRestoreReachesTheBackend() {
+        let backend = FakeBackend()
+        let model = SyncModel(backend: backend)
+        model.startRestore(FakeBackend.view(name: "Photos"))
+        model.restore("pair-1", to: "/Volumes/New")
+        #expect(backend.calls == ["restore pair-1 /Volumes/New"])
+        #expect(model.restoring?.name == "Photos")
+        #expect(model.restoreProblem == nil)
+    }
+
+    @Test func aFailedRestoreKeepsTheWindowsProblem() {
+        let model = SyncModel(backend: FakeBackend(failure: "not empty"))
+        model.startRestore(FakeBackend.view(name: "Photos"))
+        model.restore("pair-1", to: "/Volumes/New")
+        #expect(model.restoreProblem == "not empty")
+        model.finishRestore()
+        #expect(model.restoring == nil)
+        #expect(model.restoreProblem == nil)
+    }
 }

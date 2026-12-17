@@ -10,6 +10,8 @@ public final class SyncModel {
     public private(set) var overall = OverallView(kind: .empty, headline: SluiceText.emptyTitle)
     public private(set) var message: String?
     public private(set) var formStep = FormStep.editing
+    public private(set) var restoring: PairView?
+    public private(set) var restoreProblem: String?
 
     public init(backend: any SyncBackend) {
         self.backend = backend
@@ -39,6 +41,22 @@ public final class SyncModel {
 
     public func remove(_ id: String) {
         run { try $0.removePair(id: id) }
+    }
+
+    public func startRestore(_ pair: PairView) {
+        restoring = pair
+        restoreProblem = nil
+    }
+
+    public func restore(_ id: String, to drive: String) {
+        let backend = backend
+        restoreProblem = Self.attempt { try backend.restorePair(id: id, drive: drive) }
+        refresh()
+    }
+
+    public func finishRestore() {
+        restoring = nil
+        restoreProblem = nil
     }
 
     public func dismissMessage() {

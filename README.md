@@ -33,7 +33,14 @@ drive, every five minutes, and when you choose **Sync Now**. A file you
 delete from the drive moves to `.sluice-deleted/` in the bucket and stays
 there for 30 days. If a pass would remove most files, Sluice waits until you
 choose **Allow the Deletes**. When the drive is unplugged, Sluice waits for
-it, even if it comes back under another name.
+it. You can rename the drive: Sluice knows it by an id file, not by its
+name.
+
+If a drive breaks, connect a new, empty drive and choose **Restore to a New
+Drive…** for that drive in Sluice. Sluice copies the backup from the bucket
+to the new drive, and from then on the new drive takes the old one's place.
+If the restore stops halfway, choose it again: Sluice goes on where it
+stopped.
 
 The secret key is kept in the system's secret store (Keychain, Credential
 Manager or the Secret Service), never in a file.

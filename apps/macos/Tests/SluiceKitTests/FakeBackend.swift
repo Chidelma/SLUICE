@@ -38,6 +38,10 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
         try record("remove \(id)")
     }
 
+    func restorePair(id: String, drive: String) throws {
+        try record("restore \(id) \(drive)")
+    }
+
     func syncNow(id: String) throws {
         try record("sync \(id)")
     }

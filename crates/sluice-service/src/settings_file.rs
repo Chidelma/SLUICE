@@ -7,6 +7,7 @@ use sluice_core::AtomicFile;
 use crate::settings_document::SettingsDocument;
 use crate::{PairSettings, ServiceError};
 
+#[derive(Debug, Clone)]
 pub struct SettingsFile {
     path: PathBuf,
 }

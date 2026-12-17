@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use crate::record_text::RecordText;
 use crate::{AtomicFile, RecordError, SyncRecord};
 
+#[derive(Debug, Clone)]
 pub struct RecordFile {
     path: PathBuf,
 }

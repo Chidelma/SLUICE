@@ -18,13 +18,20 @@ impl BucketClaim {
     }
 
     pub async fn take(&self, store: &RemoteStore) -> Result<(), ServiceError> {
-        let path = Self::path()?;
-        let owner = store.read_text(&path).await?;
+        let owner = store.read_text(&Self::path()?).await?;
         let listing = store.list().await?;
         self.check_free(owner, &listing)?;
+        self.write(store).await
+    }
+
+    pub async fn write(&self, store: &RemoteStore) -> Result<(), ServiceError> {
         Ok(store
-            .put_text(&path, &format!("{}\n", self.drive_id))
+            .put_text(&Self::path()?, &format!("{}\n", self.drive_id))
             .await?)
+    }
+
+    pub fn for_drive(&self, drive_id: &str) -> Self {
+        Self::new(drive_id, &self.bucket)
     }
 
     pub async fn check(&self, store: &RemoteStore) -> Result<(), ServiceError> {

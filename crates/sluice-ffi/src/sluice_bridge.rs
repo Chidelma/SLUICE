@@ -74,6 +74,10 @@ impl SluiceBridge {
         self.with_service(|service| service.remove_pair(&id))
     }
 
+    pub fn restore_pair(&self, id: String, drive: String) -> Result<(), BridgeError> {
+        self.with_service(|service| service.restore_pair(&id, &drive))
+    }
+
     pub fn sync_now(&self, id: String) -> Result<(), BridgeError> {
         self.with_service(|service| service.sync_now(&id))
     }

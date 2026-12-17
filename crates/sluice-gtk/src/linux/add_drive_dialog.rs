@@ -1,22 +1,14 @@
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use gtk::prelude::*;
-use gtk::{
-    Align, Button, DropDown, Entry, Grid, Label, Orientation, PasswordEntry, StringList, gio, glib,
-};
+use gtk::{Align, Button, Entry, Grid, Label, Orientation, PasswordEntry, gio, glib};
 use sluice_ffi::{BridgeError, FormCheck, PairForm};
 
-use crate::ExternalDrive;
-use crate::linux::{AppStyle, DriveMonitor, DriveWatch, GtkText, MainWindow};
+use crate::linux::{AppStyle, DriveChooser, GtkText, MainWindow};
 
 #[derive(Clone)]
 pub struct AddDriveDialog {
     main: MainWindow,
     window: gtk::Window,
-    drives: Rc<RefCell<Vec<ExternalDrive>>>,
-    drive_list: DropDown,
-    drive_hint: Label,
+    chooser: DriveChooser,
     name: Entry,
     endpoint: Entry,
     region: Entry,
@@ -52,13 +44,7 @@ impl AddDriveDialog {
                 .default_width(Self::WIDTH)
                 .resizable(false)
                 .build(),
-            drives: Rc::default(),
-            drive_list: DropDown::builder().hexpand(true).build(),
-            drive_hint: Label::builder()
-                .label(GtkText::NO_DRIVE)
-                .xalign(0.0)
-                .wrap(true)
-                .build(),
+            chooser: DriveChooser::new(),
             name: Entry::new(),
             endpoint: Entry::builder()
                 .placeholder_text(GtkText::ENDPOINT_HINT)
@@ -87,7 +73,6 @@ impl AddDriveDialog {
         content.append(&Self::note(GtkText::SECRET_NOTE));
         content.append(&self.status);
         content.append(&self.buttons());
-        self.drive_hint.add_css_class(AppStyle::DIM);
         self.status.add_css_class(AppStyle::DIM);
         self.add.add_css_class(Self::SUGGESTED);
         self.window.set_child(Some(&content));
@@ -100,7 +85,7 @@ impl AddDriveDialog {
             .column_spacing(Self::SPACING)
             .build();
         let rows: [(&str, gtk::Widget); 7] = [
-            (GtkText::DRIVE, self.drive_row().upcast()),
+            (GtkText::DRIVE, self.chooser.widget().upcast()),
             (GtkText::NAME, self.name.clone().upcast()),
             (GtkText::ENDPOINT, self.endpoint.clone().upcast()),
             (GtkText::REGION, self.region.clone().upcast()),
@@ -119,19 +104,6 @@ impl AddDriveDialog {
         widget.set_hexpand(true);
         grid.attach(&label, 0, row, 1, 1);
         grid.attach(widget, 1, row, 1, 1);
-    }
-
-    fn drive_row(&self) -> gtk::Box {
-        let column = gtk::Box::new(Orientation::Vertical, Self::SPACING);
-        let row = gtk::Box::new(Orientation::Horizontal, Self::SPACING);
-        let refresh = Button::with_label(GtkText::REFRESH);
-        let dialog = self.clone();
-        refresh.connect_clicked(move |_| dialog.refresh_drives());
-        row.append(&self.drive_list);
-        row.append(&refresh);
-        column.append(&row);
-        column.append(&self.drive_hint);
-        column
     }
 
     fn note(text: &str) -> Label {
@@ -174,16 +146,13 @@ impl AddDriveDialog {
         let dialog = self.clone();
         self.secret.connect_changed(move |_| dialog.update());
         let dialog = self.clone();
-        self.drive_list
-            .connect_selected_notify(move |_| dialog.take_drive());
+        self.chooser.connect_selected(move || dialog.take_drive());
         let dialog = self.clone();
-        let watch = RefCell::new(Some(DriveWatch::start(move || dialog.refresh_drives())));
-        self.window.connect_close_request(move |_| {
-            if let Some(watch) = watch.take() {
-                watch.stop();
-            }
-            glib::Propagation::Proceed
-        });
+        self.chooser
+            .connect_refresh(move || dialog.refresh_drives());
+        let dialog = self.clone();
+        self.chooser
+            .watch_while_open(&self.window, move || dialog.refresh_drives());
         let dialog = self.clone();
         self.test.connect_clicked(move |_| dialog.start_test());
         let dialog = self.clone();
@@ -193,7 +162,11 @@ impl AddDriveDialog {
     fn form(&self) -> PairForm {
         PairForm {
             name: self.name.text().trim().to_string(),
-            drive: self.chosen().map(|drive| drive.path).unwrap_or_default(),
+            drive: self
+                .chooser
+                .chosen()
+                .map(|drive| drive.path)
+                .unwrap_or_default(),
             endpoint: self.endpoint.text().trim().to_string(),
             region: self.region.text().trim().to_string(),
             bucket: self.bucket.text().trim().to_string(),
@@ -214,34 +187,17 @@ impl AddDriveDialog {
         self.add.set_sensitive(ready);
     }
 
-    fn chosen(&self) -> Option<ExternalDrive> {
-        let index = usize::try_from(self.drive_list.selected()).ok()?;
-        self.drives.borrow().get(index).cloned()
-    }
-
     fn refresh_drives(&self) {
-        let previous = self.chosen().map(|drive| drive.path);
-        let drives = DriveMonitor::current();
-        let names: Vec<&str> = drives.iter().map(|drive| drive.name.as_str()).collect();
-        let model = StringList::new(&names);
-        let position = drives
-            .iter()
-            .position(|drive| Some(&drive.path) == previous.as_ref());
-        self.drive_hint.set_visible(drives.is_empty());
-        self.drives.replace(drives);
-        self.drive_list.set_model(Some(&model));
-        self.drive_list.set_selected(Self::list_position(position));
+        self.chooser.refresh();
         self.update();
     }
 
-    fn list_position(position: Option<usize>) -> u32 {
-        position
-            .and_then(|index| u32::try_from(index).ok())
-            .unwrap_or(gtk::INVALID_LIST_POSITION)
-    }
-
     fn take_drive(&self) {
-        let name = self.chosen().map(|drive| drive.name).unwrap_or_default();
+        let name = self
+            .chooser
+            .chosen()
+            .map(|drive| drive.name)
+            .unwrap_or_default();
         self.name_after(&name);
         self.update();
     }

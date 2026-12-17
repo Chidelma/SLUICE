@@ -7,6 +7,7 @@ use crate::{PassPlan, StepKind, StepResult};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PassReport {
     pub uploaded: usize,
+    pub restored: usize,
     pub trashed: usize,
     pub purged: usize,
     pub matched: usize,
@@ -31,6 +32,7 @@ impl PassReport {
     pub fn add(&mut self, result: StepResult) {
         match result.kind {
             StepKind::Uploaded => self.uploaded += 1,
+            StepKind::Restored => self.restored += 1,
             StepKind::Trashed => self.trashed += 1,
             StepKind::Matched => self.matched += 1,
             StepKind::Skipped(reason) => self

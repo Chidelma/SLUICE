@@ -16,5 +16,9 @@ struct SluiceApp: App {
             AddDriveView(start: appDelegate.start)
         }
         .windowResizability(.contentSize)
+        Window(SluiceText.restoreTitle, id: RestoreDriveView.windowId) {
+            RestoreDriveView(start: appDelegate.start)
+        }
+        .windowResizability(.contentSize)
     }
 }

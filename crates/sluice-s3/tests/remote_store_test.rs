@@ -167,3 +167,26 @@ async fn reading_missing_text_is_none() {
     let store = server.store("");
     assert_eq!(store.read_text(&path(".sluice-drive")).await.unwrap(), None);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_download_writes_the_content() {
+    let server = TestServer::start().await;
+    let store = server.store("");
+    let uploaded = upload_text(&store, "a.txt", "hello world").await;
+    let folder = TempDir::new().unwrap();
+    let destination = folder.path().join("copy");
+    let downloaded = store.download(&path("a.txt"), &destination).await.unwrap();
+    assert_eq!(fs::read_to_string(&destination).unwrap(), "hello world");
+    assert_eq!(downloaded, uploaded);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn downloading_a_missing_object_fails() {
+    let server = TestServer::start().await;
+    let folder = TempDir::new().unwrap();
+    let result = server
+        .store("")
+        .download(&path("missing.txt"), &folder.path().join("copy"))
+        .await;
+    assert!(result.is_err());
+}

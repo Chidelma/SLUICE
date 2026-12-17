@@ -13,13 +13,14 @@ use tokio::runtime::{Builder, Runtime};
 use tokio::sync::mpsc;
 
 use crate::folder_watch::FolderWatch;
+use crate::pair_book::PairBook;
 use crate::pair_command::PairCommand;
 use crate::pair_handle::PairHandle;
 use crate::pair_worker::PairWorker;
 use crate::status_board::StatusBoard;
 use crate::{
-    BucketClaim, DriveId, DriveMarker, DriveRule, PairId, PairSettings, PairSetup, PairState,
-    PairStatus, SecretStore, ServiceError, SettingsFile,
+    BucketClaim, DriveId, DriveMarker, DriveRule, EmptyDrive, PairId, PairSettings, PairSetup,
+    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile,
 };
 
 pub struct SyncService {
@@ -28,7 +29,7 @@ pub struct SyncService {
     secrets: Arc<dyn SecretStore>,
     drives: Arc<dyn DriveRule>,
     board: StatusBoard,
-    pairs: Mutex<Vec<PairSettings>>,
+    book: PairBook,
     handles: Mutex<BTreeMap<String, PairHandle>>,
 }
 
@@ -50,14 +51,15 @@ impl SyncService {
         drives: Arc<dyn DriveRule>,
     ) -> Result<Self, ServiceError> {
         let runtime = Builder::new_multi_thread().enable_all().build()?;
-        let pairs = SettingsFile::in_folder(data_folder).load()?;
+        let file = SettingsFile::in_folder(data_folder);
+        let pairs = file.load()?;
         let service = Self {
             runtime,
             data_folder: data_folder.to_path_buf(),
             secrets,
             drives,
             board: StatusBoard::default(),
-            pairs: Mutex::new(pairs.clone()),
+            book: PairBook::new(pairs.clone(), file),
             handles: Mutex::new(BTreeMap::new()),
         };
         service.start_all(&pairs);
@@ -112,6 +114,17 @@ impl SyncService {
         Ok(())
     }
 
+    pub fn restore_pair(&self, id: &str, drive_text: &str) -> Result<(), ServiceError> {
+        let drive = self.checked_drive(drive_text)?;
+        let others = self.other_pairs(id)?;
+        Self::check_overlap(&others, &drive, &self.data_folder)?;
+        EmptyDrive::check(&drive, id)?;
+        RestoreMark::new(&drive, id)
+            .write()
+            .map_err(|_| ServiceError::ReadOnlyDrive(drive.display().to_string()))?;
+        self.send(id, PairCommand::Restore(drive, DriveId::new_text()))
+    }
+
     pub fn sync_now(&self, id: &str) -> Result<(), ServiceError> {
         self.send(id, PairCommand::SyncNow)
     }
@@ -164,15 +177,17 @@ impl SyncService {
             paused: paused.clone(),
             commands,
             changes,
-            _keep_changes_open: change_sender,
+            change_sender,
+            watch,
             check_every: Duration::from_secs(
                 u64::from(settings.check_minutes) * Self::SECONDS_PER_MINUTE,
             ),
             finder: settings.finder(),
             claim: settings.claim(),
+            book: self.book.clone(),
         });
         self.launch(&settings.id, worker);
-        PairHandle::new(command_sender, paused, watch)
+        PairHandle::new(command_sender, paused)
     }
 
     fn launch(&self, id: &str, worker: Result<PairWorker, ServiceError>) {
@@ -229,6 +244,7 @@ impl SyncService {
     fn rules(settings: &PairSettings) -> IgnoreRules {
         let mut rules = IgnoreRules::default();
         rules.add_name(DriveMarker::FILE_NAME);
+        rules.add_name(RestoreMark::FILE_NAME);
         for name in &settings.extra_ignored {
             rules.add_name(name);
         }
@@ -335,7 +351,13 @@ impl SyncService {
     }
 
     fn save_settings(&self, pairs: &[PairSettings]) -> Result<(), ServiceError> {
-        SettingsFile::in_folder(&self.data_folder).save(pairs)
+        self.book.save(pairs)
+    }
+
+    fn other_pairs(&self, id: &str) -> Result<Vec<PairSettings>, ServiceError> {
+        let pairs = self.lock_pairs();
+        Self::position(&pairs, id)?;
+        Ok(pairs.iter().filter(|pair| pair.id != id).cloned().collect())
     }
 
     fn pair_folder(&self, id: &str) -> PathBuf {
@@ -348,9 +370,7 @@ impl SyncService {
     }
 
     fn lock_pairs(&self) -> MutexGuard<'_, Vec<PairSettings>> {
-        self.pairs
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.book.lock()
     }
 
     fn lock_handles(&self) -> MutexGuard<'_, BTreeMap<String, PairHandle>> {

@@ -15,6 +15,7 @@ public enum StatusSymbol {
     public static func forPair(_ state: PairStateKind) -> String {
         switch state {
         case .starting, .syncing: "arrow.triangle.2.circlepath"
+        case .restoring: "arrow.down.circle"
         case .idle: "checkmark.circle.fill"
         case .paused: "pause.circle.fill"
         case .driveMissing: "externaldrive.badge.xmark"

@@ -86,4 +86,20 @@ public sealed class SyncModelTests
         Assert.IsNull(model.FormProblem(Form()));
         Assert.AreEqual("Enter the bucket name.", model.FormProblem(Form() with { Bucket = string.Empty }));
     }
+
+    [TestMethod]
+    public void ARestoreReachesTheBridge()
+    {
+        var bridge = new FakeBridge();
+        var model = new SyncModel(bridge);
+        Assert.IsNull(model.Restore("pair-1", "F:\\"));
+        CollectionAssert.AreEqual(new[] { "restore pair-1 F:\\" }, bridge.Calls);
+    }
+
+    [TestMethod]
+    public void AFailedRestoreReturnsTheProblem()
+    {
+        var model = new SyncModel(new FakeBridge("not empty"));
+        Assert.AreEqual("not empty", model.Restore("pair-1", "F:\\"));
+    }
 }

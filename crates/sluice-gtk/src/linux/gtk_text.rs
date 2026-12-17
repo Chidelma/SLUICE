@@ -12,6 +12,11 @@ impl GtkText {
     pub const ALLOW_DELETES: &'static str = "Allow the Deletes";
     pub const OPEN_DRIVE: &'static str = "Open Drive";
     pub const REMOVE: &'static str = "Remove…";
+    pub const RESTORE_TO_NEW_DRIVE: &'static str = "Restore to a New Drive…";
+    pub const RESTORE_TITLE: &'static str = "Restore to a New Drive";
+    pub const RESTORE: &'static str = "Restore";
+    pub const RESTORE_NOTE: &'static str =
+        "The new drive must be empty. Files in the deleted area are not copied.";
     pub const QUIT: &'static str = "Quit";
     pub const LAUNCH_AT_LOGIN: &'static str = "Open at Login";
     pub const EMPTY_TITLE: &'static str = "No drives yet";
@@ -45,4 +50,10 @@ impl GtkText {
     pub const STOPPED: &'static str = "The request stopped before it finished.";
     pub const NO_TRAY: &'static str =
         "Sluice could not add a tray icon, so closing this window quits Sluice";
+
+    pub fn restore_detail(name: &str, bucket: &str) -> String {
+        format!(
+            "Sluice copies the backup in {bucket} to the new drive. After that, the new drive takes the place of {name}, and {name} is no longer synced."
+        )
+    }
 }

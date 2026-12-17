@@ -3,26 +3,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::folder_watch::FolderWatch;
 use crate::pair_command::PairCommand;
 
 pub struct PairHandle {
     commands: UnboundedSender<PairCommand>,
     paused: Arc<AtomicBool>,
-    _watch: Option<FolderWatch>,
 }
 
 impl PairHandle {
-    pub fn new(
-        commands: UnboundedSender<PairCommand>,
-        paused: Arc<AtomicBool>,
-        watch: Option<FolderWatch>,
-    ) -> Self {
-        Self {
-            commands,
-            paused,
-            _watch: watch,
-        }
+    pub fn new(commands: UnboundedSender<PairCommand>, paused: Arc<AtomicBool>) -> Self {
+        Self { commands, paused }
     }
 
     pub fn send(&self, command: PairCommand) {

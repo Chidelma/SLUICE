@@ -17,9 +17,11 @@ bucket, and one computer can have many pairs. Sluice runs from the menu bar
 
 ## The right bucket for the right drive
 
-A drive's place changes: `/Volumes/Photos` can come back as
-`/Volumes/Photos 1`, and `E:` can become `F:`. So Sluice never trusts the
-place alone.
+A drive's place changes: renaming a drive turns `/Volumes/Photos` into
+`/Volumes/Family`, a second drive with the same name comes back as
+`/Volumes/Photos 1`, and `E:` can become `F:`. So Sluice never depends on the
+drive's name or place. The name shown in Sluice is the user's own label for
+the pair; it is taken from the drive's name once, when the drive is added.
 
 - **Drive id.** Pairing writes `.sluice-drive` to the root of the drive. It
   holds a random id. A drive that already has the file keeps its id.
@@ -29,11 +31,38 @@ place alone.
   files, or with another drive's claim, is refused.
 - **Before every pass** Sluice looks for the drive id: first at the saved
   place, then beside it (the other folders in `/Volumes` or `/media/<user>`,
-  or every drive letter on Windows). When no drive has the id, the pair shows
+  or every drive letter on Windows). When it finds the drive at a new place,
+  it saves that place and watches the drive there. When no drive has the id,
+  the pair shows
   "Drive not connected" and checks again every 15 seconds; nothing is
   deleted. When the bucket's claim no longer holds the id, the pass stops.
 - Removing a pair keeps `.sluice-drive` on the drive and the claim in the
   bucket, so the same drive can pair with its bucket again.
+
+## Restore to a new drive
+
+When a drive breaks, the user connects a new, empty drive and chooses
+**Restore to a New Drive…** for the pair. Sluice then:
+
+1. checks that the new drive is an external drive, is empty (system files
+   such as `.Spotlight-V100` or `System Volume Information` do not count) and
+   is not used by another pair, and writes `.sluice-restore` with the pair's
+   id to it;
+2. copies every object to the new drive, except the deleted area, ignored
+   names and names that differ only in case; each file goes to a
+   `.sluice-part` file first and is renamed when it is whole. The pair shows
+   "Restoring" with the count of copied files;
+3. writes a new sync record from the copied files, so the next pass uploads
+   nothing;
+4. gives the new drive a new id in `.sluice-drive`, writes that id to the
+   bucket claim, saves the new place in the pair settings and removes
+   `.sluice-restore`. From then on the old drive is never synced again, even
+   if it comes back, because its id no longer matches the claim.
+
+The worker for the pair does the restore itself, so no sync pass runs at the
+same time. A restore that stops halfway (the app quits, the drive is pulled,
+the network drops) can start again on the same drive: `.sluice-restore`
+marks it, and files that are already there with the right size are kept.
 
 ## Plain objects in the bucket
 
@@ -261,6 +290,13 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     at most 12 hours unless the account raises its "Sign-in duration", which
     does not suit a program that syncs all day.)
 
+13. Restore to a new drive. (Done. `RestorePass` and `RestoreStep` in
+    `sluice-engine`; `EmptyDrive`, `RestoreMark`, `PairBook` and the
+    `Restore` command of the pair worker in `sluice-service`;
+    `restore_pair` in the bridge; a "Restore to a New Drive…" item and dialog
+    in all three apps, with the drive list shared with "Add Drive" in each
+    app.)
+
 ## Open questions
 
 - The same accented name can be stored in two Unicode forms (composed and
@@ -268,8 +304,8 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
 - A large file uploaded in parts has an ETag that is not an MD5, so after a
   lost record it is uploaded again. Storing a SHA-256 in the object's
   metadata at upload would avoid that.
-- The drive's folder watch stays on the old place when a drive comes back
-  under a new name; until Sluice restarts, the timer finds its changes.
+- A restore does not check first that the new drive has room for the whole
+  bucket; a full drive shows up as failed files.
 - The macOS and Windows apps have no app icon yet (the Linux icon in
   `packaging/linux` is a first draft); the owner chooses the final icon.
 - Signing and notarizing the macOS package and signing the Windows app.

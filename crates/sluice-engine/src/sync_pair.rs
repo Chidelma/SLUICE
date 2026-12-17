@@ -2,6 +2,7 @@ use sluice_core::RecordFile;
 use sluice_local::{IgnoreRules, LocalRoot};
 use sluice_s3::RemoteStore;
 
+#[derive(Debug, Clone)]
 pub struct SyncPair {
     pub local: LocalRoot,
     pub remote: RemoteStore,

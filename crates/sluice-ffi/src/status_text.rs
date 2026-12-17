@@ -16,6 +16,7 @@ impl StatusText {
         let text = match state {
             PairState::Starting => "Starting",
             PairState::Syncing => "Syncing",
+            PairState::Restoring { .. } => "Restoring",
             PairState::Idle => "Up to date",
             PairState::Paused => "Paused",
             PairState::DriveMissing => "Drive not connected",
@@ -55,6 +56,9 @@ impl StatusText {
         match &status.state {
             PairState::NeedsApproval(message) | PairState::Failed(message) => Some(message.clone()),
             PairState::DriveMissing => Some(format!("Connect {} to sync it.", status.drive)),
+            PairState::Restoring { done, total } => Some(format!(
+                "Copied {done} of {total} files from the bucket to the new drive."
+            )),
             _ => None,
         }
     }
@@ -85,6 +89,7 @@ impl StatusText {
     fn summary_parts(summary: &SyncSummary) -> Vec<String> {
         [
             (summary.uploaded, "uploaded"),
+            (summary.restored, "restored"),
             (summary.deleted, "moved to deleted"),
             (summary.failed, "failed"),
         ]
@@ -131,7 +136,10 @@ impl StatusText {
     }
 
     fn is_busy(kind: PairStateKind) -> bool {
-        matches!(kind, PairStateKind::Syncing | PairStateKind::Starting)
+        matches!(
+            kind,
+            PairStateKind::Syncing | PairStateKind::Starting | PairStateKind::Restoring
+        )
     }
 
     fn overall_headline(kind: OverallKind, waiting: usize) -> String {

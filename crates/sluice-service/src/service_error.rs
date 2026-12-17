@@ -27,6 +27,8 @@ pub enum ServiceError {
     BucketNotEmpty(String),
     #[error("the bucket {0} belongs to another drive; Sluice will not change it")]
     BucketClaimed(String),
+    #[error("the drive {0} is not empty; a backup can only be restored to an empty drive")]
+    DriveNotEmpty(String),
     #[error("Sluice cannot write to the drive {0}; check that it is not read-only")]
     ReadOnlyDrive(String),
     #[error("the bucket settings are not valid: {0}")]

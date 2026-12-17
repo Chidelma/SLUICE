@@ -19,6 +19,9 @@
 
 ### Added
 
+- Restore to a New Drive: copy the backup from the bucket to a new, empty
+  drive, which then takes the old drive's place. A restore that stops can
+  start again where it stopped.
 - A missing drive shows "Drive not connected" instead of syncing, found by the
   `.sluice-drive` file Sluice writes to each paired drive.
 - `sluice-core`: safe relative paths, sync decisions for each path, and the

@@ -6,6 +6,7 @@ struct PairActionsMenu: View {
     let pair: PairView
     let model: SyncModel
     @Binding var removing: PairView?
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Menu {
@@ -15,6 +16,10 @@ struct PairActionsMenu: View {
                 Button(SluiceText.allowDeletes) { model.allowDeletes(pair.id) }
             }
             Button(SluiceText.showInFinder) { Finder.open(pair.drive) }
+            Button(SluiceText.restoreToNewDrive) {
+                model.startRestore(pair)
+                RestoreDriveView.open(openWindow)
+            }
             Divider()
             Button(SluiceText.remove, role: .destructive) { removing = pair }
         } label: {
