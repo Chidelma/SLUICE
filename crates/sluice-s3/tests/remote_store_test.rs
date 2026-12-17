@@ -1,10 +1,8 @@
-mod support;
-
 use std::fs;
 
 use sluice_core::RelativePath;
 use sluice_s3::{AccessKey, RemoteStore, TransferSizes};
-use support::{KEY_ID, TestServer};
+use sluice_test_server::TestServer;
 use tempfile::TempDir;
 
 fn path(text: &str) -> RelativePath {
@@ -27,7 +25,7 @@ async fn check_bucket_accepts_the_bucket() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wrong_secret_is_refused() {
     let server = TestServer::start().await;
-    let store = server.store_with_key("", &AccessKey::new(KEY_ID, "wrong-secret"));
+    let store = server.store_with_key("", &AccessKey::new(TestServer::KEY_ID, "wrong-secret"));
     assert!(store.list().await.is_err());
 }
 

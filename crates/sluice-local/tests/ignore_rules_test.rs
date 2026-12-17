@@ -33,3 +33,15 @@ fn an_added_suffix_is_ignored() {
     rules.add_suffix(".log");
     assert!(rules.is_ignored("server.log"));
 }
+
+#[test]
+fn a_path_inside_an_ignored_folder_is_ignored() {
+    let path = sluice_core::RelativePath::parse("project/.git/HEAD").unwrap();
+    assert!(IgnoreRules::default().is_ignored_path(&path));
+}
+
+#[test]
+fn an_ordinary_path_is_kept() {
+    let path = sluice_core::RelativePath::parse("project/src/main.rs").unwrap();
+    assert!(!IgnoreRules::default().is_ignored_path(&path));
+}

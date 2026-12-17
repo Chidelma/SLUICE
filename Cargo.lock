@@ -997,6 +997,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
 
 [[package]]
+name = "futures-macro"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "futures-sink"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1017,6 +1028,7 @@ dependencies = [
  "futures-channel",
  "futures-core",
  "futures-io",
+ "futures-macro",
  "futures-sink",
  "futures-task",
  "memchr",
@@ -2385,6 +2397,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sluice-engine"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "md-5",
+ "sluice-core",
+ "sluice-local",
+ "sluice-s3",
+ "sluice-test-server",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "sluice-local"
 version = "0.1.0"
 dependencies = [
@@ -2398,12 +2425,22 @@ name = "sluice-s3"
 version = "0.1.0"
 dependencies = [
  "aws-sdk-s3",
+ "sluice-core",
+ "sluice-test-server",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "sluice-test-server"
+version = "0.1.0"
+dependencies = [
  "hyper-util",
  "s3s",
  "s3s-fs",
- "sluice-core",
+ "sluice-s3",
  "tempfile",
- "thiserror",
  "tokio",
 ]
 

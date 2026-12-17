@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use sluice_core::RelativePath;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IgnoreRules {
     names: BTreeSet<String>,
@@ -57,6 +59,10 @@ impl IgnoreRules {
 
     pub fn is_ignored(&self, name: &str) -> bool {
         self.matches(name)
+    }
+
+    pub fn is_ignored_path(&self, path: &RelativePath) -> bool {
+        path.segments().any(|segment| self.matches(segment))
     }
 
     fn matches(&self, name: &str) -> bool {

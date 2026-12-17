@@ -1,6 +1,12 @@
 [workspace]
 resolver = "3"
-members = ["crates/sluice-core", "crates/sluice-local", "crates/sluice-s3"]
+members = [
+    "crates/sluice-core",
+    "crates/sluice-engine",
+    "crates/sluice-local",
+    "crates/sluice-s3",
+    "crates/sluice-test-server",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +16,8 @@ publish = false
 license = "MIT"
 
 [workspace.dependencies]
+futures-util = "0.3"
+md-5 = "0.11"
 aws-sdk-s3 = { version = "1.166", features = ["behavior-version-latest"] }
 hyper-util = { version = "0.1", features = ["server-auto", "http1", "tokio"] }
 s3s = "0.17"
@@ -21,7 +29,9 @@ tempfile = "3"
 thiserror = "2"
 sluice-core = { path = "crates/sluice-core" }
 sluice-local = { path = "crates/sluice-local" }
+sluice-engine = { path = "crates/sluice-engine" }
 sluice-s3 = { path = "crates/sluice-s3" }
+sluice-test-server = { path = "crates/sluice-test-server" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

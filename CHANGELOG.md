@@ -13,5 +13,8 @@
   sync record file.
 - `sluice-local`: folder and volume scanning with default ignore rules for
   rebuildable folders, system files and lock files.
+- `sluice-engine`: full two-way sync passes with conflict copies, a delete
+  guard, case-clash detection, change checks before every action, and a
+  limit on parallel transfers.
 - `sluice-s3`: list, upload (in parts for large files), download, delete and
   connection check for any S3-compatible service.

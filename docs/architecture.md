@@ -83,6 +83,31 @@ Rules that follow from the table:
    version is saved beside it as a conflict copy, for you to resolve.
 3. Timestamps alone never pick a winner.
 
+## Conflicts
+
+When both sides changed, Sluice keeps both versions on both sides. The local
+version keeps the original name. The remote version is downloaded beside it
+as `name (conflict 1).ext` (the number goes up until the name is free). Then
+the local version is uploaded over the original object, and the conflict copy
+uploads on the next pass like any new file. On the first sync, a file that is
+on both sides is compared first: by its MD5 when the ETag is a plain MD5, or
+else by downloading it and comparing the bytes. Equal files are only
+recorded; different files become a conflict.
+
+## Delete guard
+
+An unplugged disk, an emptied folder or a wrong prefix can look like "every
+file was deleted". If one pass would delete at least 20 files and at least
+half of the synced files on one side, Sluice stops and asks the user to allow
+it (`PassOptions::allow_mass_delete`). A local side that is missing
+altogether stops the pass with an error, before anything is planned.
+
+## Names that differ only in case
+
+Names that differ only in letter case (`A.txt` and `a.txt`) cannot both live
+in one folder on the usual macOS and Windows disks. Sluice syncs neither of
+them, and lists them in the pass report so the user can rename one.
+
 ## Safe paths
 
 Every path, whether it comes from the disk, from a bucket listing or from the
@@ -100,6 +125,7 @@ Each layer depends only on the layers below it.
 | Core | `crates/sluice-core` | Rust | Safe paths, the sync record, sync decisions. No I/O except the record file. |
 | Remote | `crates/sluice-s3` | Rust | Lists, reads, writes and deletes objects on any S3-compatible service. |
 | Local | `crates/sluice-local` | Rust | Scans a folder or volume, applies ignore rules, watches for changes. |
+| Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, transfer with a limit on parallel work, update the record. |
 | Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
 | macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
@@ -134,7 +160,13 @@ Manager, Secret Service), never in the record or in settings files.
    the engine acts on it.)
 3. Engine: one full sync pass for one pair, with conflict copies, a limit on
    parallel transfers, and the record saved as work completes. Content
-   comparison for the first sync.
+   comparison for the first sync. (Done. `SyncPass::run` scans, lists, loads
+   the record, plans one step per path (`PassPlan`), checks the delete guard,
+   then runs transfers four at a time and local deletes last. Before each
+   action it reads the file or object again and skips it if it changed since
+   the scan; the next pass picks it up. Downloads go to a `.sluice-part` file
+   that is renamed into place only if the local file is still as expected.
+   The record is saved every 200 steps and at the end.)
 4. Watching: file system events start a pass; a full scan on a timer catches
    missed events.
 5. Credentials and pair settings, stored per system.
@@ -148,12 +180,9 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
 
 ## Open questions
 
-- Names that differ only in letter case (`A.txt` and `a.txt`) can live side
-  by side in a bucket and on Linux, but not on the usual macOS and Windows
-  disks. The engine must notice such pairs and keep one as a conflict instead
-  of letting one overwrite the other.
 - The same accented name can be stored in two Unicode forms (composed and
   decomposed). Keys are kept exactly as the disk gives them for now.
-- How to compare content on the first sync when the ETag is not an MD5 hash
-  (multipart uploads). Plan: Sluice stores a SHA-256 of each file in the
-  object's metadata when it uploads, and compares hashes when both are known.
+- A large file uploaded in parts has an ETag that is not an MD5, so the first
+  sync downloads it to compare. Storing a SHA-256 in the object's metadata at
+  upload would avoid that.
+- Unfinished `.sluice-part` files from a crash are ignored but not yet removed.

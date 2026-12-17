@@ -10,10 +10,6 @@ use tempfile::TempDir;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
-pub const BUCKET: &str = "sluice-test";
-pub const KEY_ID: &str = "test-key";
-pub const SECRET: &str = "test-secret-value";
-
 pub struct TestServer {
     pub endpoint: String,
     _root: TempDir,
@@ -21,11 +17,16 @@ pub struct TestServer {
 }
 
 impl TestServer {
+    pub const BUCKET: &'static str = "sluice-test";
+    pub const KEY_ID: &'static str = "test-key";
+    pub const SECRET: &'static str = "test-secret-value";
+    const REGION: &'static str = "us-east-1";
+
     pub async fn start() -> Self {
         let root = TempDir::new().unwrap();
-        fs::create_dir(root.path().join(BUCKET)).unwrap();
+        fs::create_dir(root.path().join(Self::BUCKET)).unwrap();
         let mut builder = S3ServiceBuilder::new(FileSystem::new(root.path()).unwrap());
-        builder.set_auth(SimpleAuth::from_single(KEY_ID, SECRET));
+        builder.set_auth(SimpleAuth::from_single(Self::KEY_ID, Self::SECRET));
         let service = builder.build();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let endpoint = format!("http://{}", listener.local_addr().unwrap());
@@ -49,12 +50,19 @@ impl TestServer {
     }
 
     pub fn store(&self, prefix: &str) -> RemoteStore {
-        self.store_with_key(prefix, &AccessKey::new(KEY_ID, SECRET))
+        self.store_with_key(prefix, &Self::access_key())
+    }
+
+    pub fn access_key() -> AccessKey {
+        AccessKey::new(Self::KEY_ID, Self::SECRET)
+    }
+
+    pub fn settings(&self, prefix: &str) -> RemoteSettings {
+        RemoteSettings::new(&self.endpoint, Self::REGION, Self::BUCKET, prefix).unwrap()
     }
 
     pub fn store_with_key(&self, prefix: &str, key: &AccessKey) -> RemoteStore {
-        let settings = RemoteSettings::new(&self.endpoint, "us-east-1", BUCKET, prefix).unwrap();
-        RemoteStore::connect(&settings, key)
+        RemoteStore::connect(&self.settings(prefix), key)
     }
 }
 
