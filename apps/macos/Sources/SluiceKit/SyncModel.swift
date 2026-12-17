@@ -6,6 +6,7 @@ import SluiceBridge
 @Observable
 public final class SyncModel {
     private let backend: any SyncBackend
+    private static let wakeTolerance = Duration.milliseconds(500)
     public private(set) var pairs: [PairView] = []
     public private(set) var overall = OverallView(kind: .empty, headline: SluiceText.emptyTitle)
     public private(set) var message: String?
@@ -97,11 +98,23 @@ public final class SyncModel {
         refresh()
     }
 
-    public func watch(every interval: Duration) async {
+    public func watch(busy: Duration, calm: Duration) async {
         while !Task.isCancelled {
             refresh()
-            try? await Task.sleep(for: interval)
+            try? await Task.sleep(for: nextWait(busy: busy, calm: calm), tolerance: Self.wakeTolerance)
         }
+    }
+
+    public func nextWait(busy: Duration, calm: Duration) -> Duration {
+        Self.choose(busy: busy, calm: calm, isBusy: hasBusyPair())
+    }
+
+    private static func choose(busy: Duration, calm: Duration, isBusy: Bool) -> Duration {
+        isBusy ? busy : calm
+    }
+
+    private func hasBusyPair() -> Bool {
+        pairs.contains { PairTone.of($0.state) == .busy }
     }
 
     public func shutdown() {

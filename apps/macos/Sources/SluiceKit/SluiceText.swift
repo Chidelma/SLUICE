@@ -8,6 +8,7 @@ public enum SluiceText {
     public static let resume = "Resume"
     public static let allowDeletes = "Allow the Deletes"
     public static let useThisDrive = "Use This Drive"
+    public static let settings = "Settings…"
     public static let recentActivity = "Recent Activity…"
     public static let recentActivityTitle = "Recent Activity"
     public static let noActivity =
@@ -19,6 +20,10 @@ public enum SluiceText {
     public static let restore = "Restore"
     public static let restoreNote =
         "The new drive must be empty. Files in the deleted area are not copied."
+
+    public static func actionsFor(_ name: String) -> String {
+        "Actions for \(name)"
+    }
 
     public static func restoreDetail(name: String, bucket: String) -> String {
         "Sluice copies the backup in \(bucket) to the new drive. "

@@ -30,7 +30,7 @@ struct PairActionsMenu: View {
             Divider()
             Button(SluiceText.remove, role: .destructive) { removing = pair }
         } label: {
-            Image(systemName: "ellipsis.circle").accessibilityLabel(pair.name)
+            Image(systemName: "ellipsis.circle").accessibilityLabel(SluiceText.actionsFor(pair.name))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)

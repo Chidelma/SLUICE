@@ -17,6 +17,8 @@ public static class SluiceText
     public const string NoActivity = "Nothing has changed yet. Uploads, files moved to the deleted area and failures show here.";
     public const string Close = "Close";
 
+    public static string ActionsFor(string name) => $"Actions for {name}";
+
     public static string ActivityLine(string action, string when) => $"{action} · {when}";
     public const string OpenDrive = "Open Drive";
     public const string Remove = "Remove…";

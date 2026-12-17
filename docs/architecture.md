@@ -342,12 +342,22 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     with a dot in the tone's color (`AppIcons`). The Linux tray keeps the
     theme's status icons, because a custom icon name only works once the
     package is installed.)
-17. Interface polish from Swarx. (Next. The owner asked to use Swarx as the
-    UI/UX reference. Planned: Windows pop-up window above the tray that hides
-    when it loses focus, DPI-correct size, update rows in place on Windows
-    and GTK, clearer names for the row action button, color only the status
-    icon, Cmd+Q and Ctrl+Q, fewer refreshes when nothing syncs, and a macOS
-    Settings window. The Windows theme colors were done in slice 16.)
+17. Interface polish from Swarx. (Done. The owner asked to use Swarx as the
+    UI/UX reference. The Windows window is sized for the display's scaling
+    (`Utils/WindowDpi`). Windows and GTK keep one row per drive and update it
+    in place, so a sync no longer closes an open row menu or moves screen
+    reader focus; the list is rebuilt only when drives are added, removed or
+    reordered. Only the status icon is colored; the headline uses the
+    normal text color. The row's action button is named "Actions for
+    <drive>". Cmd+Q quits on macOS and Ctrl+Q on Linux. The macOS menu bar
+    checks every 2 seconds while a drive syncs and every 10 seconds
+    otherwise, with a wake tolerance. macOS has a Settings window with Open
+    at Login.)
+18. Pop-up windows. (Next. On Windows, a window without a title bar placed
+    above the tray, hidden when it loses focus and toggled by a tray click,
+    kept open while a dialog or folder picker is open. The same on GTK, with
+    a normal window when there is no tray host. Shared spacing and card
+    values, and one string table, come later.)
 
 ## Open questions
 

@@ -113,4 +113,7 @@ public sealed class SyncModelTests
         Assert.AreEqual("photos/cat.jpg", activity[0].Path);
         Assert.AreEqual("Uploaded · just now", SluiceText.ActivityLine(activity[0].Action, activity[0].When));
     }
+
+    [TestMethod]
+    public void TheActionButtonNamesItsDrive() => Assert.AreEqual("Actions for Photos", SluiceText.ActionsFor("Photos"));
 }

@@ -20,6 +20,7 @@ pub struct MainWindow {
     empty: gtk::Box,
     scroller: ScrolledWindow,
     shown: Rc<RefCell<Option<Vec<PairView>>>>,
+    rows: Rc<RefCell<Vec<(String, PairRow)>>>,
 }
 
 impl MainWindow {
@@ -48,6 +49,7 @@ impl MainWindow {
             empty: EmptyState::build(),
             scroller: ScrolledWindow::new(),
             shown: Rc::default(),
+            rows: Rc::default(),
         };
         main.assemble();
         main
@@ -155,9 +157,36 @@ impl MainWindow {
         }
         self.empty.set_visible(pairs.is_empty());
         self.scroller.set_visible(!pairs.is_empty());
-        self.clear_list();
-        self.append_rows(&pairs);
+        self.show_rows(&pairs);
         self.shown.replace(Some(pairs));
+    }
+
+    fn show_rows(&self, pairs: &[PairView]) {
+        if self.same_drives(pairs) {
+            self.update_rows(pairs);
+            return;
+        }
+        self.rebuild_rows(pairs);
+    }
+
+    fn same_drives(&self, pairs: &[PairView]) -> bool {
+        let rows = self.rows.borrow();
+        let shown = rows.iter().map(|(id, _)| id);
+        pairs.iter().map(|pair| &pair.id).eq(shown)
+    }
+
+    fn update_rows(&self, pairs: &[PairView]) {
+        let rows = self.rows.borrow();
+        for (pair, (_, row)) in pairs.iter().zip(rows.iter()) {
+            row.update(pair);
+        }
+    }
+
+    fn rebuild_rows(&self, pairs: &[PairView]) {
+        self.clear_list();
+        let rows = Self::new_rows(pairs);
+        self.append_rows(&rows);
+        self.rows.replace(rows);
     }
 
     fn clear_list(&self) {
@@ -166,9 +195,16 @@ impl MainWindow {
         }
     }
 
-    fn append_rows(&self, pairs: &[PairView]) {
-        for pair in pairs {
-            self.list.append(&PairRow::build(pair));
+    fn new_rows(pairs: &[PairView]) -> Vec<(String, PairRow)> {
+        pairs
+            .iter()
+            .map(|pair| (pair.id.clone(), PairRow::new(pair)))
+            .collect()
+    }
+
+    fn append_rows(&self, rows: &[(String, PairRow)]) {
+        for (_, row) in rows {
+            self.list.append(row.widget());
         }
     }
 }

@@ -7,7 +7,7 @@ struct SluiceApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContentView(start: appDelegate.start, launchAtLogin: appDelegate.launchAtLogin)
+            MenuContentView(start: appDelegate.start)
         } label: {
             MenuBarLabel(start: appDelegate.start)
         }
@@ -24,5 +24,8 @@ struct SluiceApp: App {
             RecentActivityView(start: appDelegate.start)
         }
         .defaultSize(width: 520, height: 420)
+        Settings {
+            SettingsView(launchAtLogin: appDelegate.launchAtLogin)
+        }
     }
 }

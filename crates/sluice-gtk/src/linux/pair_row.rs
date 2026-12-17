@@ -1,3 +1,6 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gtk::pango::EllipsizeMode;
 use gtk::prelude::*;
 use gtk::{Align, Image, Label, ListBoxRow, MenuButton, Orientation, gio, glib};
@@ -6,7 +9,18 @@ use sluice_ffi::{PairStateKind, PairView};
 use crate::StateLook;
 use crate::linux::{AppStyle, GtkText, PairNotes};
 
-pub struct PairRow;
+#[derive(Clone)]
+pub struct PairRow {
+    row: ListBoxRow,
+    icon: Image,
+    name: Label,
+    headline: Label,
+    detail: Label,
+    remote: Label,
+    notes: gtk::Box,
+    menu: MenuButton,
+    menu_key: Rc<RefCell<Option<(PairStateKind, String)>>>,
+}
 
 impl PairRow {
     const SPACING: i32 = 12;
@@ -16,65 +30,116 @@ impl PairRow {
     const FLAT: &'static str = "flat";
 
     #[must_use]
-    pub fn build(pair: &PairView) -> ListBoxRow {
+    pub fn new(pair: &PairView) -> Self {
+        let row = Self::parts();
+        row.assemble();
+        row.update(pair);
+        row
+    }
+
+    #[must_use]
+    pub fn widget(&self) -> &ListBoxRow {
+        &self.row
+    }
+
+    pub fn update(&self, pair: &PairView) {
+        self.icon
+            .set_icon_name(Some(StateLook::pair_icon(pair.state)));
+        self.icon
+            .set_css_classes(&[StateLook::pair_style(pair.state)]);
+        self.name.set_label(&pair.name);
+        self.headline.set_label(&pair.headline);
+        self.detail.set_label(&pair.detail);
+        self.remote.set_label(&pair.remote_text);
+        self.show_notes(pair);
+        self.name_menu(pair);
+        self.replace_menu(pair);
+    }
+
+    fn parts() -> Self {
+        Self {
+            row: ListBoxRow::builder().activatable(false).build(),
+            icon: Self::icon(),
+            name: Self::label(&[AppStyle::NAME]),
+            headline: Self::label(&[]),
+            detail: Self::label(&[AppStyle::DIM, AppStyle::CAPTION]),
+            remote: Self::ellipsized(),
+            notes: gtk::Box::new(Orientation::Vertical, Self::LINE_SPACING),
+            menu: Self::menu_button(),
+            menu_key: Rc::default(),
+        }
+    }
+
+    fn assemble(&self) {
         let line = gtk::Box::new(Orientation::Horizontal, Self::SPACING);
         line.add_css_class(AppStyle::ROW);
-        line.append(&Self::icon(pair.state));
-        line.append(&Self::text_column(pair));
-        line.append(&Self::menu_button(pair));
-        ListBoxRow::builder()
-            .child(&line)
-            .activatable(false)
-            .build()
+        line.append(&self.icon);
+        line.append(&self.text_column());
+        line.append(&self.menu);
+        self.row.set_child(Some(&line));
     }
 
-    fn icon(state: PairStateKind) -> Image {
-        let icon = Image::from_icon_name(StateLook::pair_icon(state));
-        icon.set_pixel_size(Self::ICON_SIZE);
-        icon.set_valign(Align::Start);
-        icon.add_css_class(StateLook::pair_style(state));
-        icon
-    }
-
-    fn text_column(pair: &PairView) -> gtk::Box {
+    fn text_column(&self) -> gtk::Box {
         let column = gtk::Box::builder()
             .orientation(Orientation::Vertical)
             .spacing(Self::LINE_SPACING)
             .hexpand(true)
             .build();
-        column.append(&Self::label(&pair.name, &[AppStyle::NAME]));
-        column.append(&Self::label(
-            &pair.headline,
-            &[StateLook::pair_style(pair.state)],
-        ));
-        column.append(&Self::label(
-            &pair.detail,
-            &[AppStyle::DIM, AppStyle::CAPTION],
-        ));
-        column.append(&Self::ellipsized(&pair.remote_text));
-        PairNotes::append_to(&column, pair);
+        column.append(&self.name);
+        column.append(&self.headline);
+        column.append(&self.detail);
+        column.append(&self.remote);
+        column.append(&self.notes);
         column
     }
 
-    fn label(text: &str, styles: &[&str]) -> Label {
-        let label = Label::builder().label(text).xalign(0.0).wrap(true).build();
+    fn show_notes(&self, pair: &PairView) {
+        while let Some(child) = self.notes.first_child() {
+            self.notes.remove(&child);
+        }
+        PairNotes::append_to(&self.notes, pair);
+    }
+
+    fn name_menu(&self, pair: &PairView) {
+        let name = GtkText::actions_for(&pair.name);
+        self.menu.set_tooltip_text(Some(&name));
+        self.menu
+            .update_property(&[gtk::accessible::Property::Label(&name)]);
+    }
+
+    fn replace_menu(&self, pair: &PairView) {
+        let key = Some((pair.state, pair.drive.clone()));
+        if *self.menu_key.borrow() == key {
+            return;
+        }
+        self.menu.set_menu_model(Some(&Self::menu(pair)));
+        self.menu_key.replace(key);
+    }
+
+    fn icon() -> Image {
+        let icon = Image::new();
+        icon.set_pixel_size(Self::ICON_SIZE);
+        icon.set_valign(Align::Start);
+        icon
+    }
+
+    fn label(styles: &[&str]) -> Label {
+        let label = Label::builder().xalign(0.0).wrap(true).build();
         styles.iter().for_each(|style| label.add_css_class(style));
         label
     }
 
-    fn ellipsized(text: &str) -> Label {
-        let label = Self::label(text, &[AppStyle::DIM, AppStyle::CAPTION]);
+    fn ellipsized() -> Label {
+        let label = Self::label(&[AppStyle::DIM, AppStyle::CAPTION]);
         label.set_wrap(false);
         label.set_ellipsize(EllipsizeMode::Middle);
         label
     }
 
-    fn menu_button(pair: &PairView) -> MenuButton {
+    fn menu_button() -> MenuButton {
         let button = MenuButton::builder()
             .icon_name(Self::MENU_ICON)
-            .menu_model(&Self::menu(pair))
             .valign(Align::Start)
-            .tooltip_text(pair.name.as_str())
             .build();
         button.add_css_class(Self::FLAT);
         button

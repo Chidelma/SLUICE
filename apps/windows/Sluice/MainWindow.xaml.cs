@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI.Windowing;
@@ -5,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Sluice.Bridge;
 using Sluice.Kit;
+using Sluice.Utils;
 using Windows.Graphics;
 
 namespace Sluice;
@@ -13,14 +15,17 @@ public sealed partial class MainWindow : Window
 {
     private const int Width = 460;
     private const int Height = 620;
+    private const int ScreenMargin = 48;
     private readonly SyncModel? model;
     private IReadOnlyList<PairView> shown = [];
+    private readonly Dictionary<string, PairRow> rows = [];
+    private readonly List<string> rowIds = [];
 
     public MainWindow(SyncModel? model, string failure)
     {
         this.model = model;
         InitializeComponent();
-        AppWindow.Resize(new SizeInt32(Width, Height));
+        ResizeForDisplay();
         AppWindow.Closing += HideInsteadOfClosing;
         AppWindow.SetIcon(AppIcons.AppIcon);
         WriteLabels();
@@ -42,6 +47,14 @@ public sealed partial class MainWindow : Window
     {
         AppWindow.Show();
         Activate();
+    }
+
+    private void ResizeForDisplay()
+    {
+        var scale = WindowDpi.ScaleOf(this);
+        var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var height = Math.Min((int)(Height * scale), workArea.Height - (int)(ScreenMargin * scale));
+        AppWindow.Resize(new SizeInt32((int)(Width * scale), height));
     }
 
     public void UseAsNormalWindow() => AppWindow.Closing -= HideInsteadOfClosing;
@@ -92,15 +105,39 @@ public sealed partial class MainWindow : Window
         shown = pairs;
         EmptyState.Visibility = pairs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ListScroller.Visibility = pairs.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        PairList.Children.Clear();
-        AppendRows(pairs);
+        var sameDrives = pairs.Select(pair => pair.Id).SequenceEqual(rowIds);
+        ShowRows(pairs, sameDrives);
     }
 
-    private void AppendRows(IReadOnlyList<PairView> pairs)
+    private void ShowRows(IReadOnlyList<PairView> pairs, bool sameDrives)
+    {
+        if (sameDrives)
+        {
+            UpdateRows(pairs);
+            return;
+        }
+        RebuildRows(pairs);
+    }
+
+    private void UpdateRows(IReadOnlyList<PairView> pairs)
     {
         foreach (var pair in pairs)
         {
-            PairList.Children.Add(PairRow.Build(pair, new PairActions(this, model!)));
+            rows[pair.Id].Update(pair);
+        }
+    }
+
+    private void RebuildRows(IReadOnlyList<PairView> pairs)
+    {
+        rows.Clear();
+        rowIds.Clear();
+        PairList.Children.Clear();
+        foreach (var pair in pairs)
+        {
+            var row = new PairRow(pair, new PairActions(this, model!));
+            rows.Add(pair.Id, row);
+            rowIds.Add(pair.Id);
+            PairList.Children.Add(row.Root);
         }
     }
 

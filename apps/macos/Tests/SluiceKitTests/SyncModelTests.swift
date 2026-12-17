@@ -105,4 +105,9 @@ struct SyncModelTests {
         #expect(model.activityPair?.name == "Photos")
         #expect(model.activity.map(\.path) == ["photos/cat.jpg"])
     }
+
+    @Test func aCalmModelChecksLessOften() {
+        let model = SyncModel(backend: FakeBackend())
+        #expect(model.nextWait(busy: .seconds(2), calm: .seconds(10)) == .seconds(10))
+    }
 }

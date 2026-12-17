@@ -13,6 +13,8 @@ use crate::linux::{AppStyle, GtkText, MainWindow, PairActions, SluiceTray, TrayE
 pub struct SluiceApplication;
 
 impl SluiceApplication {
+    const QUIT_ACTION: &'static str = "app.quit";
+    const QUIT_KEYS: &'static str = "<Control>q";
     const APPLICATION_ID: &'static str = "com.chidelma.Sluice";
     const REFRESH_SECONDS: u32 = 2;
     const MARGIN: i32 = 24;
@@ -105,6 +107,7 @@ impl SluiceApplication {
         let target = application.clone();
         quit.connect_activate(move |_, _| target.quit());
         application.add_action(&quit);
+        application.set_accels_for_action(Self::QUIT_ACTION, &[Self::QUIT_KEYS]);
     }
 
     fn show_failure(application: &gtk::Application, message: &str) {

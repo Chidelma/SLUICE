@@ -4,6 +4,12 @@
 
 ### Changed
 
+- The interface follows Swarx more closely: the Windows window is sized for
+  the display's scaling, drive rows update in place during a sync (open
+  menus stay open), only the status icon is colored, the action button is
+  named "Actions for <drive>", Cmd+Q and Ctrl+Q quit, macOS checks less
+  often when nothing syncs, and macOS has a Settings window for Open at
+  Login.
 - Sluice has its own logo: a drive at the bottom with steps rising to a
   bucket. It is the app icon on macOS, Windows and Linux. The macOS menu bar
   shows the logo with a small mark while syncing, paused or when something

@@ -3,26 +3,20 @@ import SluiceKit
 import SwiftUI
 
 struct FooterView: View {
-    let launchAtLogin: LaunchAtLogin
+    private static let settingsSymbol = "gearshape"
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Button(SluiceText.addDrive) { AddDriveView.open(openWindow) }
-                Spacer()
-                Button(SluiceText.quit) { NSApp.terminate(nil) }
+        HStack {
+            Button(SluiceText.addDrive) { AddDriveView.open(openWindow) }
+            Spacer()
+            SettingsLink {
+                Label(SluiceText.settings, systemImage: Self.settingsSymbol)
             }
-            Toggle(SluiceText.launchAtLogin, isOn: launchBinding).toggleStyle(.checkbox)
-            if let message = launchAtLogin.message {
-                Text(message).font(.caption).foregroundStyle(.secondary)
-            }
+            .simultaneousGesture(TapGesture().onEnded { NSApplication.shared.activate() })
+            Button(SluiceText.quit) { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
         .buttonStyle(.borderless)
         .padding(12)
-    }
-
-    private var launchBinding: Binding<Bool> {
-        Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
     }
 }

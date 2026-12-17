@@ -62,6 +62,10 @@ impl GtkText {
         )
     }
 
+    pub fn actions_for(name: &str) -> String {
+        format!("Actions for {name}")
+    }
+
     pub fn activity_line(action: &str, when: &str) -> String {
         format!("{action} · {when}")
     }

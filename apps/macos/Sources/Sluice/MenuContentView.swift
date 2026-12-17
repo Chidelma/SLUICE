@@ -5,13 +5,12 @@ struct MenuContentView: View {
     private static let width: CGFloat = 360
     private static let listHeight: CGFloat = 320
     let start: AppStart
-    let launchAtLogin: LaunchAtLogin
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             content
             Divider()
-            FooterView(launchAtLogin: launchAtLogin)
+            FooterView()
         }
         .frame(width: Self.width)
     }
