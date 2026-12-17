@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Each drive's menu has **Recent Activity…**, a list of the last 50 files
+  that were uploaded, copied to the drive, moved to the deleted area or
+  failed, with when it happened.
 - Network shares (for example NFS or SMB shares, or mapped drive letters on
   Windows) can be paired, as well as external drives.
 - On Windows, Sluice looks for a drive only on local, removable and network

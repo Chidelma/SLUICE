@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use sluice_engine::{EngineError, PassReport};
 
-use crate::{PairState, PairStatus, SyncSummary};
+use crate::{Activity, PairState, PairStatus, SyncSummary};
 
 #[derive(Clone, Default)]
 pub struct StatusBoard {
@@ -78,5 +78,23 @@ impl StatusBoard {
             .iter()
             .map(|(path, message)| format!("{path}: {message}"))
             .collect();
+        Self::add_recent(status, report, now_millis);
+    }
+
+    fn add_recent(status: &mut PairStatus, report: &PassReport, now_millis: i64) {
+        let changes = report
+            .changes
+            .iter()
+            .map(|change| Activity::of(change, now_millis));
+        status.recent.extend(changes);
+        Self::drop_oldest(status);
+    }
+
+    fn drop_oldest(status: &mut PairStatus) {
+        let extra = status
+            .recent
+            .len()
+            .saturating_sub(PassReport::RECENT_CHANGES);
+        status.recent.drain(..extra);
     }
 }

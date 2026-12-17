@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use sluice_core::RelativePath;
 use sluice_service::{
-    AnyFolder, DriveMarker, ExternalDrives, MemorySecrets, PairSetup, PairState, PairStatus,
-    RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
+    AnyFolder, ChangeKind, DriveMarker, ExternalDrives, MemorySecrets, PairSetup, PairState,
+    PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -132,6 +132,19 @@ fn adding_a_pair_uploads_its_files() {
     wait_for("the upload", || uploaded(&service, &id) == 1);
     assert!(fixture.remote_has("a.txt"));
     assert_eq!(status(&service, &id).state, PairState::Idle);
+}
+
+#[test]
+fn a_sync_lists_its_changes_as_recent_activity() {
+    let fixture = Fixture::start();
+    fixture.write("a.txt", "one");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || uploaded(&service, &id) == 1);
+    let recent = status(&service, &id).recent;
+    assert_eq!(recent.len(), 1);
+    assert_eq!(recent[0].path, "a.txt");
+    assert_eq!(recent[0].kind, ChangeKind::Uploaded);
 }
 
 #[test]

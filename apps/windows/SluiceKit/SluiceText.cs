@@ -12,6 +12,12 @@ public static class SluiceText
     public const string Resume = "Resume";
     public const string AllowDeletes = "Allow the Deletes";
     public const string UseThisDrive = "Use This Drive";
+    public const string RecentActivity = "Recent Activity…";
+    public const string RecentActivityTitle = "Recent Activity";
+    public const string NoActivity = "Nothing has changed yet. Uploads, files moved to the deleted area and failures show here.";
+    public const string Close = "Close";
+
+    public static string ActivityLine(string action, string when) => $"{action} · {when}";
     public const string OpenDrive = "Open Drive";
     public const string Remove = "Remove…";
     public const string RestoreToNewDrive = "Restore to a New Drive…";

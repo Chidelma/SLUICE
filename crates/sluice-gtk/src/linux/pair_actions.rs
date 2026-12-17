@@ -2,7 +2,9 @@ use gtk::prelude::*;
 use gtk::{AlertDialog, FileLauncher, gio, glib};
 use sluice_ffi::BridgeError;
 
-use crate::linux::{AddDriveDialog, AutostartEntry, GtkText, MainWindow, RestoreDriveDialog};
+use crate::linux::{
+    AddDriveDialog, AutostartEntry, GtkText, MainWindow, RecentActivityDialog, RestoreDriveDialog,
+};
 
 pub struct PairActions;
 
@@ -31,6 +33,7 @@ impl PairActions {
         });
         Self::add_with_text(main, "open-drive", Self::open_drive);
         Self::add_with_text(main, "restore-drive", Self::open_restore);
+        Self::add_with_text(main, "recent-activity", Self::open_activity);
         Self::add_with_text(main, "remove", Self::confirm_remove);
         Self::add_autostart(main);
     }
@@ -88,6 +91,13 @@ impl PairActions {
         let pairs = main.bridge().pairs();
         if let Some(pair) = pairs.iter().find(|pair| pair.id == id) {
             RestoreDriveDialog::present(main, pair);
+        }
+    }
+
+    fn open_activity(main: &MainWindow, id: String) {
+        let pairs = main.bridge().pairs();
+        if let Some(pair) = pairs.iter().find(|pair| pair.id == id) {
+            RecentActivityDialog::present(main, pair);
         }
     }
 

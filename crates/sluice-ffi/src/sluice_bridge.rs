@@ -4,12 +4,13 @@ use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use sluice_service::{
-    AnyFolder, DriveRule, ExternalDrives, MemorySecrets, SecretStore, ServiceError, SyncService,
-    SystemSecrets,
+    AnyFolder, DriveRule, ExternalDrives, MemorySecrets, PairStatus, SecretStore, ServiceError,
+    SyncService, SystemSecrets,
 };
 
 use crate::{
-    BridgeError, DataFolder, FormCheck, OverallView, PairForm, PairStateKind, PairView, StatusText,
+    ActivityView, BridgeError, DataFolder, FormCheck, OverallView, PairForm, PairStateKind,
+    PairView, StatusText,
 };
 
 #[derive(uniffi::Object)]
@@ -51,6 +52,13 @@ impl SluiceBridge {
             .into_iter()
             .map(|status| PairView::of(status, now))
             .collect()
+    }
+
+    pub fn recent_activity(&self, id: String) -> Vec<ActivityView> {
+        let statuses = self
+            .with_service(|service| Ok(service.statuses()))
+            .unwrap_or_default();
+        Self::activity_of(statuses, &id, Self::now_millis())
     }
 
     pub fn overall(&self) -> OverallView {
@@ -116,6 +124,15 @@ impl SluiceBridge {
 }
 
 impl SluiceBridge {
+    fn activity_of(statuses: Vec<PairStatus>, id: &str, now: i64) -> Vec<ActivityView> {
+        statuses
+            .into_iter()
+            .filter(|status| status.id == id)
+            .flat_map(|status| status.recent.into_iter().rev())
+            .map(|activity| ActivityView::of(&activity, now))
+            .collect()
+    }
+
     const CLOSED: &'static str = "Sluice has stopped syncing; start it again";
 
     fn open_with(

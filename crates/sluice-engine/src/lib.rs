@@ -1,8 +1,10 @@
 mod calendar_day;
 mod case_clash;
+mod change_kind;
 mod delete_guard;
 mod engine_error;
 mod etag_digest;
+mod file_change;
 mod local_actions;
 mod pass_options;
 mod pass_plan;
@@ -22,9 +24,11 @@ mod trash_bin;
 
 pub use calendar_day::CalendarDay;
 pub use case_clash::CaseClash;
+pub use change_kind::ChangeKind;
 pub use delete_guard::DeleteGuard;
 pub use engine_error::EngineError;
 pub use etag_digest::EtagDigest;
+pub use file_change::FileChange;
 pub use pass_options::PassOptions;
 pub use pass_plan::PassPlan;
 pub use pass_report::PassReport;

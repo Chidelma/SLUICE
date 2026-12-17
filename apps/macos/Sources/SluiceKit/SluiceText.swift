@@ -8,6 +8,10 @@ public enum SluiceText {
     public static let resume = "Resume"
     public static let allowDeletes = "Allow the Deletes"
     public static let useThisDrive = "Use This Drive"
+    public static let recentActivity = "Recent Activity…"
+    public static let recentActivityTitle = "Recent Activity"
+    public static let noActivity =
+        "Nothing has changed yet. Uploads, files moved to the deleted area and failures show here."
     public static let showInFinder = "Show in Finder"
     public static let remove = "Remove…"
     public static let restoreToNewDrive = "Restore to a New Drive…"

@@ -1,3 +1,4 @@
+mod activity_view;
 mod bridge_error;
 mod data_folder;
 mod form_check;
@@ -10,6 +11,7 @@ mod sluice_bridge;
 mod status_text;
 mod summary_view;
 
+pub use activity_view::ActivityView;
 pub use bridge_error::BridgeError;
 pub use data_folder::DataFolder;
 pub use form_check::FormCheck;

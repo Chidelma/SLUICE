@@ -18,6 +18,9 @@ public sealed class PairActions(MainWindow window, SyncModel model)
 
     public void OpenDrive(PairView pair) => Process.Start(new ProcessStartInfo(pair.Drive) { UseShellExecute = true });
 
+    public async void ShowActivity(PairView pair) =>
+        await new RecentActivityDialog(model, pair, window.Content.XamlRoot).ShowAsync();
+
     public async void Restore(PairView pair)
     {
         await new RestoreDriveDialog(model, pair, window.Content.XamlRoot).ShowAsync();

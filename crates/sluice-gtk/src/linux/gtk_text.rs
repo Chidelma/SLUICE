@@ -11,6 +11,10 @@ impl GtkText {
     pub const RESUME: &'static str = "Resume";
     pub const ALLOW_DELETES: &'static str = "Allow the Deletes";
     pub const USE_THIS_DRIVE: &'static str = "Use This Drive";
+    pub const RECENT_ACTIVITY: &'static str = "Recent Activity…";
+    pub const RECENT_ACTIVITY_TITLE: &'static str = "Recent Activity";
+    pub const NO_ACTIVITY: &'static str =
+        "Nothing has changed yet. Uploads, files moved to the deleted area and failures show here.";
     pub const OPEN_DRIVE: &'static str = "Open Drive";
     pub const REMOVE: &'static str = "Remove…";
     pub const RESTORE_TO_NEW_DRIVE: &'static str = "Restore to a New Drive…";
@@ -56,5 +60,9 @@ impl GtkText {
         format!(
             "Sluice copies the backup in {bucket} to the new drive. After that, the new drive takes the place of {name}, and {name} is no longer synced."
         )
+    }
+
+    pub fn activity_line(action: &str, when: &str) -> String {
+        format!("{action} · {when}")
     }
 }

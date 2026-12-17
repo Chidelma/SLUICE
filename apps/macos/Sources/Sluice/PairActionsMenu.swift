@@ -19,6 +19,10 @@ struct PairActionsMenu: View {
                 Button(SluiceText.useThisDrive) { model.useDrive(pair.id) }
             }
             Button(SluiceText.showInFinder) { Finder.open(pair.drive) }
+            Button(SluiceText.recentActivity) {
+                model.showActivity(pair)
+                RecentActivityView.open(openWindow)
+            }
             Button(SluiceText.restoreToNewDrive) {
                 model.startRestore(pair)
                 RestoreDriveView.open(openWindow)

@@ -12,6 +12,8 @@ public final class SyncModel {
     public private(set) var formStep = FormStep.editing
     public private(set) var restoring: PairView?
     public private(set) var restoreProblem: String?
+    public private(set) var activityPair: PairView?
+    public private(set) var activity: [ActivityView] = []
 
     public init(backend: any SyncBackend) {
         self.backend = backend
@@ -45,6 +47,15 @@ public final class SyncModel {
 
     public func remove(_ id: String) {
         run { try $0.removePair(id: id) }
+    }
+
+    public func showActivity(_ pair: PairView) {
+        activityPair = pair
+        refreshActivity()
+    }
+
+    public func refreshActivity() {
+        activity = activityPair.map { backend.recentActivity(id: $0.id) } ?? []
     }
 
     public func startRestore(_ pair: PairView) {

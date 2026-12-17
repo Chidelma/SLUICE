@@ -20,6 +20,8 @@ public sealed class FakeBridge(string? failure = null) : ISluiceBridge
 
     public void UseDrive(string id) => Record($"use drive {id}");
 
+    public ActivityView[] RecentActivity(string id) => [new("photos/cat.jpg", "Uploaded", "just now", false)];
+
     public string DataFolder() => "data";
 
     public string? FormProblem(PairForm form) => form.Bucket.Length == 0 ? "Enter the bucket name." : null;

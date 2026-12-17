@@ -38,6 +38,8 @@ public sealed class SyncModel
 
     public void UseDrive(string id) => Run(() => bridge.UseDrive(id));
 
+    public IReadOnlyList<ActivityView> RecentActivity(string id) => bridge.RecentActivity(id);
+
     public void Remove(string id) => Run(() => bridge.RemovePair(id));
 
     public string? Restore(string id, string drive)

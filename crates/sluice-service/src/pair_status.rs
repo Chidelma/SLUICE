@@ -1,4 +1,6 @@
-use crate::{PairSettings, PairState, SyncSummary};
+use std::collections::VecDeque;
+
+use crate::{Activity, PairSettings, PairState, SyncSummary};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairStatus {
@@ -11,6 +13,7 @@ pub struct PairStatus {
     pub last_summary: Option<SyncSummary>,
     pub clashes: Vec<String>,
     pub problems: Vec<String>,
+    pub recent: VecDeque<Activity>,
 }
 
 impl PairStatus {
@@ -25,6 +28,7 @@ impl PairStatus {
             last_summary: None,
             clashes: Vec::new(),
             problems: Vec::new(),
+            recent: VecDeque::new(),
         }
     }
 }

@@ -97,4 +97,12 @@ struct SyncModelTests {
         #expect(model.restoring == nil)
         #expect(model.restoreProblem == nil)
     }
+
+    @Test func showingActivityLoadsTheDrivesRecentChanges() {
+        let model = SyncModel(backend: FakeBackend())
+        #expect(model.activity.isEmpty)
+        model.showActivity(FakeBackend.view(name: "Photos"))
+        #expect(model.activityPair?.name == "Photos")
+        #expect(model.activity.map(\.path) == ["photos/cat.jpg"])
+    }
 }

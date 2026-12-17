@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use sluice_core::{RecordFile, RelativePath};
-use sluice_engine::{CalendarDay, EngineError, PassOptions, PassReport, SyncPair, SyncPass};
+use sluice_engine::{
+    CalendarDay, ChangeKind, EngineError, FileChange, PassOptions, PassReport, SyncPair, SyncPass,
+};
 use sluice_local::{IgnoreRules, LocalRoot};
 use sluice_s3::RemoteStore;
 use sluice_test_server::TestServer;
@@ -108,6 +110,19 @@ async fn the_first_pass_uploads_the_drive() {
         fixture.read_remote("notes/b.txt").await.as_deref(),
         Some("two")
     );
+    let mut changed: Vec<&str> = report
+        .changes
+        .iter()
+        .map(|change| change.path.as_str())
+        .collect();
+    changed.sort_unstable();
+    assert_eq!(changed, vec!["a.txt", "notes/b.txt"]);
+    assert!(
+        report
+            .changes
+            .iter()
+            .all(|change| change.kind == ChangeKind::Uploaded)
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -172,6 +187,13 @@ async fn a_file_deleted_on_the_drive_moves_to_the_deleted_area() {
     fs::remove_file(fixture.local("old/a.txt")).unwrap();
     let report = fixture.sync().await;
     assert_eq!(report.trashed, 1);
+    assert_eq!(
+        report.changes.iter().collect::<Vec<_>>(),
+        vec![&FileChange {
+            path: "old/a.txt".to_string(),
+            kind: ChangeKind::Trashed,
+        }]
+    );
     assert_eq!(fixture.read_remote("old/a.txt").await, None);
     assert_eq!(
         fixture

@@ -103,4 +103,14 @@ public sealed class SyncModelTests
         var model = new SyncModel(new FakeBridge("not empty"));
         Assert.AreEqual("not empty", model.Restore("pair-1", "F:\\"));
     }
+
+    [TestMethod]
+    public void RecentActivityComesFromTheBridge()
+    {
+        var model = new SyncModel(new FakeBridge());
+        var activity = model.RecentActivity("pair-1");
+        Assert.AreEqual(1, activity.Count);
+        Assert.AreEqual("photos/cat.jpg", activity[0].Path);
+        Assert.AreEqual("Uploaded · just now", SluiceText.ActivityLine(activity[0].Action, activity[0].When));
+    }
 }

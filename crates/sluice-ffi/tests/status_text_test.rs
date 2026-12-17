@@ -120,6 +120,7 @@ fn status_with(state: PairState) -> PairStatus {
         last_summary: None,
         clashes: Vec::new(),
         problems: Vec::new(),
+        recent: std::collections::VecDeque::new(),
     }
 }
 

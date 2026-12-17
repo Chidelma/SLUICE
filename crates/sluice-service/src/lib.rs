@@ -1,3 +1,4 @@
+mod activity;
 mod any_folder;
 mod bucket_claim;
 mod drive_finder;
@@ -34,6 +35,7 @@ mod system_secrets;
 mod volume_id;
 mod wake;
 
+pub use activity::Activity;
 pub use any_folder::AnyFolder;
 pub use bucket_claim::BucketClaim;
 pub use drive_finder::DriveFinder;
@@ -57,6 +59,7 @@ pub use restore_mark::RestoreMark;
 pub use secret_store::SecretStore;
 pub use service_error::ServiceError;
 pub use settings_file::SettingsFile;
+pub use sluice_engine::ChangeKind;
 pub use sync_service::SyncService;
 pub use sync_summary::SyncSummary;
 pub use system_secrets::SystemSecrets;

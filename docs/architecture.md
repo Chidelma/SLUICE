@@ -324,6 +324,17 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     and on Windows files marked temporary or system and hidden system
     folders. These ideas came from reading Proton Drive's Windows sync
     engine; no code was copied.)
+15. Recent activity. (Done. Each sync pass keeps its last 50 file changes
+    (`FileChange`: uploaded, copied to the drive, moved to the deleted area,
+    or failed). The service keeps the newest 50 per pair in memory, with the
+    time of the pass (`Activity`), and the bridge gives them newest first
+    (`recent_activity`, `ActivityView`). Each app has a **Recent
+    Activity…** item in the drive's menu. The list is not saved: it starts
+    empty after a restart.)
+16. App icon. (Next. The owner chose logo concept 2d, "Rising Steps": a
+    drive at the bottom with chevrons climbing to a bucket at the top. A
+    full-color app icon on each system, and a one-color menu bar and tray
+    icon.)
 
 ## Open questions
 

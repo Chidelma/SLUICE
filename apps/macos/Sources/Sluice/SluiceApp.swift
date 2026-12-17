@@ -20,5 +20,9 @@ struct SluiceApp: App {
             RestoreDriveView(start: appDelegate.start)
         }
         .windowResizability(.contentSize)
+        Window(SluiceText.recentActivityTitle, id: RecentActivityView.windowId) {
+            RecentActivityView(start: appDelegate.start)
+        }
+        .defaultSize(width: 520, height: 420)
     }
 }

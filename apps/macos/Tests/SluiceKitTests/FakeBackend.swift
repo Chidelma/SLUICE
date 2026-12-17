@@ -58,6 +58,10 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
         try record("use drive \(id)")
     }
 
+    func recentActivity(id: String) -> [ActivityView] {
+        [ActivityView(path: "photos/cat.jpg", action: "Uploaded", when: "just now", failed: false)]
+    }
+
     func setPaused(id: String, paused: Bool) throws {
         try record("pause \(id) \(paused)")
     }

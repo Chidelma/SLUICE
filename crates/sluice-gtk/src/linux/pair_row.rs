@@ -91,6 +91,11 @@ impl PairRow {
             &pair.drive,
         ));
         menu.append_item(&Self::item(
+            GtkText::RECENT_ACTIVITY,
+            "win.recent-activity",
+            &pair.id,
+        ));
+        menu.append_item(&Self::item(
             GtkText::RESTORE_TO_NEW_DRIVE,
             "win.restore-drive",
             &pair.id,
