@@ -20,6 +20,7 @@ public enum StatusSymbol {
         case .paused: "pause.circle.fill"
         case .driveMissing: "externaldrive.badge.xmark"
         case .needsApproval: "hand.raised.circle.fill"
+        case .driveUnconfirmed: "questionmark.circle.fill"
         case .failed: "exclamationmark.triangle.fill"
         }
     }

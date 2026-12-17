@@ -19,6 +19,12 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 uuid.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
 [dev-dependencies]
 sluice-core.workspace = true
 sluice-test-server.workspace = true

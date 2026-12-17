@@ -18,7 +18,11 @@ public struct VolumeFacts: Sendable, Equatable {
     }
 
     public var isExternalDrive: Bool {
-        [isLocal, !isInternal, !isRoot, !isReadOnly].allSatisfy { $0 }
+        [!isRoot, !isReadOnly, isNetworkShare || !isInternal].allSatisfy { $0 }
+    }
+
+    public var isNetworkShare: Bool {
+        !isLocal
     }
 
     public var drive: ExternalDrive {

@@ -20,6 +20,7 @@ impl StatusText {
             PairState::Idle => "Up to date",
             PairState::Paused => "Paused",
             PairState::DriveMissing => "Drive not connected",
+            PairState::DriveUnconfirmed(_) => "Check the drive",
             PairState::NeedsApproval(_) => "Waiting for your approval",
             PairState::Failed(_) => "Not syncing",
         };
@@ -56,6 +57,9 @@ impl StatusText {
         match &status.state {
             PairState::NeedsApproval(message) | PairState::Failed(message) => Some(message.clone()),
             PairState::DriveMissing => Some(format!("Connect {} to sync it.", status.drive)),
+            PairState::DriveUnconfirmed(place) => Some(format!(
+                "The drive at {place} looks like this one, but its Sluice id file is gone. If it is the right drive, choose Use This Drive."
+            )),
             PairState::Restoring { done, total } => Some(format!(
                 "Copied {done} of {total} files from the bucket to the new drive."
             )),
@@ -132,7 +136,10 @@ impl StatusText {
     }
 
     fn needs_attention(kind: PairStateKind) -> bool {
-        matches!(kind, PairStateKind::NeedsApproval | PairStateKind::Failed)
+        matches!(
+            kind,
+            PairStateKind::NeedsApproval | PairStateKind::DriveUnconfirmed | PairStateKind::Failed
+        )
     }
 
     fn is_busy(kind: PairStateKind) -> bool {

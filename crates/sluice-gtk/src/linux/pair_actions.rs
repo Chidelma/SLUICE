@@ -26,6 +26,9 @@ impl PairActions {
         Self::add_with_text(main, "allow-deletes", |main, id| {
             Self::report(main, main.bridge().allow_deletes(id));
         });
+        Self::add_with_text(main, "use-drive", |main, id| {
+            Self::report(main, main.bridge().use_drive(id));
+        });
         Self::add_with_text(main, "open-drive", Self::open_drive);
         Self::add_with_text(main, "restore-drive", Self::open_restore);
         Self::add_with_text(main, "remove", Self::confirm_remove);

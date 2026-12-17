@@ -188,3 +188,15 @@ fn a_restore_counts_as_busy() {
     let overall = StatusText::overall(&[PairStateKind::Idle, PairStateKind::Restoring]);
     assert_eq!(overall.kind, OverallKind::Syncing);
 }
+
+#[test]
+fn an_unconfirmed_drive_asks_for_a_check() {
+    let status = status_with(PairState::DriveUnconfirmed("/Volumes/Photos".to_string()));
+    assert_eq!(
+        StatusText::headline(&PairState::DriveUnconfirmed(String::new())),
+        "Check the drive"
+    );
+    let detail = StatusText::detail(&status, 0);
+    assert!(detail.contains("/Volumes/Photos"));
+    assert!(detail.contains("Use This Drive"));
+}

@@ -10,15 +10,20 @@ struct DriveListTests {
             isReadOnly: isReadOnly)
     }
 
-    @Test func onlyWritableLocalExternalDrivesAreListed() {
+    @Test func writableExternalDrivesAndNetworkSharesAreListed() {
         let drives = DriveList.externalDrives(from: [
             Self.volume("Macintosh HD", isInternal: true, isRoot: true),
-            Self.volume("Server", isLocal: false),
+            Self.volume("HAVEN", isLocal: false, isInternal: true),
             Self.volume("Installer", isReadOnly: true),
             Self.volume("Data", isInternal: true),
             Self.volume("Backup"),
+            Self.volume("Shared", isLocal: false, isReadOnly: true),
         ])
-        #expect(drives == [ExternalDrive(name: "Backup", path: "/Volumes/Backup")])
+        #expect(
+            drives == [
+                ExternalDrive(name: "Backup", path: "/Volumes/Backup"),
+                ExternalDrive(name: "HAVEN", path: "/Volumes/HAVEN"),
+            ])
     }
 
     @Test func drivesAreSortedByName() {

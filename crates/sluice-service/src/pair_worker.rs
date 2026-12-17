@@ -12,7 +12,10 @@ use crate::pair_book::PairBook;
 use crate::pair_command::PairCommand;
 use crate::status_board::StatusBoard;
 use crate::wake::Wake;
-use crate::{BucketClaim, DriveFinder, DriveMarker, PairState, RestoreMark, ServiceError};
+use crate::{
+    BucketClaim, DriveFinder, DriveMarker, DrivePlaceSaved, DriveSearch, PairState, RestoreMark,
+    ServiceError,
+};
 
 pub struct PairWorker {
     pub id: String,
@@ -45,6 +48,7 @@ impl PairWorker {
         match wake {
             Wake::Sync(allow_deletes) => self.sync_unless_paused(allow_deletes).await,
             Wake::Restore(drive, drive_id) => self.restore(&drive, &drive_id).await,
+            Wake::UseDrive => self.use_drive().await,
             Wake::Stop => {}
         }
     }
@@ -76,12 +80,34 @@ impl PairWorker {
             .map_err(|_| ServiceError::ReadOnlyDrive(drive.display().to_string()))?;
         let claim = self.claim.for_drive(drive_id);
         claim.write(&self.pair.remote).await?;
-        self.book.switch_drive(&self.id, drive, drive_id)?;
+        let volume = self.finder.volume_of(drive);
+        let place = DrivePlaceSaved::new(drive, drive_id, volume.as_deref());
+        self.book.switch_drive(&self.id, &place)?;
         RestoreMark::new(drive, &self.id).remove();
         self.claim = claim;
-        self.finder = DriveFinder::new(drive, drive_id);
+        self.finder = DriveFinder::new(drive, drive_id, volume.as_deref());
         self.follow(drive);
         Ok(())
+    }
+
+    async fn use_drive(&mut self) {
+        let search = self.finder.find();
+        self.mark_unmarked(&search);
+        self.sync_unless_paused(false).await;
+    }
+
+    fn mark_unmarked(&self, search: &DriveSearch) {
+        if let DriveSearch::Unmarked(place) = search {
+            self.write_mark(place);
+        }
+    }
+
+    fn write_mark(&self, place: &Path) {
+        let written = DriveMarker::new(place, self.finder.drive_id()).write();
+        written.err().into_iter().for_each(|_| {
+            let problem = ServiceError::ReadOnlyDrive(place.display().to_string());
+            self.board.add_problem(&self.id, problem.to_string());
+        });
     }
 
     fn after_restore(&self, result: Result<PassReport, ServiceError>) {
@@ -116,8 +142,12 @@ impl PairWorker {
 
     async fn sync_if_connected(&mut self, allow_deletes: bool) {
         match self.finder.find() {
-            Some(drive) => self.sync_drive(&drive, allow_deletes).await,
-            None => self.board.set_state(&self.id, PairState::DriveMissing),
+            DriveSearch::Found(drive) => self.sync_drive(&drive, allow_deletes).await,
+            DriveSearch::Unmarked(place) => self.board.set_state(
+                &self.id,
+                PairState::DriveUnconfirmed(place.display().to_string()),
+            ),
+            DriveSearch::Missing => self.board.set_state(&self.id, PairState::DriveMissing),
         }
     }
 
@@ -132,20 +162,35 @@ impl PairWorker {
     }
 
     fn follow(&mut self, drive: &Path) {
+        self.move_to(drive);
+        self.learn_place(drive);
+    }
+
+    fn move_to(&mut self, drive: &Path) {
         if self.pair.local.root() == drive {
             return;
         }
         self.pair.local = LocalRoot::new(drive);
-        self.finder = self.finder.moved_to(drive);
         self.watch = FolderWatch::start(drive, self.change_sender.clone()).ok();
         self.board.set_drive(&self.id, drive.display().to_string());
-        self.remember(drive);
     }
 
-    fn remember(&self, drive: &Path) {
-        let saved = self
-            .book
-            .switch_drive(&self.id, drive, self.finder.drive_id());
+    fn learn_place(&mut self, drive: &Path) {
+        let volume = self.finder.volume_of(drive).or_else(|| self.known_volume());
+        if self.finder.matches(drive, volume.as_deref()) {
+            return;
+        }
+        self.finder = self.finder.moved_to(drive, volume.as_deref());
+        self.remember(drive, volume.as_deref());
+    }
+
+    fn known_volume(&self) -> Option<String> {
+        self.finder.volume_id().map(str::to_string)
+    }
+
+    fn remember(&self, drive: &Path, volume: Option<&str>) {
+        let place = DrivePlaceSaved::new(drive, self.finder.drive_id(), volume);
+        let saved = self.book.switch_drive(&self.id, &place);
         saved
             .err()
             .into_iter()
@@ -154,8 +199,8 @@ impl PairWorker {
 
     fn wait(&self) -> Duration {
         match self.finder.find() {
-            Some(_) => self.check_every,
-            None => Self::DRIVE_CHECK,
+            DriveSearch::Found(_) => self.check_every,
+            DriveSearch::Unmarked(_) | DriveSearch::Missing => Self::DRIVE_CHECK,
         }
     }
 

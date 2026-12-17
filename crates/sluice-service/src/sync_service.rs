@@ -20,7 +20,7 @@ use crate::pair_worker::PairWorker;
 use crate::status_board::StatusBoard;
 use crate::{
     BucketClaim, DriveId, DriveMarker, DriveRule, EmptyDrive, PairId, PairSettings, PairSetup,
-    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile,
+    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, VolumeId,
 };
 
 pub struct SyncService {
@@ -94,6 +94,7 @@ impl SyncService {
         let mut settings = PairSettings::from_setup(&id, setup);
         settings.drive = drive;
         settings.drive_id = drive_id;
+        settings.volume_id = VolumeId::of(&settings.drive);
         pairs.push(settings.clone());
         self.save_settings(&pairs)?;
         drop(pairs);
@@ -131,6 +132,10 @@ impl SyncService {
 
     pub fn allow_deletes(&self, id: &str) -> Result<(), ServiceError> {
         self.send(id, PairCommand::AllowDeletes)
+    }
+
+    pub fn use_drive(&self, id: &str) -> Result<(), ServiceError> {
+        self.send(id, PairCommand::UseDrive)
     }
 
     pub fn set_paused(&self, id: &str, paused: bool) -> Result<(), ServiceError> {

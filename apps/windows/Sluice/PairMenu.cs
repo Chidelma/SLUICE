@@ -27,6 +27,15 @@ public static class PairMenu
         {
             menu.Items.Add(Item(SluiceText.AllowDeletes, () => actions.AllowDeletes(pair)));
         }
+        AddUseDrive(menu, pair, actions);
+    }
+
+    private static void AddUseDrive(MenuFlyout menu, PairView pair, PairActions actions)
+    {
+        if (pair.State == PairStateKind.DriveUnconfirmed)
+        {
+            menu.Items.Add(Item(SluiceText.UseThisDrive, () => actions.UseDrive(pair)));
+        }
     }
 
     private static MenuFlyoutItem Item(string text, System.Action action) =>

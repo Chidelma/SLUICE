@@ -61,10 +61,11 @@ public sealed class SyncModelTests
         model.SyncNow("pair-1");
         model.SetPaused("pair-1", true);
         model.AllowDeletes("pair-1");
+        model.UseDrive("pair-1");
         model.Remove("pair-1");
         model.Shutdown();
         CollectionAssert.AreEqual(
-            new[] { "sync all", "sync pair-1", "pause pair-1 True", "allow pair-1", "remove pair-1", "shutdown" },
+            new[] { "sync all", "sync pair-1", "pause pair-1 True", "allow pair-1", "use drive pair-1", "remove pair-1", "shutdown" },
             bridge.Calls);
         Assert.IsNull(model.Message);
     }

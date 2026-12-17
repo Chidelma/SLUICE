@@ -9,7 +9,7 @@ namespace Sluice.Kit.Tests;
 public sealed class DriveListTests
 {
     [TestMethod]
-    public void OnlyReadyLocalDrivesThatAreNotTheSystemDriveAreListed()
+    public void ReadyDrivesAndNetworkDrivesThatAreNotTheSystemDriveAreListed()
     {
         var drives = DriveList.ExternalDrives(
         [
@@ -21,7 +21,7 @@ public sealed class DriveListTests
             new DriveFacts("Photos", "G:\\", DriveType.Fixed, true, false),
         ]);
         CollectionAssert.AreEqual(
-            new[] { new ExternalDrive("Backup (E:)", "E:\\"), new ExternalDrive("Photos (G:)", "G:\\") },
+            new[] { new ExternalDrive("Share (Z:)", "Z:\\"), new ExternalDrive("Backup (E:)", "E:\\"), new ExternalDrive("Photos (G:)", "G:\\") },
             drives.ToArray());
     }
 

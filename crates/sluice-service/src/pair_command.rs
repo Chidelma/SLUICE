@@ -4,6 +4,7 @@ use std::path::PathBuf;
 pub enum PairCommand {
     SyncNow,
     AllowDeletes,
+    UseDrive,
     Restore(PathBuf, String),
     Stop,
 }

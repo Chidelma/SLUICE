@@ -36,6 +36,8 @@ public sealed class SyncModel
 
     public void AllowDeletes(string id) => Run(() => bridge.AllowDeletes(id));
 
+    public void UseDrive(string id) => Run(() => bridge.UseDrive(id));
+
     public void Remove(string id) => Run(() => bridge.RemovePair(id));
 
     public string? Restore(string id, string drive)

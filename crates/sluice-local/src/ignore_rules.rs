@@ -10,7 +10,7 @@ pub struct IgnoreRules {
 }
 
 impl IgnoreRules {
-    const DEFAULT_NAMES: [&'static str; 22] = [
+    const DEFAULT_NAMES: [&'static str; 24] = [
         ".git",
         ".hg",
         ".svn",
@@ -33,9 +33,23 @@ impl IgnoreRules {
         ".Trash-1000",
         ".directory",
         "Icon\r",
+        ".tmp.driveupload",
+        ".tmp.drivedownload",
     ];
-    const DEFAULT_PREFIXES: [&'static str; 3] = ["~$", ".~lock.", "._"];
-    const DEFAULT_SUFFIXES: [&'static str; 2] = [".sluice-part", ".swp"];
+    const DEFAULT_PREFIXES: [&'static str; 3] = ["~$", ".~", "._"];
+    const DEFAULT_SUFFIXES: [&'static str; 10] = [
+        ".sluice-part",
+        ".swp",
+        ".crdownload",
+        ".download",
+        ".part",
+        ".partial",
+        ".tmp",
+        ".temp",
+        ".~tmp",
+        ".opdownload",
+    ];
+    const TEMPORARY_NAME_LENGTH: usize = 8;
 
     pub fn empty() -> Self {
         Self {
@@ -54,7 +68,13 @@ impl IgnoreRules {
     }
 
     pub fn add_suffix(&mut self, suffix: &str) {
-        self.suffixes.push(suffix.to_string());
+        self.suffixes.push(suffix.to_lowercase());
+    }
+
+    pub fn is_temporary_file_name(name: &str) -> bool {
+        name.len() == Self::TEMPORARY_NAME_LENGTH
+            && name.chars().all(|letter| letter.is_ascii_hexdigit())
+            && name.chars().any(|letter| letter.is_ascii_alphabetic())
     }
 
     pub fn is_ignored(&self, name: &str) -> bool {
@@ -63,6 +83,7 @@ impl IgnoreRules {
 
     pub fn is_ignored_path(&self, path: &RelativePath) -> bool {
         path.segments().any(|segment| self.matches(segment))
+            || Self::is_temporary_file_name(path.file_name())
     }
 
     fn matches(&self, name: &str) -> bool {
@@ -76,9 +97,10 @@ impl IgnoreRules {
     }
 
     fn has_suffix(&self, name: &str) -> bool {
+        let lower = name.to_lowercase();
         self.suffixes
             .iter()
-            .any(|suffix| name.ends_with(suffix.as_str()))
+            .any(|suffix| lower.ends_with(suffix.as_str()))
     }
 }
 

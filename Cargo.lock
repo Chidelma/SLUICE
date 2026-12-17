@@ -3779,6 +3779,7 @@ name = "sluice-service"
 version = "0.1.0"
 dependencies = [
  "keyring",
+ "libc",
  "notify",
  "serde",
  "serde_json",
@@ -3791,6 +3792,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

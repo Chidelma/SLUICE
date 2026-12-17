@@ -11,6 +11,7 @@ public static class SluiceText
     public const string Pause = "Pause";
     public const string Resume = "Resume";
     public const string AllowDeletes = "Allow the Deletes";
+    public const string UseThisDrive = "Use This Drive";
     public const string OpenDrive = "Open Drive";
     public const string Remove = "Remove…";
     public const string RestoreToNewDrive = "Restore to a New Drive…";
@@ -24,7 +25,7 @@ public static class SluiceText
     public const string LaunchAtLogin = "Open at Sign-in";
     public const string More = "More";
     public const string EmptyTitle = "No drives yet";
-    public const string EmptyDetail = "Connect an external drive and add it. The whole drive stays in step with one bucket.";
+    public const string EmptyDetail = "Connect an external drive or a network share and add it. The whole drive stays in step with one bucket.";
     public const string RemoveQuestion = "Stop syncing this drive?";
     public const string RemoveDetail = "Your files stay on the drive and in the bucket. Sluice only forgets the pair.";
     public const string RemoveConfirm = "Stop Syncing";
@@ -36,7 +37,7 @@ public static class SluiceText
     public const string Refresh = "Refresh";
     public const string Name = "Name";
     public const string Drive = "Drive";
-    public const string NoDrive = "Connect an external drive, then choose Refresh.";
+    public const string NoDrive = "Connect an external drive or a network share, then choose Refresh.";
     public const string WholeBucketNote = "The whole drive syncs with the whole bucket. One bucket belongs to one drive.";
     public const string Endpoint = "Endpoint";
     public const string EndpointHint = "https://s3.example.com";

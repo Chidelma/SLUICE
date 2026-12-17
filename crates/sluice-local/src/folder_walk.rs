@@ -6,7 +6,7 @@ use sluice_core::RelativePath;
 
 use crate::file_stamp::FileStamp;
 use crate::found_entry::FoundEntry;
-use crate::{IgnoreRules, LocalScan, ScanError, SkipReason, SkippedEntry};
+use crate::{IgnoreRules, LocalScan, ScanError, SkipReason, SkippedEntry, SystemFlags};
 
 pub struct FolderWalk<'a> {
     rules: &'a IgnoreRules,
@@ -70,7 +70,18 @@ impl<'a> FolderWalk<'a> {
             entry.map_err(|error| SkippedEntry::new(parent, SkipReason::unreadable(&error)))?;
         let name = Self::unicode_name(&entry, parent)?;
         let text = Self::join(parent, &name);
-        Self::unless_ignored(self.rules.is_ignored(&name), &entry, &text)
+        Self::unless_ignored(self.ignores(&entry, &name), &entry, &text)
+    }
+
+    fn ignores(&self, entry: &DirEntry, name: &str) -> bool {
+        self.rules.is_ignored(name)
+            || SystemFlags::hidden_from_sync(entry)
+            || Self::temporary_file(entry, name)
+    }
+
+    fn temporary_file(entry: &DirEntry, name: &str) -> bool {
+        IgnoreRules::is_temporary_file_name(name)
+            && entry.file_type().is_ok_and(|kind| kind.is_file())
     }
 
     fn unicode_name(entry: &DirEntry, parent: &str) -> Result<String, SkippedEntry> {

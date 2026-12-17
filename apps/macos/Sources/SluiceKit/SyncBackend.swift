@@ -10,6 +10,7 @@ public protocol SyncBackend: AnyObject, Sendable {
     func syncNow(id: String) throws
     func syncAll() throws
     func allowDeletes(id: String) throws
+    func useDrive(id: String) throws
     func setPaused(id: String, paused: Bool) throws
     func shutdown()
 }

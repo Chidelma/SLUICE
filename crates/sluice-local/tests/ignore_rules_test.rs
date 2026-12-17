@@ -45,3 +45,44 @@ fn an_ordinary_path_is_kept() {
     let path = sluice_core::RelativePath::parse("project/src/main.rs").unwrap();
     assert!(!IgnoreRules::default().is_ignored_path(&path));
 }
+
+#[test]
+fn browser_downloads_and_temporary_files_are_ignored_in_any_case() {
+    let rules = IgnoreRules::default();
+    assert!(rules.is_ignored("film.mp4.crdownload"));
+    assert!(rules.is_ignored("Film.mp4.download"));
+    assert!(rules.is_ignored("setup.exe.PART"));
+    assert!(rules.is_ignored("video.partial"));
+    assert!(rules.is_ignored("~WRL0001.tmp"));
+    assert!(rules.is_ignored("cache.TEMP"));
+    assert!(rules.is_ignored(".~lock.letter.odt#"));
+    assert!(rules.is_ignored(".~letter.odt"));
+}
+
+#[test]
+fn google_drive_temporary_folders_are_ignored() {
+    assert!(IgnoreRules::default().is_ignored(".tmp.driveupload"));
+    assert!(IgnoreRules::default().is_ignored(".tmp.drivedownload"));
+}
+
+#[test]
+fn an_excel_temporary_file_name_is_recognised() {
+    assert!(IgnoreRules::is_temporary_file_name("A1B2C3D4"));
+    assert!(IgnoreRules::is_temporary_file_name("deadbeef"));
+}
+
+#[test]
+fn names_like_dates_or_words_are_not_temporary_files() {
+    assert!(!IgnoreRules::is_temporary_file_name("20261217"));
+    assert!(!IgnoreRules::is_temporary_file_name("A1B2C3D4.xlsx"));
+    assert!(!IgnoreRules::is_temporary_file_name("Holidays"));
+    assert!(!IgnoreRules::is_temporary_file_name("A1B2C3D"));
+}
+
+#[test]
+fn an_excel_temporary_file_path_is_ignored_but_not_a_folder_with_that_name() {
+    let file = sluice_core::RelativePath::parse("reports/A1B2C3D4").unwrap();
+    let inside = sluice_core::RelativePath::parse("A1B2C3D4/report.xlsx").unwrap();
+    assert!(IgnoreRules::default().is_ignored_path(&file));
+    assert!(!IgnoreRules::default().is_ignored_path(&inside));
+}

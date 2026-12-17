@@ -8,6 +8,7 @@ pub enum PairStateKind {
     Idle,
     Paused,
     DriveMissing,
+    DriveUnconfirmed,
     NeedsApproval,
     Failed,
 }
@@ -21,6 +22,7 @@ impl PairStateKind {
             PairState::Idle => Self::Idle,
             PairState::Paused => Self::Paused,
             PairState::DriveMissing => Self::DriveMissing,
+            PairState::DriveUnconfirmed(_) => Self::DriveUnconfirmed,
             PairState::NeedsApproval(_) => Self::NeedsApproval,
             PairState::Failed(_) => Self::Failed,
         }

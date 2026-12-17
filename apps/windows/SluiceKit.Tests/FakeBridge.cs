@@ -18,6 +18,8 @@ public sealed class FakeBridge(string? failure = null) : ISluiceBridge
 
     public void AllowDeletes(string id) => Record($"allow {id}");
 
+    public void UseDrive(string id) => Record($"use drive {id}");
+
     public string DataFolder() => "data";
 
     public string? FormProblem(PairForm form) => form.Bucket.Length == 0 ? "Enter the bucket name." : null;

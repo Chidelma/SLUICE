@@ -1,7 +1,6 @@
-use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use crate::{PairSettings, ServiceError, SettingsFile};
+use crate::{DrivePlaceSaved, PairSettings, ServiceError, SettingsFile};
 
 #[derive(Clone)]
 pub struct PairBook {
@@ -27,16 +26,17 @@ impl PairBook {
         self.file.save(pairs)
     }
 
-    pub fn switch_drive(&self, id: &str, drive: &Path, drive_id: &str) -> Result<(), ServiceError> {
+    pub fn switch_drive(&self, id: &str, place: &DrivePlaceSaved) -> Result<(), ServiceError> {
         let mut pairs = self.lock();
-        Self::switch_in(&mut pairs, id, drive, drive_id);
+        Self::switch_in(&mut pairs, id, place);
         self.file.save(&pairs)
     }
 
-    fn switch_in(pairs: &mut [PairSettings], id: &str, drive: &Path, drive_id: &str) {
+    fn switch_in(pairs: &mut [PairSettings], id: &str, place: &DrivePlaceSaved) {
         for pair in pairs.iter_mut().filter(|pair| pair.id == id) {
-            pair.drive = drive.to_path_buf();
-            pair.drive_id = drive_id.to_string();
+            pair.drive = place.drive.clone();
+            pair.drive_id = place.drive_id.clone();
+            pair.volume_id = place.volume_id.clone();
         }
     }
 }

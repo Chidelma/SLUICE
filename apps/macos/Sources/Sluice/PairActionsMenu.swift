@@ -15,6 +15,9 @@ struct PairActionsMenu: View {
             if pair.state == .needsApproval {
                 Button(SluiceText.allowDeletes) { model.allowDeletes(pair.id) }
             }
+            if pair.state == .driveUnconfirmed {
+                Button(SluiceText.useThisDrive) { model.useDrive(pair.id) }
+            }
             Button(SluiceText.showInFinder) { Finder.open(pair.drive) }
             Button(SluiceText.restoreToNewDrive) {
                 model.startRestore(pair)

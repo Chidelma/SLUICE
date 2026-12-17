@@ -54,6 +54,10 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
         try record("allow \(id)")
     }
 
+    func useDrive(id: String) throws {
+        try record("use drive \(id)")
+    }
+
     func setPaused(id: String, paused: Bool) throws {
         try record("pause \(id) \(paused)")
     }

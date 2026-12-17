@@ -6,6 +6,7 @@ use crate::pair_command::PairCommand;
 pub enum Wake {
     Sync(bool),
     Restore(PathBuf, String),
+    UseDrive,
     Stop,
 }
 
@@ -14,6 +15,7 @@ impl Wake {
         match command {
             Some(PairCommand::SyncNow) => Self::Sync(false),
             Some(PairCommand::AllowDeletes) => Self::Sync(true),
+            Some(PairCommand::UseDrive) => Self::UseDrive,
             Some(PairCommand::Restore(drive, drive_id)) => Self::Restore(drive, drive_id),
             Some(PairCommand::Stop) | None => Self::Stop,
         }

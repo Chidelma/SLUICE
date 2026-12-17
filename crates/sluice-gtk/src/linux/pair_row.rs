@@ -107,12 +107,16 @@ impl PairRow {
     }
 
     fn append_approval(menu: &gio::Menu, pair: &PairView) {
-        if pair.state == PairStateKind::NeedsApproval {
-            menu.append_item(&Self::item(
-                GtkText::ALLOW_DELETES,
-                "win.allow-deletes",
-                &pair.id,
-            ));
+        if let Some((label, action)) = Self::approval(pair.state) {
+            menu.append_item(&Self::item(label, action, &pair.id));
+        }
+    }
+
+    fn approval(state: PairStateKind) -> Option<(&'static str, &'static str)> {
+        match state {
+            PairStateKind::NeedsApproval => Some((GtkText::ALLOW_DELETES, "win.allow-deletes")),
+            PairStateKind::DriveUnconfirmed => Some((GtkText::USE_THIS_DRIVE, "win.use-drive")),
+            _ => None,
         }
     }
 

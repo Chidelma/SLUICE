@@ -16,6 +16,7 @@ impl StateLook {
             PairStateKind::Idle => "emblem-ok-symbolic",
             PairStateKind::Paused => "media-playback-pause-symbolic",
             PairStateKind::DriveMissing => "drive-harddisk-symbolic",
+            PairStateKind::DriveUnconfirmed => "dialog-question-symbolic",
             PairStateKind::NeedsApproval => "dialog-question-symbolic",
             PairStateKind::Failed => "dialog-warning-symbolic",
         }
@@ -28,7 +29,9 @@ impl StateLook {
                 Self::BUSY
             }
             PairStateKind::Paused | PairStateKind::DriveMissing => Self::QUIET,
-            PairStateKind::NeedsApproval | PairStateKind::Failed => Self::WARNING,
+            PairStateKind::NeedsApproval
+            | PairStateKind::DriveUnconfirmed
+            | PairStateKind::Failed => Self::WARNING,
         }
     }
 

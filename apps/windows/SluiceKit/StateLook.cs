@@ -20,6 +20,7 @@ public static class StateLook
         PairStateKind.Paused => "\uE769",
         PairStateKind.DriveMissing => "\uEDA2",
         PairStateKind.NeedsApproval => "\uE9CE",
+        PairStateKind.DriveUnconfirmed => "\uE897",
         _ => "\uE7BA",
     };
 

@@ -13,6 +13,8 @@ pub struct PairSettings {
     pub drive: PathBuf,
     #[serde(default)]
     pub drive_id: String,
+    #[serde(default)]
+    pub volume_id: Option<String>,
     pub endpoint: String,
     pub region: String,
     pub bucket: String,
@@ -34,6 +36,7 @@ impl PairSettings {
             name: setup.name.clone(),
             drive: PathBuf::from(&setup.drive),
             drive_id: String::new(),
+            volume_id: None,
             endpoint: setup.endpoint.clone(),
             region: setup.region.clone(),
             bucket: setup.bucket.clone(),
@@ -61,7 +64,7 @@ impl PairSettings {
     }
 
     pub fn finder(&self) -> DriveFinder {
-        DriveFinder::new(&self.drive, self.drive_key())
+        DriveFinder::new(&self.drive, self.drive_key(), self.volume_id.as_deref())
     }
 
     pub fn claim(&self) -> BucketClaim {

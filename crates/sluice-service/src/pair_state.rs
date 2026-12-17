@@ -6,6 +6,7 @@ pub enum PairState {
     Idle,
     Paused,
     DriveMissing,
+    DriveUnconfirmed(String),
     NeedsApproval(String),
     Failed(String),
 }

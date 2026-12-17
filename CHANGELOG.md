@@ -4,6 +4,16 @@
 
 ### Changed
 
+- Network shares (for example NFS or SMB shares, or mapped drive letters on
+  Windows) can be paired, as well as external drives.
+- On Windows, Sluice looks for a drive only on local, removable and network
+  drive letters, and no longer shows Windows' "no disk in the drive" message
+  while it looks.
+- Sluice saves each disk's own id. If a drive's `.sluice-drive` file is lost,
+  the pair shows "Check the drive" and **Use This Drive** puts it back.
+- More short-lived files are ignored: downloads in progress, `.tmp` and
+  `.temp` files, LibreOffice and Excel temporary files, Google Drive's
+  temporary folders, and on Windows files marked temporary or system.
 - Started again from scratch: a Rust core with native apps (SwiftUI, WinUI 3,
   GTK 4) replaces the Go and Fyne code.
 

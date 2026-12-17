@@ -11,7 +11,7 @@ public enum PairTone: Sendable, Equatable {
         case .idle: .calm
         case .starting, .syncing, .restoring: .busy
         case .paused, .driveMissing: .quiet
-        case .needsApproval, .failed: .warning
+        case .needsApproval, .driveUnconfirmed, .failed: .warning
         }
     }
 }

@@ -4,7 +4,7 @@ pub struct FormCheck;
 
 impl FormCheck {
     pub const MISSING_NAME: &'static str = "Give this drive a name.";
-    pub const MISSING_DRIVE: &'static str = "Choose an external drive.";
+    pub const MISSING_DRIVE: &'static str = "Choose an external drive or a network share.";
     pub const BAD_ENDPOINT: &'static str = "The endpoint must start with https:// or http://.";
     pub const MISSING_BUCKET: &'static str = "Enter the bucket name.";
     pub const MISSING_KEY: &'static str = "Enter the key ID and the secret key.";

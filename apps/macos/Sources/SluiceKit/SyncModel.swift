@@ -39,6 +39,10 @@ public final class SyncModel {
         run { try $0.allowDeletes(id: id) }
     }
 
+    public func useDrive(_ id: String) {
+        run { try $0.useDrive(id: id) }
+    }
+
     public func remove(_ id: String) {
         run { try $0.removePair(id: id) }
     }

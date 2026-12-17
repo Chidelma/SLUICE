@@ -14,7 +14,7 @@ pub enum ServiceError {
     #[error("the drive {0} is not connected")]
     MissingDrive(String),
     #[error(
-        "{0} is not an external drive; choose an external drive, not a folder or the system disk"
+        "{0} is not an external drive or a network share; choose a drive, not a folder or the system disk"
     )]
     NotADrive(String),
     #[error("the drive {0} is already synced with a bucket")]

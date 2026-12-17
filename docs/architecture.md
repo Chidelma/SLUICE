@@ -2,12 +2,15 @@
 
 ## What Sluice does
 
-Sluice copies an external drive to a bucket on an S3-compatible service, in
+Sluice copies an external drive or a network share to a bucket on an
+S3-compatible service, in
 one direction only: the drive is the truth, and the bucket is its mirror.
 You choose both ends:
 
-- the **drive**: a whole external drive (USB disk, SD card). Folders and the
-  system disk cannot be chosen;
+- the **drive**: a whole external drive (USB disk, SD card) or a whole
+  network share (an NFS or SMB share mounted in `/Volumes` on macOS, under
+  `/media`, `/run/media` or `/mnt` on Linux, or a mapped drive letter on
+  Windows). Folders and the system disk cannot be chosen;
 - the **bucket**: an S3-compatible endpoint and a whole bucket, with your own
   credentials.
 
@@ -29,13 +32,24 @@ the pair; it is taken from the drive's name once, when the drive is added.
   root of the bucket. Pairing needs an empty bucket, or a bucket whose claim
   holds this drive's id (the same drive, paired again). A bucket with other
   files, or with another drive's claim, is refused.
+- **Disk id.** Sluice also saves the disk's own id with the pair: the
+  volume UUID on macOS, the file system UUID on Linux and the volume serial
+  number on Windows. Formatting a disk changes this id. A network share
+  usually has none.
 - **Before every pass** Sluice looks for the drive id: first at the saved
   place, then beside it (the other folders in `/Volumes` or `/media/<user>`,
-  or every drive letter on Windows). When it finds the drive at a new place,
+  or on Windows every drive letter that is a local, removable or network
+  drive; CD drives are skipped, and Windows' "no disk in the drive" message
+  is turned off while Sluice looks). When it finds the drive at a new place,
   it saves that place and watches the drive there. When no drive has the id,
-  the pair shows
-  "Drive not connected" and checks again every 15 seconds; nothing is
-  deleted. When the bucket's claim no longer holds the id, the pass stops.
+  the pair shows "Drive not connected" and checks again every 15 seconds;
+  nothing is deleted. When the bucket's claim no longer holds the id, the
+  pass stops.
+- **A lost id file.** When no drive has the id but a connected disk without
+  any `.sluice-drive` has the saved disk id, the pair shows "Check the
+  drive". Nothing syncs until the user chooses **Use This Drive**, which
+  writes `.sluice-drive` again; the delete guard still asks before large
+  deletes.
 - Removing a pair keeps `.sluice-drive` on the drive and the claim in the
   bucket, so the same drive can pair with its bucket again.
 
@@ -297,6 +311,20 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     in all three apps, with the drive list shared with "Add Drive" in each
     app.)
 
+14. Drive care. (Done. Network shares can be paired. On Windows the drive
+    search reads only local, removable and network drive letters and turns
+    off the "no disk" message (`DriveLetters`, `QuietErrors`). The disk id
+    (`VolumeId`) is saved with each pair, and a disk that lost its
+    `.sluice-drive` shows "Check the drive" with a **Use This Drive** item.
+    More short-lived files are ignored: browser downloads in progress
+    (`.crdownload`, `.download`, `.part`, `.partial`, `.opdownload`), `.tmp`,
+    `.temp` and `.~tmp` files in any letter case, LibreOffice `.~` files,
+    Excel's temporary files (eight letters and digits, 0-9 and A-F, with at
+    least one letter and no extension), Google Drive's temporary folders,
+    and on Windows files marked temporary or system and hidden system
+    folders. These ideas came from reading Proton Drive's Windows sync
+    engine; no code was copied.)
+
 ## Open questions
 
 - The same accented name can be stored in two Unicode forms (composed and
@@ -306,6 +334,8 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   metadata at upload would avoid that.
 - A restore does not check first that the new drive has room for the whole
   bucket; a full drive shows up as failed files.
+- A file that Windows marks as temporary or system after it was uploaded is
+  moved to the deleted area, because the bucket side cannot see that mark.
 - The macOS and Windows apps have no app icon yet (the Linux icon in
   `packaging/linux` is a first draft); the owner chooses the final icon.
 - Signing and notarizing the macOS package and signing the Windows app.

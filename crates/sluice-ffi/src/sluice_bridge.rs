@@ -95,6 +95,10 @@ impl SluiceBridge {
         self.with_service(|service| service.allow_deletes(&id))
     }
 
+    pub fn use_drive(&self, id: String) -> Result<(), BridgeError> {
+        self.with_service(|service| service.use_drive(&id))
+    }
+
     pub fn set_paused(&self, id: String, paused: bool) -> Result<(), BridgeError> {
         self.with_service(|service| service.set_paused(&id, paused))
     }

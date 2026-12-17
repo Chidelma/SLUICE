@@ -10,6 +10,7 @@ impl GtkText {
     pub const PAUSE: &'static str = "Pause";
     pub const RESUME: &'static str = "Resume";
     pub const ALLOW_DELETES: &'static str = "Allow the Deletes";
+    pub const USE_THIS_DRIVE: &'static str = "Use This Drive";
     pub const OPEN_DRIVE: &'static str = "Open Drive";
     pub const REMOVE: &'static str = "Remove…";
     pub const RESTORE_TO_NEW_DRIVE: &'static str = "Restore to a New Drive…";
@@ -20,8 +21,7 @@ impl GtkText {
     pub const QUIT: &'static str = "Quit";
     pub const LAUNCH_AT_LOGIN: &'static str = "Open at Login";
     pub const EMPTY_TITLE: &'static str = "No drives yet";
-    pub const EMPTY_DETAIL: &'static str =
-        "Connect an external drive and add it. The whole drive stays in step with one bucket.";
+    pub const EMPTY_DETAIL: &'static str = "Connect an external drive or a network share and add it. The whole drive stays in step with one bucket.";
     pub const REMOVE_QUESTION: &'static str = "Stop syncing this drive?";
     pub const REMOVE_DETAIL: &'static str =
         "Your files stay on the drive and in the bucket. Sluice only forgets the pair.";
@@ -34,7 +34,8 @@ impl GtkText {
     pub const REFRESH: &'static str = "Refresh";
     pub const NAME: &'static str = "Name";
     pub const DRIVE: &'static str = "Drive";
-    pub const NO_DRIVE: &'static str = "Connect an external drive, then choose Refresh.";
+    pub const NO_DRIVE: &'static str =
+        "Connect an external drive or a network share, then choose Refresh.";
     pub const WHOLE_BUCKET_NOTE: &'static str =
         "The whole drive syncs with the whole bucket. One bucket belongs to one drive.";
     pub const ENDPOINT: &'static str = "Endpoint";

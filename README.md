@@ -1,7 +1,8 @@
 # Sluice
 
-Sluice keeps an external drive in step with a bucket on any S3-compatible
-storage service that you choose and pay for yourself. Each drive has its own
+Sluice keeps an external drive or a network share in step with a bucket on
+any S3-compatible storage service that you choose and pay for yourself. Each
+drive has its own
 bucket, and you can pair as many drives as you like.
 
 It runs from the menu bar on macOS, the notification area on Windows and the
@@ -20,7 +21,8 @@ packages are not signed. See
 
 ## Using Sluice
 
-1. Connect an external drive, open Sluice and choose **Add Drive**.
+1. Connect an external drive or a network share, open Sluice and choose
+   **Add Drive**.
 2. Choose the drive, then enter the endpoint (for example
    `https://s3.us-east-1.amazonaws.com` or your own MinIO address), the
    region, the bucket and an access key. The whole drive syncs with the

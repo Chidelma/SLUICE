@@ -34,6 +34,6 @@ impl ExternalDrives {
 
     #[cfg(windows)]
     fn is_mount_point(drive: &Path) -> bool {
-        drive.parent().is_none()
+        drive.parent().is_none() && crate::DriveLetters::is_usable(drive)
     }
 }

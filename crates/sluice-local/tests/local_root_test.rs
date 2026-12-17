@@ -154,3 +154,14 @@ fn stat_of_a_folder_is_none() {
         None
     );
 }
+
+#[test]
+fn an_excel_temporary_file_is_skipped_but_a_folder_with_that_name_is_read() {
+    let root = tempfile::tempdir().unwrap();
+    write(root.path(), "A1B2C3D4", "x");
+    write(root.path(), "B2C3D4E5/report.xlsx", "x");
+    assert_eq!(
+        scanned_paths(root.path(), &IgnoreRules::default()),
+        vec!["B2C3D4E5/report.xlsx".to_string()]
+    );
+}

@@ -59,11 +59,13 @@ struct SyncModelTests {
         model.syncNow("pair-1")
         model.setPaused("pair-1", true)
         model.allowDeletes("pair-1")
+        model.useDrive("pair-1")
         model.remove("pair-1")
         model.shutdown()
         #expect(
             backend.calls == [
-                "sync all", "sync pair-1", "pause pair-1 true", "allow pair-1", "remove pair-1", "shutdown",
+                "sync all", "sync pair-1", "pause pair-1 true", "allow pair-1", "use drive pair-1", "remove pair-1",
+                "shutdown",
             ])
         #expect(model.message == nil)
     }
