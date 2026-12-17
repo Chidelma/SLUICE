@@ -47,8 +47,8 @@ public sealed partial class MainWindow : Window
 
     private void WriteLabels()
     {
-        AddButton.Content = SluiceText.AddFolder;
-        EmptyAddButton.Content = SluiceText.AddFolder;
+        AddButton.Content = SluiceText.AddDrive;
+        EmptyAddButton.Content = SluiceText.AddDrive;
         ToolTipService.SetToolTip(SyncAllButton, SluiceText.SyncAll);
         ToolTipService.SetToolTip(MoreButton, SluiceText.More);
         LoginItem.Text = SluiceText.LaunchAtLogin;
@@ -111,7 +111,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnAddClicked(object sender, RoutedEventArgs args)
     {
-        await new AddFolderDialog(model!, Content.XamlRoot, this).ShowAsync();
+        await new AddDriveDialog(model!, Content.XamlRoot).ShowAsync();
         Refresh();
     }
 

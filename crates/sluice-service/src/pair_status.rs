@@ -4,7 +4,7 @@ use crate::{PairSettings, PairState, SyncSummary};
 pub struct PairStatus {
     pub id: String,
     pub name: String,
-    pub local_folder: String,
+    pub drive: String,
     pub remote_text: String,
     pub state: PairState,
     pub last_synced_millis: Option<i64>,
@@ -19,7 +19,7 @@ impl PairStatus {
         Self {
             id: settings.id.clone(),
             name: settings.name.clone(),
-            local_folder: settings.local_folder.display().to_string(),
+            drive: settings.drive.display().to_string(),
             remote_text: settings.remote_text(),
             state: PairState::Starting,
             last_synced_millis: None,

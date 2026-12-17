@@ -12,8 +12,8 @@ struct SluiceApp: App {
             MenuBarLabel(start: appDelegate.start)
         }
         .menuBarExtraStyle(.window)
-        Window(SluiceText.addFolderTitle, id: AddFolderView.windowId) {
-            AddFolderView(start: appDelegate.start)
+        Window(SluiceText.addDriveTitle, id: AddDriveView.windowId) {
+            AddDriveView(start: appDelegate.start)
         }
         .windowResizability(.contentSize)
     }

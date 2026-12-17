@@ -25,7 +25,7 @@ public sealed class StateLookTests
     [TestMethod]
     public void EveryOtherStateHasItsOwnGlyph()
     {
-        var states = new[] { PairStateKind.Syncing, PairStateKind.Idle, PairStateKind.Paused, PairStateKind.NeedsApproval, PairStateKind.Failed };
+        var states = new[] { PairStateKind.Syncing, PairStateKind.Idle, PairStateKind.Paused, PairStateKind.DriveMissing, PairStateKind.NeedsApproval, PairStateKind.Failed };
         Assert.AreEqual(states.Length, states.Select(StateLook.GlyphOf).Distinct().Count());
     }
 
@@ -35,6 +35,8 @@ public sealed class StateLookTests
         Assert.AreEqual(PairTone.Warning, StateLook.ToneOf(OverallKind.NeedsAttention));
         Assert.AreEqual(PairTone.Calm, StateLook.ToneOf(OverallKind.UpToDate));
         Assert.AreEqual(PairTone.Quiet, StateLook.ToneOf(OverallKind.Empty));
+        Assert.AreEqual(PairTone.Quiet, StateLook.ToneOf(OverallKind.WaitingForDrive));
+        Assert.AreEqual(PairTone.Quiet, StateLook.ToneOf(PairStateKind.DriveMissing));
     }
 
     [TestMethod]

@@ -8,7 +8,7 @@ public static class StateLook
     {
         PairStateKind.Idle => PairTone.Calm,
         PairStateKind.Starting or PairStateKind.Syncing => PairTone.Busy,
-        PairStateKind.Paused => PairTone.Quiet,
+        PairStateKind.Paused or PairStateKind.DriveMissing => PairTone.Quiet,
         _ => PairTone.Warning,
     };
 
@@ -17,6 +17,7 @@ public static class StateLook
         PairStateKind.Starting or PairStateKind.Syncing => "\uE895",
         PairStateKind.Idle => "\uE73E",
         PairStateKind.Paused => "\uE769",
+        PairStateKind.DriveMissing => "\uEDA2",
         PairStateKind.NeedsApproval => "\uE9CE",
         _ => "\uE7BA",
     };

@@ -12,7 +12,7 @@ public static class PairMenu
         menu.Items.Add(Item(SluiceText.SyncNow, () => actions.SyncNow(pair)));
         menu.Items.Add(Item(PauseText(pair.State), () => actions.TogglePause(pair)));
         AddApproval(menu, pair, actions);
-        menu.Items.Add(Item(SluiceText.OpenFolder, () => actions.OpenFolder(pair)));
+        menu.Items.Add(Item(SluiceText.OpenDrive, () => actions.OpenDrive(pair)));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(SluiceText.Remove, () => actions.ConfirmRemove(pair)));
         return menu;

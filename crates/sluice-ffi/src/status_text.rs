@@ -18,6 +18,7 @@ impl StatusText {
             PairState::Syncing => "Syncing",
             PairState::Idle => "Up to date",
             PairState::Paused => "Paused",
+            PairState::DriveMissing => "Drive not connected",
             PairState::NeedsApproval(_) => "Waiting for your approval",
             PairState::Failed(_) => "Not syncing",
         };
@@ -25,7 +26,7 @@ impl StatusText {
     }
 
     pub fn detail(status: &PairStatus, now_millis: i64) -> String {
-        Self::message(&status.state).unwrap_or_else(|| Self::history(status, now_millis))
+        Self::message(status).unwrap_or_else(|| Self::history(status, now_millis))
     }
 
     pub fn ago(then_millis: i64, now_millis: i64) -> String {
@@ -50,9 +51,10 @@ impl StatusText {
         }
     }
 
-    fn message(state: &PairState) -> Option<String> {
-        match state {
+    fn message(status: &PairStatus) -> Option<String> {
+        match &status.state {
             PairState::NeedsApproval(message) | PairState::Failed(message) => Some(message.clone()),
+            PairState::DriveMissing => Some(format!("Connect {} to sync it.", status.drive)),
             _ => None,
         }
     }
@@ -102,19 +104,28 @@ impl StatusText {
     }
 
     fn overall_kind(kinds: &[PairStateKind]) -> OverallKind {
-        let all_paused = kinds.iter().all(|kind| *kind == PairStateKind::Paused);
-        match (
-            kinds.is_empty(),
-            kinds.iter().any(|kind| Self::needs_attention(*kind)),
-            kinds.iter().any(|kind| Self::is_busy(*kind)),
-            all_paused,
-        ) {
-            (true, _, _, _) => OverallKind::Empty,
-            (false, true, _, _) => OverallKind::NeedsAttention,
-            (false, false, true, _) => OverallKind::Syncing,
-            (false, false, false, true) => OverallKind::Paused,
-            (false, false, false, false) => OverallKind::UpToDate,
-        }
+        [
+            (kinds.is_empty(), OverallKind::Empty),
+            (
+                kinds.iter().any(|kind| Self::needs_attention(*kind)),
+                OverallKind::NeedsAttention,
+            ),
+            (
+                kinds.iter().any(|kind| Self::is_busy(*kind)),
+                OverallKind::Syncing,
+            ),
+            (
+                kinds.contains(&PairStateKind::DriveMissing),
+                OverallKind::WaitingForDrive,
+            ),
+            (
+                kinds.iter().all(|kind| *kind == PairStateKind::Paused),
+                OverallKind::Paused,
+            ),
+        ]
+        .into_iter()
+        .find(|(applies, _)| *applies)
+        .map_or(OverallKind::UpToDate, |(_, kind)| kind)
     }
 
     fn needs_attention(kind: PairStateKind) -> bool {
@@ -127,18 +138,19 @@ impl StatusText {
 
     fn overall_headline(kind: OverallKind, waiting: usize) -> String {
         match kind {
-            OverallKind::Empty => "No folders yet".to_string(),
+            OverallKind::Empty => "No drives yet".to_string(),
             OverallKind::UpToDate => "Everything is up to date".to_string(),
             OverallKind::Syncing => "Syncing".to_string(),
             OverallKind::Paused => "Syncing is paused".to_string(),
+            OverallKind::WaitingForDrive => "Waiting for a drive".to_string(),
             OverallKind::NeedsAttention => Self::waiting_text(waiting),
         }
     }
 
     fn waiting_text(waiting: usize) -> String {
         match waiting {
-            1 => "1 folder needs your attention".to_string(),
-            _ => format!("{waiting} folders need your attention"),
+            1 => "1 drive needs your attention".to_string(),
+            _ => format!("{waiting} drives need your attention"),
         }
     }
 }

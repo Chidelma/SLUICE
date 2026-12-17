@@ -232,6 +232,29 @@ Manager, Secret Service), never in the record or in settings files.
 Later: files that stay in the bucket until opened (File Provider on macOS,
 Cloud Files on Windows), client-side encryption, Android and iOS.
 
+10. External drives only. (Done. A pair is one external drive and one whole
+    bucket: there is no folder inside the bucket, and a bucket can belong to
+    only one drive. `ExternalDrives` in `sluice-service` refuses anything that
+    is not a mounted volume in the system's drive place (`/Volumes/<name>` on
+    macOS, `/media`, `/run/media` or `/mnt` on Linux, a drive root other than
+    the system drive on Windows); the apps list only local, writable,
+    external drives (`DriveList` on macOS and Windows, the GIO volume monitor
+    on Linux). Adding a pair writes `.sluice-drive` with the pair's id to the
+    drive. Before each pass the worker checks that file: when the drive is
+    unplugged, or another drive sits at the same place, the pair shows "Drive
+    not connected" and checks again every 15 seconds instead of syncing an
+    empty folder. The owner decided on 2026-12-17 that Sluice becomes a
+    one-way mirror from the drive to the bucket; the next slices replace the
+    two-way engine.)
+11. One-way mirror: the drive is the truth. New and changed files upload, a
+    file deleted on the drive moves to `.sluice-deleted/` in the bucket and
+    is removed from there after 30 days, large deletes still wait for
+    approval, pairing needs an empty bucket, the bucket holds a claim object
+    with the drive's id, and Sluice finds each drive by its id file, not by
+    its path.
+12. Sign in with AWS in the browser for Amazon S3; access keys stay for
+    other providers.
+
 ## Open questions
 
 - The same accented name can be stored in two Unicode forms (composed and

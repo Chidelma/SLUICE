@@ -6,7 +6,7 @@ import Testing
 struct PairFormModelTests {
     private static func filled() -> PairFormModel {
         let model = PairFormModel()
-        model.chooseFolder(URL(filePath: "/Users/me/Photos"))
+        model.choose(ExternalDrive(name: "Photos", path: "/Volumes/Photos"))
         model.endpoint = " https://s3.example.com "
         model.bucket = "family"
         model.keyId = "key"
@@ -18,17 +18,30 @@ struct PairFormModelTests {
         #expect(PairFormModel().problem == SluiceText.missingName)
     }
 
-    @Test func choosingAFolderNamesThePair() {
+    @Test func choosingADriveNamesThePair() {
         let model = Self.filled()
         #expect(model.name == "Photos")
-        #expect(model.localFolder == "/Users/me/Photos")
+        #expect(model.drive == "/Volumes/Photos")
     }
 
-    @Test func choosingAFolderKeepsATypedName() {
+    @Test func choosingADriveKeepsATypedName() {
         let model = PairFormModel()
         model.name = "Pictures"
-        model.chooseFolder(URL(filePath: "/Users/me/Photos"))
+        model.choose(ExternalDrive(name: "Photos", path: "/Volumes/Photos"))
         #expect(model.name == "Pictures")
+    }
+
+    @Test func choosingAnotherDriveFollowsItsName() {
+        let model = Self.filled()
+        model.choose(ExternalDrive(name: "Backup", path: "/Volumes/Backup"))
+        #expect(model.name == "Backup")
+    }
+
+    @Test func anUnpluggedDriveIsUnchosen() {
+        let model = Self.filled()
+        model.keepOnly([ExternalDrive(name: "Backup", path: "/Volumes/Backup")])
+        #expect(model.drive.isEmpty)
+        #expect(model.problem == SluiceText.missingDrive)
     }
 
     @Test func aFilledFormIsComplete() {
@@ -64,7 +77,7 @@ struct PairFormModelTests {
     @Test func clearingEmptiesTheForm() {
         let model = Self.filled()
         model.clear()
-        #expect(model.localFolder.isEmpty)
+        #expect(model.drive.isEmpty)
         #expect(model.region == "us-east-1")
     }
 }

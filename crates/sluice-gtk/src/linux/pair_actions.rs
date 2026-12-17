@@ -2,7 +2,7 @@ use gtk::prelude::*;
 use gtk::{AlertDialog, FileLauncher, gio, glib};
 use sluice_ffi::BridgeError;
 
-use crate::linux::{AddFolderDialog, AutostartEntry, GtkText, MainWindow};
+use crate::linux::{AddDriveDialog, AutostartEntry, GtkText, MainWindow};
 
 pub struct PairActions;
 
@@ -10,7 +10,7 @@ impl PairActions {
     const REMOVE_BUTTON: i32 = 1;
 
     pub fn install(main: &MainWindow) {
-        Self::add_plain(main, "add-folder", AddFolderDialog::present);
+        Self::add_plain(main, "add-drive", AddDriveDialog::present);
         Self::add_plain(main, "sync-all", |main| {
             Self::report(main, main.bridge().sync_all())
         });
@@ -26,7 +26,7 @@ impl PairActions {
         Self::add_with_text(main, "allow-deletes", |main, id| {
             Self::report(main, main.bridge().allow_deletes(id));
         });
-        Self::add_with_text(main, "open-folder", Self::open_folder);
+        Self::add_with_text(main, "open-drive", Self::open_drive);
         Self::add_with_text(main, "remove", Self::confirm_remove);
         Self::add_autostart(main);
     }
@@ -64,7 +64,7 @@ impl PairActions {
         main.refresh();
     }
 
-    fn open_folder(main: &MainWindow, path: String) {
+    fn open_drive(main: &MainWindow, path: String) {
         let launcher = FileLauncher::new(Some(&gio::File::for_path(path)));
         let target = main.clone();
         launcher.launch(Some(main.window()), gio::Cancellable::NONE, move |result| {

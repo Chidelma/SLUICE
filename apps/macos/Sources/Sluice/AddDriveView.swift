@@ -2,8 +2,8 @@ import AppKit
 import SluiceKit
 import SwiftUI
 
-struct AddFolderView: View {
-    static let windowId = "add-folder"
+struct AddDriveView: View {
+    static let windowId = "add-drive"
     private static let width: CGFloat = 460
     let start: AppStart
     @State private var form = PairFormModel()

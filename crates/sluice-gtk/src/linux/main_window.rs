@@ -105,8 +105,8 @@ impl MainWindow {
         header.set_title_widget(Some(&self.title_block()));
         header.pack_start(&Self::icon_button(
             Self::ADD_ICON,
-            GtkText::ADD_FOLDER,
-            "win.add-folder",
+            GtkText::ADD_DRIVE,
+            "win.add-drive",
         ));
         header.pack_end(&Self::app_menu());
         header.pack_end(&Self::icon_button(

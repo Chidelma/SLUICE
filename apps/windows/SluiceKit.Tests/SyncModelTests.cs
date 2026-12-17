@@ -8,7 +8,7 @@ namespace Sluice.Kit.Tests;
 public sealed class SyncModelTests
 {
     private static PairForm Form() =>
-        new("Photos", "C:\\Photos", "https://s3.example.com", "us-east-1", "family", "photos", "key", "secret");
+        new("Photos", "E:\\", "https://s3.example.com", "us-east-1", "family", "key", "secret");
 
     [TestMethod]
     public void StartsEmpty()

@@ -14,7 +14,7 @@ public sealed class PairActions(MainWindow window, SyncModel model)
 
     public void AllowDeletes(PairView pair) => After(() => model.AllowDeletes(pair.Id));
 
-    public void OpenFolder(PairView pair) => Process.Start(new ProcessStartInfo(pair.LocalFolder) { UseShellExecute = true });
+    public void OpenDrive(PairView pair) => Process.Start(new ProcessStartInfo(pair.Drive) { UseShellExecute = true });
 
     public async void ConfirmRemove(PairView pair)
     {

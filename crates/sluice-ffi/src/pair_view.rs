@@ -6,7 +6,7 @@ use crate::{PairStateKind, StatusText, SummaryView};
 pub struct PairView {
     pub id: String,
     pub name: String,
-    pub local_folder: String,
+    pub drive: String,
     pub remote_text: String,
     pub state: PairStateKind,
     pub headline: String,
@@ -26,7 +26,7 @@ impl PairView {
             state: PairStateKind::of(&status.state),
             id: status.id,
             name: status.name,
-            local_folder: status.local_folder,
+            drive: status.drive,
             remote_text: status.remote_text,
             last_synced_millis: status.last_synced_millis,
             summary: status.last_summary.map(SummaryView::from),

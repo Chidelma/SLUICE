@@ -2,22 +2,25 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{Align, Button, Entry, FileDialog, Grid, Label, Orientation, PasswordEntry, gio, glib};
+use gtk::{
+    Align, Button, DropDown, Entry, Grid, Label, Orientation, PasswordEntry, StringList, gio, glib,
+};
 use sluice_ffi::{BridgeError, FormCheck, PairForm};
 
-use crate::linux::{AppStyle, GtkText, MainWindow};
+use crate::ExternalDrive;
+use crate::linux::{AppStyle, DriveMonitor, DriveWatch, GtkText, MainWindow};
 
 #[derive(Clone)]
-pub struct AddFolderDialog {
+pub struct AddDriveDialog {
     main: MainWindow,
     window: gtk::Window,
-    folder: Rc<RefCell<String>>,
-    folder_label: Label,
+    drives: Rc<RefCell<Vec<ExternalDrive>>>,
+    drive_list: DropDown,
+    drive_hint: Label,
     name: Entry,
     endpoint: Entry,
     region: Entry,
     bucket: Entry,
-    prefix: Entry,
     key_id: Entry,
     secret: PasswordEntry,
     status: Label,
@@ -25,7 +28,7 @@ pub struct AddFolderDialog {
     add: Button,
 }
 
-impl AddFolderDialog {
+impl AddDriveDialog {
     const WIDTH: i32 = 460;
     const MARGIN: i32 = 20;
     const SPACING: i32 = 10;
@@ -35,7 +38,7 @@ impl AddFolderDialog {
         let dialog = Self::new(main);
         dialog.assemble();
         dialog.connect();
-        dialog.update();
+        dialog.refresh_drives();
         dialog.window.present();
     }
 
@@ -43,17 +46,18 @@ impl AddFolderDialog {
         Self {
             main: main.clone(),
             window: gtk::Window::builder()
-                .title(GtkText::ADD_FOLDER_TITLE)
+                .title(GtkText::ADD_DRIVE_TITLE)
                 .transient_for(main.window())
                 .modal(true)
                 .default_width(Self::WIDTH)
                 .resizable(false)
                 .build(),
-            folder: Rc::default(),
-            folder_label: Label::builder()
-                .label(GtkText::NO_FOLDER)
+            drives: Rc::default(),
+            drive_list: DropDown::builder().hexpand(true).build(),
+            drive_hint: Label::builder()
+                .label(GtkText::NO_DRIVE)
                 .xalign(0.0)
-                .hexpand(true)
+                .wrap(true)
                 .build(),
             name: Entry::new(),
             endpoint: Entry::builder()
@@ -61,7 +65,6 @@ impl AddFolderDialog {
                 .build(),
             region: Entry::builder().text(GtkText::DEFAULT_REGION).build(),
             bucket: Entry::new(),
-            prefix: Entry::new(),
             key_id: Entry::new(),
             secret: PasswordEntry::builder().show_peek_icon(true).build(),
             status: Label::builder().xalign(0.0).wrap(true).build(),
@@ -80,10 +83,11 @@ impl AddFolderDialog {
             .margin_end(Self::MARGIN)
             .build();
         content.append(&self.fields());
-        content.append(&self.note());
+        content.append(&Self::note(GtkText::WHOLE_BUCKET_NOTE));
+        content.append(&Self::note(GtkText::SECRET_NOTE));
         content.append(&self.status);
         content.append(&self.buttons());
-        self.folder_label.add_css_class(AppStyle::DIM);
+        self.drive_hint.add_css_class(AppStyle::DIM);
         self.status.add_css_class(AppStyle::DIM);
         self.add.add_css_class(Self::SUGGESTED);
         self.window.set_child(Some(&content));
@@ -95,13 +99,12 @@ impl AddFolderDialog {
             .row_spacing(Self::SPACING)
             .column_spacing(Self::SPACING)
             .build();
-        let rows: [(&str, gtk::Widget); 8] = [
-            (GtkText::FOLDER, self.folder_row().upcast()),
+        let rows: [(&str, gtk::Widget); 7] = [
+            (GtkText::DRIVE, self.drive_row().upcast()),
             (GtkText::NAME, self.name.clone().upcast()),
             (GtkText::ENDPOINT, self.endpoint.clone().upcast()),
             (GtkText::REGION, self.region.clone().upcast()),
             (GtkText::BUCKET, self.bucket.clone().upcast()),
-            (GtkText::PREFIX, self.prefix.clone().upcast()),
             (GtkText::KEY_ID, self.key_id.clone().upcast()),
             (GtkText::SECRET, self.secret.clone().upcast()),
         ];
@@ -118,24 +121,21 @@ impl AddFolderDialog {
         grid.attach(widget, 1, row, 1, 1);
     }
 
-    fn folder_row(&self) -> gtk::Box {
+    fn drive_row(&self) -> gtk::Box {
+        let column = gtk::Box::new(Orientation::Vertical, Self::SPACING);
         let row = gtk::Box::new(Orientation::Horizontal, Self::SPACING);
-        let choose = Button::with_label(GtkText::CHOOSE);
+        let refresh = Button::with_label(GtkText::REFRESH);
         let dialog = self.clone();
-        choose.connect_clicked(move |_| dialog.choose_folder());
-        self.folder_label
-            .set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-        row.append(&self.folder_label);
-        row.append(&choose);
-        row
+        refresh.connect_clicked(move |_| dialog.refresh_drives());
+        row.append(&self.drive_list);
+        row.append(&refresh);
+        column.append(&row);
+        column.append(&self.drive_hint);
+        column
     }
 
-    fn note(&self) -> Label {
-        let note = Label::builder()
-            .label(GtkText::SECRET_NOTE)
-            .xalign(0.0)
-            .wrap(true)
-            .build();
+    fn note(text: &str) -> Label {
+        let note = Label::builder().label(text).xalign(0.0).wrap(true).build();
         note.add_css_class(AppStyle::DIM);
         note.add_css_class(AppStyle::CAPTION);
         note
@@ -166,7 +166,6 @@ impl AddFolderDialog {
             &self.endpoint,
             &self.region,
             &self.bucket,
-            &self.prefix,
             &self.key_id,
         ] {
             let dialog = self.clone();
@@ -174,6 +173,17 @@ impl AddFolderDialog {
         }
         let dialog = self.clone();
         self.secret.connect_changed(move |_| dialog.update());
+        let dialog = self.clone();
+        self.drive_list
+            .connect_selected_notify(move |_| dialog.take_drive());
+        let dialog = self.clone();
+        let watch = RefCell::new(Some(DriveWatch::start(move || dialog.refresh_drives())));
+        self.window.connect_close_request(move |_| {
+            if let Some(watch) = watch.take() {
+                watch.stop();
+            }
+            glib::Propagation::Proceed
+        });
         let dialog = self.clone();
         self.test.connect_clicked(move |_| dialog.start_test());
         let dialog = self.clone();
@@ -183,11 +193,10 @@ impl AddFolderDialog {
     fn form(&self) -> PairForm {
         PairForm {
             name: self.name.text().trim().to_string(),
-            local_folder: self.folder.borrow().clone(),
+            drive: self.chosen().map(|drive| drive.path).unwrap_or_default(),
             endpoint: self.endpoint.text().trim().to_string(),
             region: self.region.text().trim().to_string(),
             bucket: self.bucket.text().trim().to_string(),
-            prefix: self.prefix.text().trim().to_string(),
             key_id: self.key_id.text().trim().to_string(),
             secret: self.secret.text().to_string(),
         }
@@ -205,34 +214,41 @@ impl AddFolderDialog {
         self.add.set_sensitive(ready);
     }
 
-    fn choose_folder(&self) {
-        let chooser = FileDialog::builder()
-            .title(GtkText::FOLDER)
-            .modal(true)
-            .build();
-        let dialog = self.clone();
-        chooser.select_folder(Some(&self.window), gio::Cancellable::NONE, move |result| {
-            dialog.take_folder(result.ok().and_then(|file| file.path()));
-        });
+    fn chosen(&self) -> Option<ExternalDrive> {
+        let index = usize::try_from(self.drive_list.selected()).ok()?;
+        self.drives.borrow().get(index).cloned()
     }
 
-    fn take_folder(&self, path: Option<std::path::PathBuf>) {
-        let Some(path) = path else {
-            return;
-        };
-        self.folder.replace(path.to_string_lossy().into_owned());
-        self.folder_label.set_label(&self.folder.borrow());
-        self.name_after(&path);
+    fn refresh_drives(&self) {
+        let previous = self.chosen().map(|drive| drive.path);
+        let drives = DriveMonitor::current();
+        let names: Vec<&str> = drives.iter().map(|drive| drive.name.as_str()).collect();
+        let model = StringList::new(&names);
+        let position = drives
+            .iter()
+            .position(|drive| Some(&drive.path) == previous.as_ref());
+        self.drive_hint.set_visible(drives.is_empty());
+        self.drives.replace(drives);
+        self.drive_list.set_model(Some(&model));
+        self.drive_list.set_selected(Self::list_position(position));
         self.update();
     }
 
-    fn name_after(&self, path: &std::path::Path) {
-        let folder_name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+    fn list_position(position: Option<usize>) -> u32 {
+        position
+            .and_then(|index| u32::try_from(index).ok())
+            .unwrap_or(gtk::INVALID_LIST_POSITION)
+    }
+
+    fn take_drive(&self) {
+        let name = self.chosen().map(|drive| drive.name).unwrap_or_default();
+        self.name_after(&name);
+        self.update();
+    }
+
+    fn name_after(&self, drive_name: &str) {
         if self.name.text().trim().is_empty() {
-            self.name.set_text(&folder_name);
+            self.name.set_text(drive_name);
         }
     }
 

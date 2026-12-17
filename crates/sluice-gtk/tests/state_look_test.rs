@@ -41,10 +41,19 @@ fn every_overall_kind_has_its_own_icon() {
         OverallKind::UpToDate,
         OverallKind::Syncing,
         OverallKind::Paused,
+        OverallKind::WaitingForDrive,
         OverallKind::NeedsAttention,
     ];
     let mut icons: Vec<&str> = kinds.into_iter().map(StateLook::overall_icon).collect();
     icons.sort_unstable();
     icons.dedup();
     assert_eq!(icons.len(), kinds.len());
+}
+
+#[test]
+fn a_missing_drive_is_quiet() {
+    assert_eq!(
+        StateLook::pair_style(PairStateKind::DriveMissing),
+        StateLook::QUIET
+    );
 }

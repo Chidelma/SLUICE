@@ -13,6 +13,7 @@ impl StateLook {
             PairStateKind::Starting | PairStateKind::Syncing => "emblem-synchronizing-symbolic",
             PairStateKind::Idle => "emblem-ok-symbolic",
             PairStateKind::Paused => "media-playback-pause-symbolic",
+            PairStateKind::DriveMissing => "drive-harddisk-symbolic",
             PairStateKind::NeedsApproval => "dialog-question-symbolic",
             PairStateKind::Failed => "dialog-warning-symbolic",
         }
@@ -22,17 +23,18 @@ impl StateLook {
         match state {
             PairStateKind::Idle => Self::CALM,
             PairStateKind::Starting | PairStateKind::Syncing => Self::BUSY,
-            PairStateKind::Paused => Self::QUIET,
+            PairStateKind::Paused | PairStateKind::DriveMissing => Self::QUIET,
             PairStateKind::NeedsApproval | PairStateKind::Failed => Self::WARNING,
         }
     }
 
     pub fn overall_icon(kind: OverallKind) -> &'static str {
         match kind {
-            OverallKind::Empty => "folder-remote-symbolic",
+            OverallKind::Empty => "drive-removable-media-symbolic",
             OverallKind::UpToDate => "emblem-ok-symbolic",
             OverallKind::Syncing => "emblem-synchronizing-symbolic",
             OverallKind::Paused => "media-playback-pause-symbolic",
+            OverallKind::WaitingForDrive => "drive-harddisk-symbolic",
             OverallKind::NeedsAttention => "dialog-warning-symbolic",
         }
     }

@@ -3,7 +3,10 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use sluice_service::{MemorySecrets, SecretStore, ServiceError, SyncService, SystemSecrets};
+use sluice_service::{
+    AnyFolder, DriveRule, ExternalDrives, MemorySecrets, SecretStore, ServiceError, SyncService,
+    SystemSecrets,
+};
 
 use crate::{
     BridgeError, DataFolder, FormCheck, OverallView, PairForm, PairStateKind, PairView, StatusText,
@@ -22,12 +25,17 @@ impl SluiceBridge {
         Self::open_with(
             DataFolder::choose(data_folder)?,
             Arc::new(SystemSecrets::new()),
+            Arc::new(ExternalDrives),
         )
     }
 
     #[uniffi::constructor]
-    pub fn open_with_memory_secrets(data_folder: String) -> Result<Arc<Self>, BridgeError> {
-        Self::open_with(PathBuf::from(data_folder), Arc::new(MemorySecrets::new()))
+    pub fn open_for_tests(data_folder: String) -> Result<Arc<Self>, BridgeError> {
+        Self::open_with(
+            PathBuf::from(data_folder),
+            Arc::new(MemorySecrets::new()),
+            Arc::new(AnyFolder),
+        )
     }
 
     pub fn data_folder(&self) -> String {
@@ -105,9 +113,10 @@ impl SluiceBridge {
     fn open_with(
         data_folder: PathBuf,
         secrets: Arc<dyn SecretStore>,
+        drives: Arc<dyn DriveRule>,
     ) -> Result<Arc<Self>, BridgeError> {
         fs::create_dir_all(&data_folder)?;
-        let service = SyncService::open(&data_folder, secrets)?;
+        let service = SyncService::open(&data_folder, secrets, drives)?;
         Ok(Arc::new(Self {
             service: RwLock::new(Some(service)),
             data_folder,

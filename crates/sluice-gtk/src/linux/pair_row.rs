@@ -86,9 +86,9 @@ impl PairRow {
         menu.append_item(&Self::pause_item(pair));
         Self::append_approval(&menu, pair);
         menu.append_item(&Self::item(
-            GtkText::OPEN_FOLDER,
-            "win.open-folder",
-            &pair.local_folder,
+            GtkText::OPEN_DRIVE,
+            "win.open-drive",
+            &pair.drive,
         ));
         menu.append_item(&Self::item(GtkText::REMOVE, "win.remove", &pair.id));
         menu

@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use sluice_core::RelativePath;
 use sluice_service::{
-    MemorySecrets, PairSetup, PairState, PairStatus, SecretStore, ServiceError, SettingsFile,
-    SyncService,
+    AnyFolder, DriveMarker, ExternalDrives, MemorySecrets, PairSetup, PairState, PairStatus,
+    SecretStore, ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -35,17 +35,16 @@ impl Fixture {
     }
 
     fn open(&self) -> SyncService {
-        SyncService::open(self.data.path(), self.secrets.clone()).unwrap()
+        SyncService::open(self.data.path(), self.secrets.clone(), Arc::new(AnyFolder)).unwrap()
     }
 
     fn setup(&self, folder: &Path, secret: &str) -> PairSetup {
         PairSetup {
             name: "Documents".to_string(),
-            local_folder: folder.display().to_string(),
+            drive: folder.display().to_string(),
             endpoint: self.server.endpoint.clone(),
             region: "us-east-1".to_string(),
             bucket: TestServer::BUCKET.to_string(),
-            prefix: "laptop".to_string(),
             key_id: TestServer::KEY_ID.to_string(),
             secret: secret.to_string(),
         }
@@ -64,7 +63,7 @@ impl Fixture {
     fn remote_has(&self, name: &str) -> bool {
         let path = RelativePath::parse(name).unwrap();
         self.runtime
-            .block_on(self.server.store("laptop").head(&path))
+            .block_on(self.server.store("").head(&path))
             .unwrap()
             .is_some()
     }
@@ -75,7 +74,7 @@ impl Fixture {
         fs::write(&file, text).unwrap();
         let path = RelativePath::parse(name).unwrap();
         self.runtime
-            .block_on(self.server.store("laptop").upload(&path, &file))
+            .block_on(self.server.store("").upload(&path, &file))
             .unwrap();
     }
 }
@@ -156,12 +155,12 @@ fn a_wrong_secret_is_refused() {
 }
 
 #[test]
-fn a_missing_folder_is_refused() {
+fn a_missing_drive_is_refused() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let missing = fixture.folder.path().join("missing");
     let result = service.add_pair(&fixture.setup(&missing, TestServer::SECRET));
-    assert!(matches!(result, Err(ServiceError::MissingFolder(_))));
+    assert!(matches!(result, Err(ServiceError::MissingDrive(_))));
 }
 
 #[test]
@@ -172,7 +171,7 @@ fn a_folder_inside_a_synced_folder_is_refused() {
     let inner = fixture.folder.path().join("inner");
     fs::create_dir(&inner).unwrap();
     let result = service.add_pair(&fixture.setup(&inner, TestServer::SECRET));
-    assert!(matches!(result, Err(ServiceError::OverlappingFolder(_))));
+    assert!(matches!(result, Err(ServiceError::DriveInUse(_))));
 }
 
 #[test]
@@ -267,4 +266,72 @@ fn settings_are_saved_as_a_file() {
     assert_eq!(saved[0].bucket, TestServer::BUCKET);
     let text = fs::read_to_string(fixture.data.path().join("pairs.json")).unwrap();
     assert!(!text.contains(TestServer::SECRET));
+}
+
+#[test]
+fn a_folder_is_not_an_external_drive() {
+    let fixture = Fixture::start();
+    let service = SyncService::open(
+        fixture.data.path(),
+        fixture.secrets.clone(),
+        Arc::new(ExternalDrives),
+    )
+    .unwrap();
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::NotADrive(_))));
+}
+
+#[test]
+fn a_bucket_syncs_with_one_drive_only() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    fixture.add(&service);
+    let other = TempDir::new().unwrap();
+    let result = service.add_pair(&fixture.setup(other.path(), TestServer::SECRET));
+    assert!(matches!(result, Err(ServiceError::BucketInUse(_))));
+}
+
+#[test]
+fn adding_a_drive_marks_it_and_keeps_the_mark_local() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    assert!(DriveMarker::new(fixture.folder.path(), &id).present());
+    wait_for("the first pass", || {
+        status(&service, &id).last_summary.is_some()
+    });
+    assert!(!fixture.remote_has(DriveMarker::FILE_NAME));
+}
+
+#[test]
+fn a_drive_without_its_mark_waits_instead_of_deleting() {
+    let fixture = Fixture::start();
+    fixture.write("keep.txt", "x");
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    wait_for("the upload", || fixture.remote_has("keep.txt"));
+    fs::remove_file(fixture.folder.path().join(DriveMarker::FILE_NAME)).unwrap();
+    fs::remove_file(fixture.folder.path().join("keep.txt")).unwrap();
+    service.sync_now(&id).unwrap();
+    wait_for("the missing drive", || {
+        status(&service, &id).state == PairState::DriveMissing
+    });
+    assert!(fixture.remote_has("keep.txt"));
+    DriveMarker::new(fixture.folder.path(), &id)
+        .write()
+        .unwrap();
+    fixture.write("back.txt", "x");
+    service.sync_now(&id).unwrap();
+    wait_for("the upload after the drive came back", || {
+        fixture.remote_has("back.txt")
+    });
+}
+
+#[test]
+fn removing_a_pair_removes_its_mark() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let id = fixture.add(&service);
+    service.remove_pair(&id).unwrap();
+    assert!(!fixture.folder.path().join(DriveMarker::FILE_NAME).exists());
 }

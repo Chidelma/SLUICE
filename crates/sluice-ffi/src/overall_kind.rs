@@ -4,5 +4,6 @@ pub enum OverallKind {
     UpToDate,
     Syncing,
     Paused,
+    WaitingForDrive,
     NeedsAttention,
 }

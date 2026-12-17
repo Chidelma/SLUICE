@@ -6,8 +6,8 @@ import Testing
 struct SyncModelTests {
     private static func form() -> PairForm {
         PairForm(
-            name: "Photos", localFolder: "/tmp/Photos", endpoint: "https://s3.example.com", region: "us-east-1",
-            bucket: "family", prefix: "photos", keyId: "key", secret: "secret")
+            name: "Photos", drive: "/Volumes/Photos", endpoint: "https://s3.example.com", region: "us-east-1",
+            bucket: "family", keyId: "key", secret: "secret")
     }
 
     @Test func startsEmpty() {
@@ -69,9 +69,9 @@ struct SyncModelTests {
     }
 
     @Test func aFailedActionShowsAMessageUntilDismissed() {
-        let model = SyncModel(backend: FakeBackend(failure: "unknown folder"))
+        let model = SyncModel(backend: FakeBackend(failure: "unknown drive"))
         model.syncNow("pair-9")
-        #expect(model.message == "unknown folder")
+        #expect(model.message == "unknown drive")
         model.dismissMessage()
         #expect(model.message == nil)
     }

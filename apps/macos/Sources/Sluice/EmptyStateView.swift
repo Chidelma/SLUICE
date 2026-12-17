@@ -6,7 +6,7 @@ struct EmptyStateView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "folder.badge.plus")
+            Image(systemName: "externaldrive.badge.plus")
                 .font(.largeTitle)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
@@ -15,7 +15,7 @@ struct EmptyStateView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button(SluiceText.addFolder) { AddFolderView.open(openWindow) }
+            Button(SluiceText.addDrive) { AddDriveView.open(openWindow) }
                 .buttonStyle(.borderedProminent)
         }
         .padding(24)

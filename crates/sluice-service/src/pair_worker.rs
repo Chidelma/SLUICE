@@ -5,10 +5,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use sluice_engine::{PassOptions, SyncPair, SyncPass};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
-use crate::PairState;
 use crate::pair_command::PairCommand;
 use crate::status_board::StatusBoard;
 use crate::wake::Wake;
+use crate::{DriveMarker, PairState};
 
 pub struct PairWorker {
     pub id: String,
@@ -19,10 +19,12 @@ pub struct PairWorker {
     pub changes: UnboundedReceiver<()>,
     pub _keep_changes_open: UnboundedSender<()>,
     pub check_every: Duration,
+    pub marker: DriveMarker,
 }
 
 impl PairWorker {
     const QUIET: Duration = Duration::from_secs(2);
+    const DRIVE_CHECK: Duration = Duration::from_secs(15);
 
     pub async fn run(mut self) {
         let mut wake = Wake::Sync(false);
@@ -33,10 +35,11 @@ impl PairWorker {
     }
 
     async fn next_wake(&mut self) -> Wake {
+        let wait = self.wait();
         tokio::select! {
             command = self.commands.recv() => Wake::from_command(command),
             _ = self.changes.recv() => self.after_change().await,
-            () = tokio::time::sleep(self.check_every) => Wake::Sync(false),
+            () = tokio::time::sleep(wait) => Wake::Sync(false),
         }
     }
 
@@ -48,7 +51,21 @@ impl PairWorker {
     async fn sync_unless_paused(&self, allow_deletes: bool) {
         match self.paused.load(Ordering::SeqCst) {
             true => self.board.set_state(&self.id, PairState::Paused),
-            false => self.sync(allow_deletes).await,
+            false => self.sync_if_connected(allow_deletes).await,
+        }
+    }
+
+    async fn sync_if_connected(&self, allow_deletes: bool) {
+        match self.marker.present() {
+            true => self.sync(allow_deletes).await,
+            false => self.board.set_state(&self.id, PairState::DriveMissing),
+        }
+    }
+
+    fn wait(&self) -> Duration {
+        match self.marker.present() {
+            true => self.check_every,
+            false => Self::DRIVE_CHECK,
         }
     }
 

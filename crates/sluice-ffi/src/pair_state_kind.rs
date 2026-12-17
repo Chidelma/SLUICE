@@ -6,6 +6,7 @@ pub enum PairStateKind {
     Syncing,
     Idle,
     Paused,
+    DriveMissing,
     NeedsApproval,
     Failed,
 }
@@ -17,6 +18,7 @@ impl PairStateKind {
             PairState::Syncing => Self::Syncing,
             PairState::Idle => Self::Idle,
             PairState::Paused => Self::Paused,
+            PairState::DriveMissing => Self::DriveMissing,
             PairState::NeedsApproval(_) => Self::NeedsApproval,
             PairState::Failed(_) => Self::Failed,
         }

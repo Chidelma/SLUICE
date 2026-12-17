@@ -3,8 +3,8 @@ use crate::PairForm;
 pub struct FormCheck;
 
 impl FormCheck {
-    pub const MISSING_NAME: &'static str = "Give the folder a name.";
-    pub const MISSING_FOLDER: &'static str = "Choose a folder on this computer.";
+    pub const MISSING_NAME: &'static str = "Give this drive a name.";
+    pub const MISSING_DRIVE: &'static str = "Choose an external drive.";
     pub const BAD_ENDPOINT: &'static str = "The endpoint must start with https:// or http://.";
     pub const MISSING_BUCKET: &'static str = "Enter the bucket name.";
     pub const MISSING_KEY: &'static str = "Enter the key ID and the secret key.";
@@ -13,7 +13,7 @@ impl FormCheck {
     pub fn problem(form: &PairForm) -> Option<String> {
         [
             Self::when(Self::blank(&form.name), Self::MISSING_NAME),
-            Self::when(Self::blank(&form.local_folder), Self::MISSING_FOLDER),
+            Self::when(Self::blank(&form.drive), Self::MISSING_DRIVE),
             Self::when(!Self::is_web_address(&form.endpoint), Self::BAD_ENDPOINT),
             Self::when(Self::blank(&form.bucket), Self::MISSING_BUCKET),
             Self::when(Self::missing_key(form), Self::MISSING_KEY),

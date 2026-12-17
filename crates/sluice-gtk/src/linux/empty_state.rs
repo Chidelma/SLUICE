@@ -8,7 +8,7 @@ pub struct EmptyState;
 impl EmptyState {
     const SPACING: i32 = 10;
     const MARGIN: i32 = 32;
-    const ICON: &'static str = "folder-new-symbolic";
+    const ICON: &'static str = "drive-removable-media-symbolic";
     const ICON_SIZE: i32 = 48;
     const SUGGESTED: &'static str = "suggested-action";
 
@@ -48,8 +48,8 @@ impl EmptyState {
 
     fn add_button() -> Button {
         let button = Button::builder()
-            .label(GtkText::ADD_FOLDER)
-            .action_name("win.add-folder")
+            .label(GtkText::ADD_DRIVE)
+            .action_name("win.add-drive")
             .halign(Align::Center)
             .build();
         button.add_css_class(Self::SUGGESTED);

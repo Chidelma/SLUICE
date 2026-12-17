@@ -1,5 +1,5 @@
 use sluice_ffi::{OverallKind, PairStateKind, StatusText};
-use sluice_service::{PairState, SyncSummary};
+use sluice_service::{PairState, PairStatus, SyncSummary};
 
 const MINUTE: i64 = 60_000;
 
@@ -100,11 +100,61 @@ fn a_syncing_pair_makes_the_whole_syncing() {
 fn a_failed_pair_wins_over_syncing() {
     let overall = StatusText::overall(&[PairStateKind::Syncing, PairStateKind::Failed]);
     assert_eq!(overall.kind, OverallKind::NeedsAttention);
-    assert_eq!(overall.headline, "1 folder needs your attention");
+    assert_eq!(overall.headline, "1 drive needs your attention");
 }
 
 #[test]
 fn several_waiting_pairs_are_counted() {
     let overall = StatusText::overall(&[PairStateKind::NeedsApproval, PairStateKind::Failed]);
-    assert_eq!(overall.headline, "2 folders need your attention");
+    assert_eq!(overall.headline, "2 drives need your attention");
+}
+
+fn status_with(state: PairState) -> PairStatus {
+    PairStatus {
+        id: "pair-1".to_string(),
+        name: "Photos".to_string(),
+        drive: "/Volumes/Photos".to_string(),
+        remote_text: "photos at https://s3.example.com".to_string(),
+        state,
+        last_synced_millis: None,
+        last_summary: None,
+        conflicts: Vec::new(),
+        clashes: Vec::new(),
+        problems: Vec::new(),
+    }
+}
+
+#[test]
+fn a_missing_drive_has_its_own_headline() {
+    assert_eq!(
+        StatusText::headline(&PairState::DriveMissing),
+        "Drive not connected"
+    );
+}
+
+#[test]
+fn a_missing_drive_asks_to_connect_it() {
+    let status = status_with(PairState::DriveMissing);
+    assert_eq!(
+        StatusText::detail(&status, 0),
+        "Connect /Volumes/Photos to sync it."
+    );
+}
+
+#[test]
+fn a_missing_drive_makes_the_whole_wait() {
+    let overall = StatusText::overall(&[PairStateKind::Idle, PairStateKind::DriveMissing]);
+    assert_eq!(overall.kind, OverallKind::WaitingForDrive);
+    assert_eq!(overall.headline, "Waiting for a drive");
+}
+
+#[test]
+fn a_failed_pair_wins_over_a_missing_drive() {
+    let overall = StatusText::overall(&[PairStateKind::DriveMissing, PairStateKind::Failed]);
+    assert_eq!(overall.kind, OverallKind::NeedsAttention);
+}
+
+#[test]
+fn no_pairs_means_no_drives_yet() {
+    assert_eq!(StatusText::overall(&[]).headline, "No drives yet");
 }

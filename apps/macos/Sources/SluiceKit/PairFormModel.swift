@@ -9,20 +9,20 @@ public final class PairFormModel {
     private static let webSchemes = ["https", "http"]
 
     public var name = ""
-    public var localFolder = ""
+    public var drive = ""
     public var endpoint = ""
     public var region = PairFormModel.defaultRegion
     public var bucket = ""
-    public var prefix = ""
     public var keyId = ""
     public var secret = ""
+    private var nameOfDrive = ""
 
     public init() {}
 
     public var problem: String? {
         Self.firstProblem([
             Self.blank(name) ? SluiceText.missingName : nil,
-            Self.blank(localFolder) ? SluiceText.missingFolder : nil,
+            Self.blank(drive) ? SluiceText.missingDrive : nil,
             Self.isWebAddress(endpoint) ? nil : SluiceText.badEndpoint,
             Self.blank(bucket) ? SluiceText.missingBucket : nil,
             Self.blank(keyId) || secret.isEmpty ? SluiceText.missingKey : nil,
@@ -33,25 +33,38 @@ public final class PairFormModel {
         problem == nil
     }
 
-    public func chooseFolder(_ url: URL) {
-        localFolder = url.path(percentEncoded: false)
-        name = Self.blank(name) ? url.lastPathComponent : name
+    public func choose(_ chosen: ExternalDrive) {
+        name = nameAfterChoosing(chosen)
+        nameOfDrive = chosen.name
+        drive = chosen.path
+    }
+
+    public func keepOnly(_ drives: [ExternalDrive]) {
+        drive = connected(drives)
+    }
+
+    private func nameAfterChoosing(_ chosen: ExternalDrive) -> String {
+        let typedByHand = !Self.blank(name) && name != nameOfDrive
+        return typedByHand ? name : chosen.name
+    }
+
+    private func connected(_ drives: [ExternalDrive]) -> String {
+        drives.contains { $0.path == drive } ? drive : ""
     }
 
     public func form() -> PairForm {
         PairForm(
-            name: Self.trimmed(name), localFolder: localFolder, endpoint: Self.trimmed(endpoint),
-            region: Self.trimmed(region), bucket: Self.trimmed(bucket), prefix: Self.trimmed(prefix),
-            keyId: Self.trimmed(keyId), secret: secret)
+            name: Self.trimmed(name), drive: drive, endpoint: Self.trimmed(endpoint),
+            region: Self.trimmed(region), bucket: Self.trimmed(bucket), keyId: Self.trimmed(keyId), secret: secret)
     }
 
     public func clear() {
         name = ""
-        localFolder = ""
+        drive = ""
+        nameOfDrive = ""
         endpoint = ""
         region = Self.defaultRegion
         bucket = ""
-        prefix = ""
         keyId = ""
         secret = ""
     }

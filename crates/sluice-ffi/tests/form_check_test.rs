@@ -3,11 +3,10 @@ use sluice_ffi::{FormCheck, PairForm};
 fn filled() -> PairForm {
     PairForm {
         name: "Photos".to_string(),
-        local_folder: "/home/me/Photos".to_string(),
+        drive: "/home/me/Photos".to_string(),
         endpoint: " https://s3.example.com ".to_string(),
         region: "us-east-1".to_string(),
         bucket: "family".to_string(),
-        prefix: String::new(),
         key_id: "key".to_string(),
         secret: "secret".to_string(),
     }
@@ -32,14 +31,14 @@ fn a_blank_name_comes_first() {
 }
 
 #[test]
-fn a_missing_folder_is_named() {
+fn a_missing_drive_is_named() {
     let form = PairForm {
-        local_folder: String::new(),
+        drive: String::new(),
         ..filled()
     };
     assert_eq!(
         FormCheck::problem(&form).as_deref(),
-        Some(FormCheck::MISSING_FOLDER)
+        Some(FormCheck::MISSING_DRIVE)
     );
 }
 

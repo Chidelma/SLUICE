@@ -10,7 +10,7 @@ public enum PairTone: Sendable, Equatable {
         switch state {
         case .idle: .calm
         case .starting, .syncing: .busy
-        case .paused: .quiet
+        case .paused, .driveMissing: .quiet
         case .needsApproval, .failed: .warning
         }
     }

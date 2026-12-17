@@ -7,8 +7,14 @@
 - Started again from scratch: a Rust core with native apps (SwiftUI, WinUI 3,
   GTK 4) replaces the Go and Fyne code.
 
+- A pair is now one external drive and one whole bucket. Folders, the system
+  disk and folders inside a bucket can no longer be chosen, and a bucket can
+  belong to only one drive.
+
 ### Added
 
+- A missing drive shows "Drive not connected" instead of syncing, found by the
+  `.sluice-drive` file Sluice writes to each paired drive.
 - `sluice-core`: safe relative paths, sync decisions for each path, and the
   sync record file.
 - `sluice-local`: folder and volume scanning with default ignore rules for

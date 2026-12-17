@@ -4,7 +4,7 @@ import Testing
 
 struct StatusSymbolTests {
     @Test func everyOverallKindHasASymbol() {
-        let kinds: [OverallKind] = [.empty, .upToDate, .syncing, .paused, .needsAttention]
+        let kinds: [OverallKind] = [.empty, .upToDate, .syncing, .paused, .waitingForDrive, .needsAttention]
         #expect(Set(kinds.map(StatusSymbol.forOverall)).count == kinds.count)
     }
 
@@ -21,5 +21,10 @@ struct StatusSymbolTests {
     @Test func anIdlePairIsCalm() {
         #expect(PairTone.of(.idle) == .calm)
         #expect(PairTone.of(.paused) == .quiet)
+    }
+
+    @Test func aMissingDriveIsQuietWithItsOwnSymbol() {
+        #expect(PairTone.of(.driveMissing) == .quiet)
+        #expect(StatusSymbol.forPair(.driveMissing) != StatusSymbol.forPair(.paused))
     }
 }

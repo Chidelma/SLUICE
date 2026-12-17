@@ -39,7 +39,7 @@ public sealed class FakeBridge(string? failure = null) : ISluiceBridge
     public void TestConnection(PairForm form) => Record($"test {form.Bucket}");
 
     public static PairView View(string name) =>
-        new("pair-1", name, $"C:\\{name}", $"bucket/{name}/", PairStateKind.Idle, "Up to date", "Last synced just now", 0, null, [], [], []);
+        new("pair-1", name, $"E:\\", $"{name} at https://s3.example.com", PairStateKind.Idle, "Up to date", "Last synced just now", 0, null, [], [], []);
 
     private void Record(string call)
     {

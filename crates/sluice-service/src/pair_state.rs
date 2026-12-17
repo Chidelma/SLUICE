@@ -4,6 +4,7 @@ pub enum PairState {
     Syncing,
     Idle,
     Paused,
+    DriveMissing,
     NeedsApproval(String),
     Failed(String),
 }

@@ -18,13 +18,15 @@ use crate::pair_handle::PairHandle;
 use crate::pair_worker::PairWorker;
 use crate::status_board::StatusBoard;
 use crate::{
-    PairId, PairSettings, PairSetup, PairState, PairStatus, SecretStore, ServiceError, SettingsFile,
+    DriveMarker, DriveRule, PairId, PairSettings, PairSetup, PairState, PairStatus, SecretStore,
+    ServiceError, SettingsFile,
 };
 
 pub struct SyncService {
     runtime: Runtime,
     data_folder: PathBuf,
     secrets: Arc<dyn SecretStore>,
+    drives: Arc<dyn DriveRule>,
     board: StatusBoard,
     pairs: Mutex<Vec<PairSettings>>,
     handles: Mutex<BTreeMap<String, PairHandle>>,
@@ -38,15 +40,22 @@ impl SyncService {
     const MISSING_SECRET: &'static str =
         "the secret key for this folder is missing; remove the folder and add it again";
     const NO_WATCH: &'static str =
-        "Sluice cannot watch this folder for changes, so it checks it on a timer instead";
+        "Sluice cannot watch this drive for changes, so it checks it on a timer instead";
+    const WHOLE_BUCKET: &'static str = "";
+    const VERBATIM_PREFIX: &'static str = r"\\?\";
 
-    pub fn open(data_folder: &Path, secrets: Arc<dyn SecretStore>) -> Result<Self, ServiceError> {
+    pub fn open(
+        data_folder: &Path,
+        secrets: Arc<dyn SecretStore>,
+        drives: Arc<dyn DriveRule>,
+    ) -> Result<Self, ServiceError> {
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         let pairs = SettingsFile::in_folder(data_folder).load()?;
         let service = Self {
             runtime,
             data_folder: data_folder.to_path_buf(),
             secrets,
+            drives,
             board: StatusBoard::default(),
             pairs: Mutex::new(pairs.clone()),
             handles: Mutex::new(BTreeMap::new()),
@@ -64,22 +73,28 @@ impl SyncService {
     }
 
     pub fn test_connection(&self, setup: &PairSetup) -> Result<(), ServiceError> {
-        Self::check_folder(Path::new(&setup.local_folder))?;
-        let settings =
-            RemoteSettings::new(&setup.endpoint, &setup.region, &setup.bucket, &setup.prefix)?;
+        self.checked_drive(&setup.drive)?;
+        let settings = RemoteSettings::new(
+            &setup.endpoint,
+            &setup.region,
+            &setup.bucket,
+            Self::WHOLE_BUCKET,
+        )?;
         let store = RemoteStore::connect(&settings, &AccessKey::new(&setup.key_id, &setup.secret));
         Ok(self.runtime.block_on(store.check_bucket())?)
     }
 
     pub fn add_pair(&self, setup: &PairSetup) -> Result<String, ServiceError> {
         self.test_connection(setup)?;
-        let folder = fs::canonicalize(&setup.local_folder)?;
+        let drive = self.checked_drive(&setup.drive)?;
         let mut pairs = self.lock_pairs();
-        Self::check_overlap(&pairs, &folder, &self.data_folder)?;
+        Self::check_overlap(&pairs, &drive, &self.data_folder)?;
+        Self::check_bucket_free(&pairs, setup)?;
         let id = PairId::next(&Self::ids(&pairs));
+        Self::mark_drive(&drive, &id)?;
         self.secrets.save(&id, &setup.secret)?;
         let mut settings = PairSettings::from_setup(&id, setup);
-        settings.local_folder = folder;
+        settings.drive = drive;
         pairs.push(settings.clone());
         self.save_settings(&pairs)?;
         drop(pairs);
@@ -90,8 +105,9 @@ impl SyncService {
     pub fn remove_pair(&self, id: &str) -> Result<(), ServiceError> {
         let mut pairs = self.lock_pairs();
         let position = Self::position(&pairs, id)?;
-        pairs.remove(position);
+        let removed = pairs.remove(position);
         self.save_settings(&pairs)?;
+        DriveMarker::new(&removed.drive, id).remove();
         drop(pairs);
         self.lock_handles().remove(id);
         self.board.remove(id);
@@ -156,6 +172,7 @@ impl SyncService {
             check_every: Duration::from_secs(
                 u64::from(settings.check_minutes) * Self::SECONDS_PER_MINUTE,
             ),
+            marker: DriveMarker::new(&settings.drive, &settings.id),
         });
         self.launch(&settings.id, worker);
         PairHandle::new(command_sender, paused, watch)
@@ -175,9 +192,17 @@ impl SyncService {
         settings: &PairSettings,
         changes: mpsc::UnboundedSender<()>,
     ) -> Option<FolderWatch> {
-        let watch = FolderWatch::start(&settings.local_folder, changes).ok();
-        self.note_missing_watch(&settings.id, watch.is_none());
+        let watch = FolderWatch::start(&settings.drive, changes).ok();
+        let connected = DriveMarker::new(&settings.drive, &settings.id).present();
+        self.note_missing_watch(&settings.id, Self::lost_watch(watch.is_some(), connected));
         watch
+    }
+
+    fn lost_watch(watching: bool, connected: bool) -> bool {
+        if watching {
+            return false;
+        }
+        connected
     }
 
     fn note_missing_watch(&self, id: &str, missing: bool) {
@@ -197,7 +222,7 @@ impl SyncService {
         );
         let record = RecordFile::new(self.pair_folder(&settings.id).join(Self::RECORD_FILE));
         Ok(SyncPair::new(
-            LocalRoot::new(&settings.local_folder),
+            LocalRoot::new(&settings.drive),
             remote,
             Self::rules(settings),
             record,
@@ -206,6 +231,7 @@ impl SyncService {
 
     fn rules(settings: &PairSettings) -> IgnoreRules {
         let mut rules = IgnoreRules::default();
+        rules.add_name(DriveMarker::FILE_NAME);
         for name in &settings.extra_ignored {
             rules.add_name(name);
         }
@@ -221,11 +247,45 @@ impl SyncService {
         Ok(())
     }
 
+    fn checked_drive(&self, text: &str) -> Result<PathBuf, ServiceError> {
+        let drive = Self::canonical(text)?;
+        self.drives.check(&drive)?;
+        Ok(drive)
+    }
+
+    fn canonical(text: &str) -> Result<PathBuf, ServiceError> {
+        let drive =
+            fs::canonicalize(text).map_err(|_| ServiceError::MissingDrive(text.to_string()))?;
+        Self::check_folder(&drive)?;
+        Ok(PathBuf::from(
+            drive
+                .display()
+                .to_string()
+                .trim_start_matches(Self::VERBATIM_PREFIX),
+        ))
+    }
+
     fn check_folder(folder: &Path) -> Result<(), ServiceError> {
         match folder.is_dir() {
             true => Ok(()),
-            false => Err(ServiceError::MissingFolder(folder.display().to_string())),
+            false => Err(ServiceError::MissingDrive(folder.display().to_string())),
         }
+    }
+
+    fn check_bucket_free(pairs: &[PairSettings], setup: &PairSetup) -> Result<(), ServiceError> {
+        let taken = pairs
+            .iter()
+            .any(|pair| pair.same_bucket(&setup.endpoint, &setup.bucket));
+        match taken {
+            true => Err(ServiceError::BucketInUse(setup.bucket.clone())),
+            false => Ok(()),
+        }
+    }
+
+    fn mark_drive(drive: &Path, id: &str) -> Result<(), ServiceError> {
+        DriveMarker::new(drive, id)
+            .write()
+            .map_err(|_| ServiceError::ReadOnlyDrive(drive.display().to_string()))
     }
 
     fn check_overlap(
@@ -236,9 +296,7 @@ impl SyncService {
         let overlapping =
             pairs.iter().any(|pair| pair.overlaps(folder)) || Self::nested(folder, data_folder);
         match overlapping {
-            true => Err(ServiceError::OverlappingFolder(
-                folder.display().to_string(),
-            )),
+            true => Err(ServiceError::DriveInUse(folder.display().to_string())),
             false => Ok(()),
         }
     }

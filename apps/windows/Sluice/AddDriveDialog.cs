@@ -1,39 +1,34 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Sluice.Bridge;
 using Sluice.Kit;
-using Windows.Storage.Pickers;
-using WinRT.Interop;
 
 namespace Sluice;
 
-public sealed class AddFolderDialog
+public sealed class AddDriveDialog
 {
     private const double FieldWidth = 360;
     private readonly SyncModel model;
-    private readonly Window owner;
     private readonly ContentDialog dialog;
-    private readonly TextBlock folderText = new() { Text = SluiceText.NoFolder, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ComboBox drives = new() { Header = SluiceText.Drive, Width = FieldWidth, PlaceholderText = SluiceText.NoDrive };
     private readonly TextBox name = Field(SluiceText.Name, string.Empty);
     private readonly TextBox endpoint = Field(SluiceText.Endpoint, SluiceText.EndpointHint);
     private readonly TextBox region = Field(SluiceText.Region, string.Empty);
     private readonly TextBox bucket = Field(SluiceText.Bucket, string.Empty);
-    private readonly TextBox prefix = Field(SluiceText.Prefix, string.Empty);
     private readonly TextBox keyId = Field(SluiceText.KeyId, string.Empty);
     private readonly PasswordBox secret = new() { Header = SluiceText.Secret, Width = FieldWidth };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
-    private string folder = string.Empty;
 
-    public AddFolderDialog(SyncModel model, XamlRoot root, Window owner)
+    public AddDriveDialog(SyncModel model, XamlRoot root)
     {
         this.model = model;
-        this.owner = owner;
         region.Text = SluiceText.DefaultRegion;
         dialog = new ContentDialog
         {
-            Title = SluiceText.AddFolderTitle,
+            Title = SluiceText.AddDriveTitle,
             Content = new ScrollViewer { Content = Fields() },
             PrimaryButtonText = SluiceText.Add,
             SecondaryButtonText = SluiceText.TestConnection,
@@ -44,7 +39,7 @@ public sealed class AddFolderDialog
         dialog.PrimaryButtonClick += OnAddClicked;
         dialog.SecondaryButtonClick += OnTestClicked;
         Connect();
-        Update();
+        RefreshDrives();
     }
 
     public async Task ShowAsync() => await dialog.ShowAsync();
@@ -54,30 +49,33 @@ public sealed class AddFolderDialog
     private StackPanel Fields()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(FolderRow());
-        foreach (var element in new UIElement[] { name, endpoint, region, bucket, prefix, keyId, secret })
+        panel.Children.Add(DriveRow());
+        foreach (var element in new UIElement[] { name, endpoint, region, bucket, Note(SluiceText.WholeBucketNote), keyId, secret })
         {
             panel.Children.Add(element);
         }
-        panel.Children.Add(new TextBlock { Text = SluiceText.SecretNote, TextWrapping = TextWrapping.Wrap, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] });
+        panel.Children.Add(Note(SluiceText.SecretNote));
         panel.Children.Add(status);
         return panel;
     }
 
-    private StackPanel FolderRow()
+    private static TextBlock Note(string text) =>
+        new() { Text = text, TextWrapping = TextWrapping.Wrap, Width = FieldWidth, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
+
+    private StackPanel DriveRow()
     {
-        var choose = new Button { Content = SluiceText.Choose };
-        choose.Click += async (_, _) => await ChooseFolder();
+        var refresh = new Button { Content = SluiceText.Refresh, VerticalAlignment = VerticalAlignment.Bottom };
+        refresh.Click += (_, _) => RefreshDrives();
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        row.Children.Add(new TextBlock { Text = SluiceText.Folder, VerticalAlignment = VerticalAlignment.Center });
-        row.Children.Add(choose);
-        row.Children.Add(folderText);
+        row.Children.Add(drives);
+        row.Children.Add(refresh);
         return row;
     }
 
     private void Connect()
     {
-        foreach (var box in new[] { name, endpoint, region, bucket, prefix, keyId })
+        drives.SelectionChanged += (_, _) => TakeDrive(drives.SelectedItem as ExternalDrive);
+        foreach (var box in new[] { name, endpoint, region, bucket, keyId })
         {
             box.TextChanged += (_, _) => Update();
         }
@@ -85,7 +83,9 @@ public sealed class AddFolderDialog
     }
 
     private PairForm Form() =>
-        new(name.Text.Trim(), folder, endpoint.Text.Trim(), region.Text.Trim(), bucket.Text.Trim(), prefix.Text.Trim(), keyId.Text.Trim(), secret.Password);
+        new(name.Text.Trim(), ChosenPath(), endpoint.Text.Trim(), region.Text.Trim(), bucket.Text.Trim(), keyId.Text.Trim(), secret.Password);
+
+    private string ChosenPath() => (drives.SelectedItem as ExternalDrive)?.Path ?? string.Empty;
 
     private void Update()
     {
@@ -100,24 +100,23 @@ public sealed class AddFolderDialog
         dialog.IsSecondaryButtonEnabled = ready;
     }
 
-    private async Task ChooseFolder()
+    private void RefreshDrives()
     {
-        var picker = new FolderPicker();
-        picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(owner));
-        var chosen = await picker.PickSingleFolderAsync();
-        TakeFolder(chosen?.Path, chosen?.Name);
+        var chosen = ChosenPath();
+        var connected = DriveList.Current();
+        drives.ItemsSource = connected;
+        drives.SelectedItem = connected.FirstOrDefault(drive => drive.Path == chosen);
+        Update();
     }
 
-    private void TakeFolder(string? path, string? folderName)
+    private void TakeDrive(ExternalDrive? drive)
     {
-        if (path is null)
+        if (drive is null)
         {
+            Update();
             return;
         }
-        folder = path;
-        folderText.Text = path;
-        name.Text = name.Text.Trim().Length == 0 ? folderName ?? string.Empty : name.Text;
+        name.Text = name.Text.Trim().Length == 0 ? drive.Name : name.Text;
         Update();
     }
 

@@ -11,12 +11,20 @@ pub enum ServiceError {
     Settings(String),
     #[error("the system secret store refused the request: {0}")]
     Secrets(String),
-    #[error("the folder {0} does not exist or is not a folder")]
-    MissingFolder(String),
-    #[error("the folder {0} is already synced, or is inside or around a synced folder")]
-    OverlappingFolder(String),
-    #[error("the prefix is not a safe folder name: {0}")]
-    BadPrefix(#[from] PathError),
+    #[error("the drive {0} is not connected")]
+    MissingDrive(String),
+    #[error(
+        "{0} is not an external drive; choose an external drive, not a folder or the system disk"
+    )]
+    NotADrive(String),
+    #[error("the drive {0} is already synced with a bucket")]
+    DriveInUse(String),
+    #[error("the bucket {0} is already synced with another drive")]
+    BucketInUse(String),
+    #[error("Sluice cannot write to the drive {0}; check that it is not read-only")]
+    ReadOnlyDrive(String),
+    #[error("the bucket settings are not valid: {0}")]
+    BadSettings(#[from] PathError),
     #[error("could not reach the bucket: {0}")]
     Connection(#[from] RemoteError),
     #[error("there is no synced folder with the id {0}")]

@@ -14,7 +14,7 @@ struct PairActionsMenu: View {
             if pair.state == .needsApproval {
                 Button(SluiceText.allowDeletes) { model.allowDeletes(pair.id) }
             }
-            Button(SluiceText.showInFinder) { Finder.open(pair.localFolder) }
+            Button(SluiceText.showInFinder) { Finder.open(pair.drive) }
             Divider()
             Button(SluiceText.remove, role: .destructive) { removing = pair }
         } label: {

@@ -9,7 +9,7 @@ struct FooterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Button(SluiceText.addFolder) { AddFolderView.open(openWindow) }
+                Button(SluiceText.addDrive) { AddDriveView.open(openWindow) }
                 Spacer()
                 Button(SluiceText.quit) { NSApp.terminate(nil) }
             }

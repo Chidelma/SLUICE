@@ -10,11 +10,10 @@ use crate::PairSetup;
 pub struct PairSettings {
     pub id: String,
     pub name: String,
-    pub local_folder: PathBuf,
+    pub drive: PathBuf,
     pub endpoint: String,
     pub region: String,
     pub bucket: String,
-    pub prefix: String,
     pub path_style: bool,
     pub key_id: String,
     pub paused: bool,
@@ -24,16 +23,17 @@ pub struct PairSettings {
 
 impl PairSettings {
     const CHECK_MINUTES: u32 = 5;
+    const WHOLE_BUCKET: &'static str = "";
+    const SLASH: char = '/';
 
     pub fn from_setup(id: &str, setup: &PairSetup) -> Self {
         Self {
             id: id.to_string(),
             name: setup.name.clone(),
-            local_folder: PathBuf::from(&setup.local_folder),
+            drive: PathBuf::from(&setup.drive),
             endpoint: setup.endpoint.clone(),
             region: setup.region.clone(),
             bucket: setup.bucket.clone(),
-            prefix: setup.prefix.clone(),
             path_style: true,
             key_id: setup.key_id.clone(),
             paused: false,
@@ -43,17 +43,29 @@ impl PairSettings {
     }
 
     pub fn remote_settings(&self) -> Result<RemoteSettings, PathError> {
-        let mut settings =
-            RemoteSettings::new(&self.endpoint, &self.region, &self.bucket, &self.prefix)?;
+        let mut settings = RemoteSettings::new(
+            &self.endpoint,
+            &self.region,
+            &self.bucket,
+            Self::WHOLE_BUCKET,
+        )?;
         settings.path_style = self.path_style;
         Ok(settings)
     }
 
     pub fn remote_text(&self) -> String {
-        format!("{}/{} at {}", self.bucket, self.prefix, self.endpoint)
+        format!("{} at {}", self.bucket, self.endpoint)
+    }
+
+    pub fn same_bucket(&self, endpoint: &str, bucket: &str) -> bool {
+        (Self::plain(&self.endpoint), self.bucket.trim()) == (Self::plain(endpoint), bucket.trim())
+    }
+
+    fn plain(endpoint: &str) -> String {
+        endpoint.trim().trim_end_matches(Self::SLASH).to_lowercase()
     }
 
     pub fn overlaps(&self, folder: &Path) -> bool {
-        self.local_folder.starts_with(folder) || folder.starts_with(&self.local_folder)
+        self.drive.starts_with(folder) || folder.starts_with(&self.drive)
     }
 }

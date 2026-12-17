@@ -1,7 +1,8 @@
 # Sluice
 
-Sluice keeps a folder, volume or disk on your computer in sync with a bucket on
-any S3-compatible storage service that you choose and pay for yourself.
+Sluice keeps an external drive in step with a bucket on any S3-compatible
+storage service that you choose and pay for yourself. Each drive has its own
+bucket, and you can pair as many drives as you like.
 
 It runs from the menu bar on macOS, the notification area on Windows and the
 tray on Linux. Android and iOS may come later.
@@ -11,22 +12,23 @@ controlled, visible channel between your files and your bucket.
 
 ## Status
 
-Every planned slice is built: the sync core, the S3 client, the folder
-scanner, the two-way sync engine, the background service, and native apps
-for macOS, Windows and Linux, with packages for each. No release has been
-published yet, and the packages are not signed. See
+The sync core, the S3 client, the drive scanner, the background service and
+native apps for macOS, Windows and Linux are built, with packages for each.
+Sluice is now becoming a one-way mirror from the drive to the bucket, with
+browser sign-in for Amazon S3. No release has been published yet, and the
+packages are not signed. See
 [docs/architecture.md](docs/architecture.md).
 
 ## Using Sluice
 
-1. Open Sluice and choose **Add Folder**.
-2. Choose the folder, then enter the endpoint (for example
+1. Connect an external drive, open Sluice and choose **Add Drive**.
+2. Choose the drive, then enter the endpoint (for example
    `https://s3.us-east-1.amazonaws.com` or your own MinIO address), the
-   region, the bucket, an optional folder inside the bucket, and an access
-   key.
+   region, the bucket and an access key. The whole drive syncs with the
+   whole bucket.
 3. Choose **Test Connection**, then **Add**.
 
-Sluice syncs when a file changes in the folder, every five minutes to see
+Sluice syncs when a file changes on the drive, every five minutes to see
 changes in the bucket, and when you choose **Sync Now**. If a pass would
 delete most files on one side, Sluice waits until you choose **Allow the
 Deletes**. When a file changed on both sides, the bucket's version is saved

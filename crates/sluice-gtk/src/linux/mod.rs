@@ -1,6 +1,8 @@
-mod add_folder_dialog;
+mod add_drive_dialog;
 mod app_style;
 mod autostart_entry;
+mod drive_monitor;
+mod drive_watch;
 mod empty_state;
 mod gtk_text;
 mod main_window;
@@ -11,9 +13,11 @@ mod sluice_application;
 mod sluice_tray;
 mod tray_event;
 
-pub use add_folder_dialog::AddFolderDialog;
+pub use add_drive_dialog::AddDriveDialog;
 pub use app_style::AppStyle;
 pub use autostart_entry::AutostartEntry;
+pub use drive_monitor::DriveMonitor;
+pub use drive_watch::DriveWatch;
 pub use empty_state::EmptyState;
 pub use gtk_text::GtkText;
 pub use main_window::MainWindow;

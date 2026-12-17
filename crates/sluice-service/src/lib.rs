@@ -1,3 +1,8 @@
+mod any_folder;
+mod drive_marker;
+mod drive_place;
+mod drive_rule;
+mod external_drives;
 mod folder_watch;
 mod memory_secrets;
 mod pair_command;
@@ -18,6 +23,11 @@ mod sync_summary;
 mod system_secrets;
 mod wake;
 
+pub use any_folder::AnyFolder;
+pub use drive_marker::DriveMarker;
+pub use drive_place::DrivePlace;
+pub use drive_rule::DriveRule;
+pub use external_drives::ExternalDrives;
 pub use memory_secrets::MemorySecrets;
 pub use pair_id::PairId;
 pub use pair_settings::PairSettings;

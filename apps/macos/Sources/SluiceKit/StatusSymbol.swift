@@ -7,6 +7,7 @@ public enum StatusSymbol {
         case .upToDate: "checkmark.icloud"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .paused: "pause.circle"
+        case .waitingForDrive: "externaldrive.badge.questionmark"
         case .needsAttention: "exclamationmark.icloud"
         }
     }
@@ -16,6 +17,7 @@ public enum StatusSymbol {
         case .starting, .syncing: "arrow.triangle.2.circlepath"
         case .idle: "checkmark.circle.fill"
         case .paused: "pause.circle.fill"
+        case .driveMissing: "externaldrive.badge.xmark"
         case .needsApproval: "hand.raised.circle.fill"
         case .failed: "exclamationmark.triangle.fill"
         }
