@@ -18,11 +18,11 @@ fn uses_the_application_id() {
 }
 
 #[test]
-fn a_click_asks_to_show_the_window() {
+fn a_click_asks_to_open_or_close_the_window() {
     let (sender, receiver) = async_channel::unbounded();
     let mut tray = SluiceTray::new(sender);
     tray.activate(0, 0);
-    assert_eq!(receiver.try_recv(), Ok(TrayEvent::Show));
+    assert_eq!(receiver.try_recv(), Ok(TrayEvent::Toggle));
 }
 
 #[test]

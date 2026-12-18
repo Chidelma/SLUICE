@@ -16,7 +16,12 @@ public sealed partial class MainWindow : Window
     private const int Width = 460;
     private const int Height = 620;
     private const int ScreenMargin = 48;
+    private const int PopupMargin = 12;
     private readonly SyncModel? model;
+    private readonly ReopenGuard reopenGuard = new(TimeProvider.System);
+    private readonly OverlappedPresenter presenter = OverlappedPresenter.Create();
+    private readonly FocusWatch focusWatch;
+    private bool pinned;
     private IReadOnlyList<PairView> shown = [];
     private readonly Dictionary<string, PairRow> rows = [];
     private readonly List<string> rowIds = [];
@@ -25,7 +30,10 @@ public sealed partial class MainWindow : Window
     {
         this.model = model;
         InitializeComponent();
+        focusWatch = new FocusWatch(HideAfterLeaving);
+        ConfigurePresenter();
         ResizeForDisplay();
+        AppWindow.IsShownInSwitchers = false;
         AppWindow.Closing += HideInsteadOfClosing;
         AppWindow.SetIcon(AppIcons.AppIcon);
         WriteLabels();
@@ -45,9 +53,68 @@ public sealed partial class MainWindow : Window
 
     public void ShowWindow()
     {
+        PlaceNearTaskbar();
         AppWindow.Show();
         Activate();
+        ForegroundWindow.Bring(this);
+        focusWatch.Start();
     }
+
+    public void Toggle() => ShowOrHide(ShouldHide());
+
+    public void UseAsNormalWindow()
+    {
+        pinned = true;
+        AppWindow.Closing -= HideInsteadOfClosing;
+        AppWindow.IsShownInSwitchers = true;
+        presenter.IsAlwaysOnTop = false;
+        presenter.IsMinimizable = true;
+        presenter.SetBorderAndTitleBar(true, true);
+    }
+
+    private bool ShouldHide() => AppWindow.IsVisible || !reopenGuard.AllowsShow();
+
+    private void ShowOrHide(bool hide)
+    {
+        if (hide)
+        {
+            focusWatch.Stop();
+            AppWindow.Hide();
+            return;
+        }
+        ShowWindow();
+    }
+
+    private void HideAfterLeaving()
+    {
+        if (pinned)
+        {
+            return;
+        }
+        AppWindow.Hide();
+        reopenGuard.NoteHidden();
+    }
+
+    private void ConfigurePresenter()
+    {
+        presenter.IsResizable = false;
+        presenter.IsMaximizable = false;
+        presenter.IsMinimizable = false;
+        presenter.IsAlwaysOnTop = true;
+        presenter.SetBorderAndTitleBar(true, false);
+        AppWindow.SetPresenter(presenter);
+    }
+
+    private void PlaceNearTaskbar()
+    {
+        var display = DisplayArea.Primary;
+        var margin = (int)(PopupMargin * WindowDpi.ScaleOf(this));
+        var window = new ScreenArea(0, 0, AppWindow.Size.Width, AppWindow.Size.Height);
+        var point = PopupPlacement.NearTaskbar(AreaOf(display.OuterBounds), AreaOf(display.WorkArea), window, margin);
+        AppWindow.Move(new PointInt32(point.X, point.Y));
+    }
+
+    private static ScreenArea AreaOf(RectInt32 rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
 
     private void ResizeForDisplay()
     {
@@ -56,8 +123,6 @@ public sealed partial class MainWindow : Window
         var height = Math.Min((int)(Height * scale), workArea.Height - (int)(ScreenMargin * scale));
         AppWindow.Resize(new SizeInt32((int)(Width * scale), height));
     }
-
-    public void UseAsNormalWindow() => AppWindow.Closing -= HideInsteadOfClosing;
 
     private void WriteLabels()
     {

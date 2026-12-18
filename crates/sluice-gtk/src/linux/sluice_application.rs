@@ -97,6 +97,7 @@ impl SluiceApplication {
     fn handle(application: &gtk::Application, main: &MainWindow, event: TrayEvent) {
         match event {
             TrayEvent::Show => main.present(),
+            TrayEvent::Toggle => main.toggle(),
             TrayEvent::SyncAll => ActionGroupExt::activate_action(main.window(), "sync-all", None),
             TrayEvent::Quit => application.quit(),
         }

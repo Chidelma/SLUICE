@@ -353,11 +353,19 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     checks every 2 seconds while a drive syncs and every 10 seconds
     otherwise, with a wake tolerance. macOS has a Settings window with Open
     at Login.)
-18. Pop-up windows. (Next. On Windows, a window without a title bar placed
-    above the tray, hidden when it loses focus and toggled by a tray click,
-    kept open while a dialog or folder picker is open. The same on GTK, with
-    a normal window when there is no tray host. Shared spacing and card
-    values, and one string table, come later.)
+18. Pop-up windows. (Done. On Windows the window has no title bar, stays on
+    top, is left out of Alt+Tab and opens in the corner next to the taskbar
+    (bottom right, or the taskbar's corner when it is at the top or left).
+    A tray click opens or closes it; it hides when another app comes to the
+    front. Menus, drop-down lists and dialogs belong to the Sluice process,
+    so they keep it open. A tray click that hides it is not undone by the
+    same click: a 400 ms wait (`ReopenGuard`) stops it from opening again
+    at once. On GTK a tray click opens or closes the window, and it hides
+    when no Sluice window is active 150 ms after a focus change, so its own
+    dialogs keep it open. GTK 4 cannot place or raise a window, so the
+    desktop chooses where it opens. Without a tray icon both stay normal
+    windows. Shared spacing and card values, and one string table, come
+    later.)
 
 ## Open questions
 
@@ -370,6 +378,4 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   bucket; a full drive shows up as failed files.
 - A file that Windows marks as temporary or system after it was uploaded is
   moved to the deleted area, because the bucket side cannot see that mark.
-- The macOS and Windows apps have no app icon yet (the Linux icon in
-  `packaging/linux` is a first draft); the owner chooses the final icon.
 - Signing and notarizing the macOS package and signing the Windows app.

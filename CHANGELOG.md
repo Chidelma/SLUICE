@@ -4,6 +4,10 @@
 
 ### Changed
 
+- On Windows, Sluice opens as a pop-up next to the taskbar: a tray click
+  opens or closes it, and it hides when you switch to another app. On Linux
+  a tray click opens or closes the window, and it hides when you switch to
+  another app, but not while one of its own dialogs is open.
 - The interface follows Swarx more closely: the Windows window is sized for
   the display's scaling, drive rows update in place during a sync (open
   menus stay open), only the status icon is colored, the action button is

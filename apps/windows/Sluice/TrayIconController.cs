@@ -25,7 +25,7 @@ public sealed class TrayIconController : IDisposable
             IconSource = CreateIconSource(PairTone.Quiet),
             ContextMenuMode = ContextMenuMode.PopupMenu,
             NoLeftClickDelay = true,
-            LeftClickCommand = new ActionCommand(window.ShowWindow),
+            LeftClickCommand = new ActionCommand(window.Toggle),
             ContextFlyout = CreateMenu(window, model),
         };
         icon.ForceCreate(false);

@@ -1,13 +1,16 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use gtk::{
     Align, HeaderBar, Label, ListBox, MenuButton, Orientation, ScrolledWindow, SelectionMode, gio,
+    glib,
 };
 use sluice_ffi::{PairView, SluiceBridge};
 
+use crate::ReopenGuard;
 use crate::linux::{AppStyle, EmptyState, GtkText, PairRow};
 
 #[derive(Clone)]
@@ -21,6 +24,8 @@ pub struct MainWindow {
     scroller: ScrolledWindow,
     shown: Rc<RefCell<Option<Vec<PairView>>>>,
     rows: Rc<RefCell<Vec<(String, PairRow)>>>,
+    pinned: Rc<Cell<bool>>,
+    reopen_guard: Rc<ReopenGuard>,
 }
 
 impl MainWindow {
@@ -30,6 +35,7 @@ impl MainWindow {
     const ADD_ICON: &'static str = "list-add-symbolic";
     const SYNC_ICON: &'static str = "view-refresh-symbolic";
     const MENU_ICON: &'static str = "open-menu-symbolic";
+    const FOCUS_SETTLE: Duration = Duration::from_millis(150);
 
     #[must_use]
     pub fn new(application: &gtk::Application, bridge: Arc<SluiceBridge>) -> Self {
@@ -50,8 +56,11 @@ impl MainWindow {
             scroller: ScrolledWindow::new(),
             shown: Rc::default(),
             rows: Rc::default(),
+            pinned: Rc::default(),
+            reopen_guard: Rc::default(),
         };
         main.assemble();
+        main.hide_when_left();
         main
     }
 
@@ -79,10 +88,60 @@ impl MainWindow {
         self.window.present();
     }
 
+    pub fn toggle(&self) {
+        let reasons_to_hide = [
+            self.window.is_visible(),
+            !self.reopen_guard.allows_show(Instant::now()),
+        ];
+        self.show_or_hide(reasons_to_hide.contains(&true));
+    }
+
     pub fn keep_open_without_tray(&self) {
         eprintln!("{}", GtkText::NO_TRAY);
+        self.pinned.set(true);
         self.window.set_hide_on_close(false);
         self.window.present();
+    }
+
+    fn show_or_hide(&self, hide: bool) {
+        if hide {
+            self.window.set_visible(false);
+            return;
+        }
+        self.window.present();
+    }
+
+    fn hide_when_left(&self) {
+        let main = self.clone();
+        self.window
+            .connect_is_active_notify(move |_| main.check_after_focus_settles());
+    }
+
+    fn check_after_focus_settles(&self) {
+        let main = self.clone();
+        glib::timeout_add_local_once(Self::FOCUS_SETTLE, move || {
+            let reasons_to_stay = [
+                main.pinned.get(),
+                !main.window.is_visible(),
+                Self::any_window_active(),
+            ];
+            main.hide_unless(reasons_to_stay.contains(&true));
+        });
+    }
+
+    fn hide_unless(&self, stay: bool) {
+        if stay {
+            return;
+        }
+        self.window.set_visible(false);
+        self.reopen_guard.note_hidden(Instant::now());
+    }
+
+    fn any_window_active() -> bool {
+        gtk::Window::list_toplevels()
+            .iter()
+            .filter_map(|widget| widget.downcast_ref::<gtk::Window>())
+            .any(GtkWindowExt::is_active)
     }
 
     fn assemble(&self) {

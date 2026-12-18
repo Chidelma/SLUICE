@@ -86,7 +86,7 @@ impl Tray for SluiceTray {
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
-        self.send(TrayEvent::Show);
+        self.send(TrayEvent::Toggle);
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
