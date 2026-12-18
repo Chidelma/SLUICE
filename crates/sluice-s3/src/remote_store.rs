@@ -6,23 +6,27 @@ use aws_sdk_s3::config::{
     ResponseChecksumValidation,
 };
 use aws_sdk_s3::error::SdkError;
+use aws_sdk_s3::operation::create_bucket::{CreateBucketError, CreateBucketOutput};
 use aws_sdk_s3::operation::get_object::{GetObjectError, GetObjectOutput};
+use aws_sdk_s3::operation::head_bucket::{HeadBucketError, HeadBucketOutput};
 use aws_sdk_s3::operation::head_object::{HeadObjectError, HeadObjectOutput};
 use aws_sdk_s3::primitives::ByteStream;
-use aws_sdk_s3::types::Object;
+use aws_sdk_s3::types::{BucketLocationConstraint, CreateBucketConfiguration, Object};
 use sluice_core::{RelativePath, RemoteObject};
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
 use crate::{
-    AccessKey, CopySource, ObjectPrefix, RemoteError, RemoteListing, RemoteSettings, TransferSizes,
+    AccessKey, BucketState, CopySource, ObjectPrefix, RemoteError, RemoteListing, RemoteSettings,
+    TransferSizes,
 };
 
 #[derive(Debug, Clone)]
 pub struct RemoteStore {
     client: Client,
     bucket: String,
+    region: String,
     prefix: ObjectPrefix,
     sizes: TransferSizes,
 }
@@ -30,6 +34,8 @@ pub struct RemoteStore {
 impl RemoteStore {
     const CREDENTIAL_SOURCE: &'static str = "sluice";
     const CHECK: &'static str = "open the bucket";
+    const CREATE: &'static str = "create the bucket";
+    const REGIONS_WITHOUT_LOCATION: [&'static str; 2] = ["us-east-1", "auto"];
     const LIST: &'static str = "list the bucket";
     const HEAD: &'static str = "describe an object";
     const UPLOAD: &'static str = "store an object";
@@ -53,6 +59,7 @@ impl RemoteStore {
         Self {
             client: Client::from_conf(config),
             bucket: settings.bucket.clone(),
+            region: settings.region.clone(),
             prefix: settings.prefix.clone(),
             sizes: TransferSizes::default(),
         }
@@ -62,14 +69,20 @@ impl RemoteStore {
         Self { sizes, ..self }
     }
 
-    pub async fn check_bucket(&self) -> Result<(), RemoteError> {
-        self.client
-            .head_bucket()
+    pub async fn bucket_state(&self) -> Result<BucketState, RemoteError> {
+        let result = self.client.head_bucket().bucket(&self.bucket).send().await;
+        Self::ready_or_missing(result)
+    }
+
+    pub async fn create_bucket(&self) -> Result<(), RemoteError> {
+        let result = self
+            .client
+            .create_bucket()
             .bucket(&self.bucket)
+            .set_create_bucket_configuration(self.bucket_configuration())
             .send()
-            .await
-            .map_err(|error| RemoteError::request(Self::CHECK, error))?;
-        Ok(())
+            .await;
+        Self::created_or_ours(result)
     }
 
     pub async fn list(&self) -> Result<RemoteListing, RemoteError> {
@@ -241,6 +254,49 @@ impl RemoteStore {
             Err(error) if Self::is_not_found(&error) => Ok(None),
             Err(error) => Err(RemoteError::request(Self::HEAD, error)),
         }
+    }
+
+    fn ready_or_missing(
+        result: Result<HeadBucketOutput, SdkError<HeadBucketError>>,
+    ) -> Result<BucketState, RemoteError> {
+        match result {
+            Ok(_) => Ok(BucketState::Ready),
+            Err(error) if Self::is_missing_bucket(&error) => Ok(BucketState::Missing),
+            Err(error) => Err(RemoteError::request(Self::CHECK, error)),
+        }
+    }
+
+    fn is_missing_bucket(error: &SdkError<HeadBucketError>) -> bool {
+        error
+            .as_service_error()
+            .is_some_and(HeadBucketError::is_not_found)
+    }
+
+    fn bucket_configuration(&self) -> Option<CreateBucketConfiguration> {
+        match Self::REGIONS_WITHOUT_LOCATION.contains(&self.region.as_str()) {
+            true => None,
+            false => Some(
+                CreateBucketConfiguration::builder()
+                    .location_constraint(BucketLocationConstraint::from(self.region.as_str()))
+                    .build(),
+            ),
+        }
+    }
+
+    fn created_or_ours(
+        result: Result<CreateBucketOutput, SdkError<CreateBucketError>>,
+    ) -> Result<(), RemoteError> {
+        match result {
+            Ok(_) => Ok(()),
+            Err(error) if Self::is_ours_already(&error) => Ok(()),
+            Err(error) => Err(RemoteError::request(Self::CREATE, error)),
+        }
+    }
+
+    fn is_ours_already(error: &SdkError<CreateBucketError>) -> bool {
+        error
+            .as_service_error()
+            .is_some_and(CreateBucketError::is_bucket_already_owned_by_you)
     }
 
     fn is_not_found(error: &SdkError<HeadObjectError>) -> bool {

@@ -60,6 +60,7 @@ pub use secret_store::SecretStore;
 pub use service_error::ServiceError;
 pub use settings_file::SettingsFile;
 pub use sluice_engine::ChangeKind;
+pub use sluice_s3::BucketState;
 pub use sync_service::SyncService;
 pub use sync_summary::SyncSummary;
 pub use system_secrets::SystemSecrets;

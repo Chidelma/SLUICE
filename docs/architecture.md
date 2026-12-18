@@ -32,6 +32,12 @@ the pair; it is taken from the drive's name once, when the drive is added.
   root of the bucket. Pairing needs an empty bucket, or a bucket whose claim
   holds this drive's id (the same drive, paired again). A bucket with other
   files, or with another drive's claim, is refused.
+- **New bucket.** When the storage service answers that the bucket does not
+  exist (HeadBucket 404), **Test Connection** says so and creates nothing.
+  **Add** then creates the bucket before it writes the claim: in the
+  entered region, with no location setting for `us-east-1` and `auto`. A
+  bucket that this account already owns counts as created. A name another
+  account owns is refused by the storage service, and its message is shown.
 - **Disk id.** Sluice also saves the disk's own id with the pair: the
   volume UUID on macOS, the file system UUID on Linux and the volume serial
   number on Windows. Formatting a disk changes this id. A network share

@@ -4,6 +4,9 @@
 
 ### Changed
 
+- When the bucket you name does not exist yet, Sluice creates it when you
+  add the drive. **Test Connection** says that the bucket will be created,
+  and creates nothing.
 - On Windows, Sluice opens as a pop-up next to the taskbar: a tray click
   opens or closes it, and it hides when you switch to another app. On Linux
   a tray click opens or closes the window, and it hides when you switch to

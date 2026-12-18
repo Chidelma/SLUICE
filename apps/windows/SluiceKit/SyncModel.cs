@@ -53,8 +53,11 @@ public sealed class SyncModel
 
     public string? FormProblem(PairForm form) => bridge.FormProblem(form);
 
-    public Task<FormStep> TestConnectionAsync(PairForm form) =>
-        Task.Run(() => Attempt(() => bridge.TestConnection(form), () => FormStep.Connected));
+    public Task<FormStep> TestConnectionAsync(PairForm form)
+    {
+        var check = BucketCheck.Ready;
+        return Task.Run(() => Attempt(() => check = bridge.TestConnection(form), () => FormStep.Of(check)));
+    }
 
     public async Task<FormStep> AddAsync(PairForm form)
     {

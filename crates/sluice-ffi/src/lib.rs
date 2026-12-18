@@ -1,5 +1,6 @@
 mod activity_view;
 mod bridge_error;
+mod bucket_check;
 mod data_folder;
 mod form_check;
 mod overall_kind;
@@ -13,6 +14,7 @@ mod summary_view;
 
 pub use activity_view::ActivityView;
 pub use bridge_error::BridgeError;
+pub use bucket_check::BucketCheck;
 pub use data_folder::DataFolder;
 pub use form_check::FormCheck;
 pub use overall_kind::OverallKind;

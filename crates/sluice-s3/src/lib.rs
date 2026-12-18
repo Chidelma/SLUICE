@@ -1,4 +1,5 @@
 mod access_key;
+mod bucket_state;
 mod copy_source;
 mod file_part;
 mod multipart_upload;
@@ -11,6 +12,7 @@ mod remote_store;
 mod transfer_sizes;
 
 pub use access_key::AccessKey;
+pub use bucket_state::BucketState;
 pub use copy_source::CopySource;
 pub use file_part::FilePart;
 pub use object_prefix::ObjectPrefix;

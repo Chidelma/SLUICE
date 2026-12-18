@@ -41,6 +41,7 @@ public static class SluiceText
     public const string TestConnection = "Test Connection";
     public const string Checking = "Checking the bucket…";
     public const string ConnectionWorks = "Sluice reached the bucket.";
+    public const string BucketWillBeCreated = "Sluice reached the storage service. The bucket does not exist yet, so Sluice will create it when you add the drive.";
     public const string Add = "Add";
     public const string Refresh = "Refresh";
     public const string Name = "Name";

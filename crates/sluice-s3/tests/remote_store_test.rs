@@ -1,7 +1,7 @@
 use std::fs;
 
 use sluice_core::RelativePath;
-use sluice_s3::{AccessKey, RemoteStore, TransferSizes};
+use sluice_s3::{AccessKey, BucketState, RemoteSettings, RemoteStore, TransferSizes};
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
 
@@ -17,9 +17,39 @@ async fn upload_text(store: &RemoteStore, name: &str, text: &str) -> sluice_core
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn check_bucket_accepts_the_bucket() {
+async fn an_existing_bucket_is_ready() {
     let server = TestServer::start().await;
-    server.store("").check_bucket().await.unwrap();
+    assert_eq!(
+        server.store("").bucket_state().await.unwrap(),
+        BucketState::Ready
+    );
+}
+
+fn store_for_bucket(server: &TestServer, bucket: &str) -> RemoteStore {
+    let settings = RemoteSettings::new(&server.endpoint, "eu-west-2", bucket, "").unwrap();
+    RemoteStore::connect(&settings, &TestServer::access_key())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bucket_that_does_not_exist_is_missing() {
+    let server = TestServer::start().await;
+    let store = store_for_bucket(&server, "not-there-yet");
+    assert_eq!(store.bucket_state().await.unwrap(), BucketState::Missing);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_created_bucket_is_ready() {
+    let server = TestServer::start().await;
+    let store = store_for_bucket(&server, "made-by-sluice");
+    store.create_bucket().await.unwrap();
+    assert_eq!(store.bucket_state().await.unwrap(), BucketState::Ready);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_secret_cannot_check_the_bucket() {
+    let server = TestServer::start().await;
+    let store = server.store_with_key("", &AccessKey::new(TestServer::KEY_ID, "wrong-secret"));
+    assert!(store.bucket_state().await.is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]

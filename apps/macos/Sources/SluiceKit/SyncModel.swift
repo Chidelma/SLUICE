@@ -86,8 +86,7 @@ public final class SyncModel {
     public func testConnection(_ form: PairForm) async {
         formStep = .working
         let backend = backend
-        let outcome = await Task.detached { Self.attempt { try backend.testConnection(form: form) } }.value
-        formStep = outcome.map { FormStep.failed($0) } ?? .connected
+        formStep = await Task.detached { Self.attemptTest(backend, form) }.value
     }
 
     public func add(_ form: PairForm) async {
@@ -132,6 +131,14 @@ public final class SyncModel {
             return nil
         } catch {
             return BridgeErrorText.message(for: error)
+        }
+    }
+
+    private nonisolated static func attemptTest(_ backend: any SyncBackend, _ form: PairForm) -> FormStep {
+        do {
+            return .of(try backend.testConnection(form: form))
+        } catch {
+            return .failed(BridgeErrorText.message(for: error))
         }
     }
 

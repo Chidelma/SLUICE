@@ -3,7 +3,7 @@ import SluiceBridge
 public protocol SyncBackend: AnyObject, Sendable {
     func pairs() -> [PairView]
     func overall() -> OverallView
-    func testConnection(form: PairForm) throws
+    func testConnection(form: PairForm) throws -> BucketCheck
     func addPair(form: PairForm) throws -> String
     func removePair(id: String) throws
     func restorePair(id: String, drive: String) throws

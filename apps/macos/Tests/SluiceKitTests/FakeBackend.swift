@@ -7,9 +7,11 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
     private var storedPairs: [PairView] = []
     private var storedCalls: [String] = []
     private let failure: String?
+    private let bucketCheck: BucketCheck
 
-    init(failure: String? = nil) {
+    init(failure: String? = nil, bucketCheck: BucketCheck = .ready) {
         self.failure = failure
+        self.bucketCheck = bucketCheck
     }
 
     var calls: [String] {
@@ -24,8 +26,9 @@ final class FakeBackend: SyncBackend, @unchecked Sendable {
         OverallView(kind: pairs().isEmpty ? .empty : .upToDate, headline: "headline")
     }
 
-    func testConnection(form: PairForm) throws {
+    func testConnection(form: PairForm) throws -> BucketCheck {
         try record("test \(form.bucket)")
+        return bucketCheck
     }
 
     func addPair(form: PairForm) throws -> String {

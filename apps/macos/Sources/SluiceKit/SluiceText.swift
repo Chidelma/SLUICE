@@ -40,6 +40,8 @@ public enum SluiceText {
     public static let cancel = "Cancel"
     public static let testConnection = "Test Connection"
     public static let connectionWorks = "Sluice reached the bucket."
+    public static let bucketWillBeCreated =
+        "Sluice reached the storage service. The bucket does not exist yet, so Sluice will create it when you add the drive."
     public static let add = "Add"
     public static let refresh = "Refresh"
     public static let driveSection = "Drive"

@@ -46,6 +46,13 @@ public sealed class SyncModelTests
     }
 
     [TestMethod]
+    public async Task AMissingBucketWillBeCreated()
+    {
+        var model = new SyncModel(new FakeBridge(bucketCheck: BucketCheck.WillBeCreated));
+        Assert.AreEqual(FormStep.WillCreateBucket, await model.TestConnectionAsync(Form()));
+    }
+
+    [TestMethod]
     public async Task ABrokenConnectionShowsTheMessage()
     {
         var model = new SyncModel(new FakeBridge("access denied"));

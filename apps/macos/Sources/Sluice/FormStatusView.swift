@@ -19,7 +19,7 @@ struct FormStatusView: View {
     @ViewBuilder private var symbol: some View {
         switch step {
         case .working: ProgressView().controlSize(.small)
-        case .connected: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .connected, .willCreateBucket: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .editing, .added: EmptyView()
         }
@@ -28,6 +28,7 @@ struct FormStatusView: View {
     private var text: String {
         switch step {
         case .connected: SluiceText.connectionWorks
+        case .willCreateBucket: SluiceText.bucketWillBeCreated
         case .failed(let message): message
         case .editing, .working, .added: problem ?? ""
         }

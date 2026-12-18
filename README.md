@@ -29,7 +29,9 @@ packages are not signed. See
    whole bucket.
 3. Choose **Test Connection**, then **Add**.
 
-The bucket must be empty the first time. Sluice copies in one direction
+If the bucket does not exist yet, Sluice creates it when you choose
+**Add**, in the region you entered. An existing bucket must be empty the
+first time. Sluice copies in one direction
 only, from the drive to the bucket. It syncs when a file changes on the
 drive, every five minutes, and when you choose **Sync Now**. A file you
 delete from the drive moves to `.sluice-deleted/` in the bucket and stays

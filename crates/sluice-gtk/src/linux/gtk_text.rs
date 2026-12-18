@@ -1,3 +1,5 @@
+use sluice_ffi::BucketCheck;
+
 pub struct GtkText;
 
 impl GtkText {
@@ -34,6 +36,7 @@ impl GtkText {
     pub const TEST_CONNECTION: &'static str = "Test Connection";
     pub const CHECKING: &'static str = "Checking the bucket…";
     pub const CONNECTION_WORKS: &'static str = "Sluice reached the bucket.";
+    pub const BUCKET_WILL_BE_CREATED: &'static str = "Sluice reached the storage service. The bucket does not exist yet, so Sluice will create it when you add the drive.";
     pub const ADD: &'static str = "Add";
     pub const REFRESH: &'static str = "Refresh";
     pub const NAME: &'static str = "Name";
@@ -64,6 +67,13 @@ impl GtkText {
 
     pub fn actions_for(name: &str) -> String {
         format!("Actions for {name}")
+    }
+
+    pub const fn bucket_result(check: BucketCheck) -> &'static str {
+        match check {
+            BucketCheck::Ready => Self::CONNECTION_WORKS,
+            BucketCheck::WillBeCreated => Self::BUCKET_WILL_BE_CREATED,
+        }
     }
 
     pub fn activity_line(action: &str, when: &str) -> String {

@@ -223,7 +223,9 @@ impl AddDriveDialog {
         let bridge = self.main.bridge().clone();
         let form = self.form();
         let result = gio::spawn_blocking(move || bridge.test_connection(form)).await;
-        self.show_result(Self::flatten(result).map(|()| GtkText::CONNECTION_WORKS.to_string()));
+        self.show_result(
+            Self::flatten(result).map(|check| GtkText::bucket_result(check).to_string()),
+        );
     }
 
     async fn run_add(&self) {

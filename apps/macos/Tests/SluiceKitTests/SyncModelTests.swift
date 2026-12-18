@@ -39,6 +39,12 @@ struct SyncModelTests {
         #expect(backend.calls == ["test family"])
     }
 
+    @Test func aMissingBucketWillBeCreated() async {
+        let model = SyncModel(backend: FakeBackend(bucketCheck: .willBeCreated))
+        await model.testConnection(Self.form())
+        #expect(model.formStep == .willCreateBucket)
+    }
+
     @Test func aBrokenConnectionShowsTheMessage() async {
         let model = SyncModel(backend: FakeBackend(failure: "access denied"))
         await model.testConnection(Self.form())

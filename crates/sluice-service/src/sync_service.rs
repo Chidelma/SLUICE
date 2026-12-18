@@ -8,7 +8,7 @@ use std::time::Duration;
 use sluice_core::RecordFile;
 use sluice_engine::SyncPair;
 use sluice_local::{IgnoreRules, LocalRoot};
-use sluice_s3::{AccessKey, RemoteSettings, RemoteStore};
+use sluice_s3::{AccessKey, BucketState, RemoteSettings, RemoteStore};
 use tokio::runtime::{Builder, Runtime};
 use tokio::sync::mpsc;
 
@@ -74,14 +74,14 @@ impl SyncService {
         self.lock_pairs().clone()
     }
 
-    pub fn test_connection(&self, setup: &PairSetup) -> Result<(), ServiceError> {
+    pub fn test_connection(&self, setup: &PairSetup) -> Result<BucketState, ServiceError> {
         self.checked_drive(&setup.drive)?;
         let store = Self::store_for(setup)?;
-        Ok(self.runtime.block_on(store.check_bucket())?)
+        Ok(self.runtime.block_on(store.bucket_state())?)
     }
 
     pub fn add_pair(&self, setup: &PairSetup) -> Result<String, ServiceError> {
-        self.test_connection(setup)?;
+        let bucket = self.test_connection(setup)?;
         let drive = self.checked_drive(&setup.drive)?;
         let mut pairs = self.lock_pairs();
         Self::check_overlap(&pairs, &drive, &self.data_folder)?;
@@ -89,7 +89,7 @@ impl SyncService {
         let id = PairId::next(&Self::ids(&pairs));
         let drive_id = DriveMarker::read(&drive).unwrap_or_else(DriveId::new_text);
         Self::mark_drive(&drive, &drive_id)?;
-        self.claim_bucket(setup, &drive_id)?;
+        self.claim_bucket(setup, &drive_id, bucket)?;
         self.secrets.save(&id, &setup.secret)?;
         let mut settings = PairSettings::from_setup(&id, setup);
         settings.drive = drive;
@@ -313,10 +313,35 @@ impl SyncService {
         ))
     }
 
-    fn claim_bucket(&self, setup: &PairSetup, drive_id: &str) -> Result<(), ServiceError> {
+    fn claim_bucket(
+        &self,
+        setup: &PairSetup,
+        drive_id: &str,
+        bucket: BucketState,
+    ) -> Result<(), ServiceError> {
         let store = Self::store_for(setup)?;
         let claim = BucketClaim::new(drive_id, &setup.bucket);
-        self.runtime.block_on(claim.take(&store))
+        self.runtime
+            .block_on(Self::create_and_claim(&store, &claim, bucket))
+    }
+
+    async fn create_and_claim(
+        store: &RemoteStore,
+        claim: &BucketClaim,
+        bucket: BucketState,
+    ) -> Result<(), ServiceError> {
+        Self::create_when_missing(store, bucket).await?;
+        claim.take(store).await
+    }
+
+    async fn create_when_missing(
+        store: &RemoteStore,
+        bucket: BucketState,
+    ) -> Result<(), ServiceError> {
+        match bucket {
+            BucketState::Ready => Ok(()),
+            BucketState::Missing => Ok(store.create_bucket().await?),
+        }
     }
 
     fn mark_drive(drive: &Path, id: &str) -> Result<(), ServiceError> {

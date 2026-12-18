@@ -9,8 +9,8 @@ use sluice_service::{
 };
 
 use crate::{
-    ActivityView, BridgeError, DataFolder, FormCheck, OverallView, PairForm, PairStateKind,
-    PairView, StatusText,
+    ActivityView, BridgeError, BucketCheck, DataFolder, FormCheck, OverallView, PairForm,
+    PairStateKind, PairView, StatusText,
 };
 
 #[derive(uniffi::Object)]
@@ -70,8 +70,9 @@ impl SluiceBridge {
         FormCheck::problem(&form)
     }
 
-    pub fn test_connection(&self, form: PairForm) -> Result<(), BridgeError> {
+    pub fn test_connection(&self, form: PairForm) -> Result<BucketCheck, BridgeError> {
         self.with_service(|service| service.test_connection(&form.into()))
+            .map(BucketCheck::of)
     }
 
     pub fn add_pair(&self, form: PairForm) -> Result<String, BridgeError> {

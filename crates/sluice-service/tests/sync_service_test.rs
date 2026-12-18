@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use sluice_core::RelativePath;
 use sluice_service::{
-    AnyFolder, ChangeKind, DriveMarker, ExternalDrives, MemorySecrets, PairSetup, PairState,
-    PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
+    AnyFolder, BucketState, ChangeKind, DriveMarker, ExternalDrives, MemorySecrets, PairSetup,
+    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -334,6 +334,39 @@ fn adding_a_drive_marks_it_and_claims_the_bucket() {
         fixture.remote_text(DriveMarker::FILE_NAME),
         Some(format!("{drive_id}\n"))
     );
+}
+
+fn setup_for_bucket(fixture: &Fixture, bucket: &str) -> PairSetup {
+    PairSetup {
+        bucket: bucket.to_string(),
+        region: "eu-west-2".to_string(),
+        ..fixture.setup(fixture.folder.path(), TestServer::SECRET)
+    }
+}
+
+#[test]
+fn a_test_says_a_missing_bucket_is_missing_and_does_not_create_it() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let setup = setup_for_bucket(&fixture, "new-backup");
+    assert_eq!(
+        service.test_connection(&setup).unwrap(),
+        BucketState::Missing
+    );
+    assert_eq!(
+        service.test_connection(&setup).unwrap(),
+        BucketState::Missing
+    );
+}
+
+#[test]
+fn adding_a_drive_creates_a_missing_bucket_and_claims_it() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let setup = setup_for_bucket(&fixture, "new-backup");
+    service.add_pair(&setup).unwrap();
+    assert_eq!(service.test_connection(&setup).unwrap(), BucketState::Ready);
+    assert_eq!(service.statuses().len(), 1);
 }
 
 #[test]

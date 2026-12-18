@@ -3,7 +3,7 @@ using Sluice.Bridge;
 
 namespace Sluice.Kit.Tests;
 
-public sealed class FakeBridge(string? failure = null) : ISluiceBridge
+public sealed class FakeBridge(string? failure = null, BucketCheck bucketCheck = BucketCheck.Ready) : ISluiceBridge
 {
     private readonly List<PairView> pairs = [];
 
@@ -42,7 +42,11 @@ public sealed class FakeBridge(string? failure = null) : ISluiceBridge
 
     public void SyncNow(string id) => Record($"sync {id}");
 
-    public void TestConnection(PairForm form) => Record($"test {form.Bucket}");
+    public BucketCheck TestConnection(PairForm form)
+    {
+        Record($"test {form.Bucket}");
+        return bucketCheck;
+    }
 
     public static PairView View(string name) =>
         new("pair-1", name, $"E:\\", $"{name} at https://s3.example.com", PairStateKind.Idle, "Up to date", "Last synced just now", 0, null, [], []);
