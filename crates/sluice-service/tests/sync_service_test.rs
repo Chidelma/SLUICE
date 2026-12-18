@@ -484,7 +484,7 @@ fn a_backup_is_restored_to_a_new_drive_that_then_takes_over() {
         .unwrap();
     wait_for("the restore", || new_drive.path().join("a.txt").exists());
     wait_for("the new drive to take over", || {
-        DriveMarker::read(new_drive.path()).is_some()
+        !new_drive.path().join(RestoreMark::FILE_NAME).exists()
     });
     let new_id = DriveMarker::read(new_drive.path()).unwrap();
     assert_ne!(new_id, fixture.drive_id());
@@ -492,7 +492,6 @@ fn a_backup_is_restored_to_a_new_drive_that_then_takes_over() {
         fixture.remote_text(DriveMarker::FILE_NAME),
         Some(format!("{new_id}\n"))
     );
-    assert!(!new_drive.path().join(RestoreMark::FILE_NAME).exists());
     fs::write(new_drive.path().join("b.txt"), "two").unwrap();
     fixture.write("old.txt", "from the old drive");
     service.sync_now(&id).unwrap();
