@@ -10,6 +10,11 @@
 
 ### Changed
 
+- The Linux app is rebuilt with Avalonia, the same C# toolkit family as
+  OrchardScreen, so it shares its model and text with the Windows app. It
+  no longer needs GTK 4. A tray click opens or closes the window, starting
+  Sluice again shows the running window, and the tray icon is the Sluice
+  logo with a dot in the status color.
 - When the bucket you name does not exist yet, Sluice creates it when you
   add the drive. **Test Connection** says that the bucket will be created,
   and creates nothing.

@@ -11,7 +11,7 @@ function Invoke-WindowsBridge {
     $root = Split-Path -Parent $PSScriptRoot
     Set-Location $root
     $library = Join-Path (Get-TargetDirectory $root) 'debug\sluice_ffi.dll'
-    $output = Join-Path $root 'apps\windows\SluiceBridge\Generated'
+    $output = Join-Path $root 'apps\shared\SluiceBridge\Generated'
     cargo build -p sluice-ffi --locked
     Assert-Success 'cargo build of sluice-ffi'
     Remove-Item -Recurse -Force $output -ErrorAction SilentlyContinue

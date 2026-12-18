@@ -9,8 +9,9 @@ to Sluice.
 - Gates: `./scripts/gates.sh`. Run them through the Mac lock:
   `TACHYON_LOCK_ROOT=~/Library/Caches/mac-locks/sluice MAC_HEAVY_SLOTS=1 mac-heavy --owner sluice-<name> -- ./scripts/gates.sh`.
 - macOS app gates: `SLUICE_DERIVED_DATA=/Volumes/ANVIL/Builds/targets/sluice-<name>/DerivedData ./scripts/gates-macos.sh`
-  (through the Mac lock, like the Rust gates). The GTK app compiles only on
-  Linux, so its code is checked by the Linux lane; `~/.local/share/sluice-ci/linux-dev.zsh <worktree> <log> '<command>'`
+  (through the Mac lock, like the Rust gates). The Linux app (Avalonia) and
+  the shared C# kit also build on the Mac with .NET 10; the Linux lane runs
+  `scripts/gates-linux.sh`. `~/.local/share/sluice-ci/linux-dev.zsh <worktree> <log> '<command>'`
   runs one command in the Linux image for quick checks.
 - The Windows app builds only on Windows: the Windows lane
   (`~/.local/share/sluice-ci/windows-lane.zsh`) runs `scripts/gates-windows.ps1`

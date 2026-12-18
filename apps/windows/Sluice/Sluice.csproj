@@ -24,6 +24,6 @@
     <Content Include="Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\SluiceKit\SluiceKit.csproj" />
+    <ProjectReference Include="..\..\shared\SluiceKit\SluiceKit.csproj" />
   </ItemGroup>
 </Project>

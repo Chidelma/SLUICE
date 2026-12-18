@@ -182,8 +182,9 @@ Each layer depends only on the layers below it.
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, upload or move to the deleted area with a limit on parallel work, update the record, empty old days. |
 | Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
 | macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
+| Shared app code | `apps/shared` | C# | `SluiceBridge` (the C# bindings), `SluiceKit` (the tested model, strings, drive lists) and their tests, used by the Windows and Linux apps. |
 | Windows app | `apps/windows` | C#, WinUI 3 | Notification area icon, status window, settings. |
-| Linux app | `crates/sluice-gtk` | Rust, gtk4-rs | Tray item (StatusNotifierItem), status window, settings. |
+| Linux app | `apps/linux` | C#, Avalonia 12 | Tray item (StatusNotifierItem), status window, settings. |
 
 Credentials live in the system's secret store (Keychain, Windows Credential
 Manager, Secret Service), never in the record or in settings files.
@@ -256,7 +257,8 @@ Manager, Secret Service), never in the record or in settings files.
    only on Linux: a window with the same list and per-folder menu, an "Add a
    Folder" dialog, a tray icon through StatusNotifierItem (`ksni`) with Open,
    Sync All and Quit, and Open at Login through an autostart desktop file.
-   Without a tray, closing the window quits Sluice.)
+   Without a tray, closing the window quits Sluice. Replaced by an Avalonia
+   app in slice 20.)
 8. Windows app (WinUI 3). (Done. `apps/windows`: `SluiceBridge` holds the C#
    bindings made by `uniffi-bindgen-cs` (`scripts/windows-bridge.ps1`),
    `SluiceKit` the tested model (`SyncModel`, `StateLook`), and `Sluice` the
@@ -372,6 +374,26 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     desktop chooses where it opens. Without a tray icon both stay normal
     windows. Shared spacing and card values, and one string table, come
     later.)
+19. Create a missing bucket. (Done. Adding a drive creates the named bucket
+    when the storage service says it does not exist, then claims it.
+    **Test Connection** only reports that it will be created.)
+20. Linux app in Avalonia. (Done. The owner chose OrchardScreen's stack:
+    the GTK app (`crates/sluice-gtk`) is replaced by an Avalonia 12 app in
+    C# (`apps/linux`, Fluent theme), so Windows and Linux share one C# code
+    base. `SluiceBridge` and `SluiceKit` moved to `apps/shared`; both apps
+    use the same `SyncModel`, `SluiceText` string table, `ReopenGuard`,
+    `CrashLog` and row comparer. Linux-only pieces that need no interface,
+    the drive list from `/proc/self/mountinfo` (`LinuxDriveList`), the
+    tray host check over D-Bus (`TrayHost`) and Open at Login
+    (`AutostartEntry`), live in `SluiceKit` with tests. The tray uses
+    Avalonia's StatusNotifierItem icon: the logo with a dot in the tone's color;
+    without a tray host the window stays open and closing it quits. A
+    second start shows the running window (`SingleInstance`, a socket in
+    `$XDG_RUNTIME_DIR`). `scripts/linux-bridge.sh` makes the bindings and
+    `libsluice_ffi.so`, `scripts/gates-linux.sh` checks the C# code, and
+    `scripts/package-linux.sh` publishes a self-contained app into
+    `/usr/lib/sluice`. The Linux CI image has .NET 10. The macOS app and the
+    Rust core do not change.)
 
 ## Open questions
 

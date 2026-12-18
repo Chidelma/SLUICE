@@ -7,6 +7,6 @@ xcuserdata/
 *.xcresult
 apps/macos/Generated/
 tools/uniffi-bindgen-cs/target/
-apps/windows/**/bin/
-apps/windows/**/obj/
-apps/windows/SluiceBridge/Generated/
+apps/**/bin/
+apps/**/obj/
+apps/shared/SluiceBridge/Generated/

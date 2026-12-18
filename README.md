@@ -62,7 +62,8 @@ Manager or the Secret Service), never in a file.
 ## Stack
 
 - Rust for the sync core, shared by every system.
-- SwiftUI on macOS, WinUI 3 (C#) on Windows, GTK 4 on Linux.
+- SwiftUI on macOS, WinUI 3 (C#) on Windows, Avalonia (C#) on Linux. The
+  Windows and Linux apps share their model and strings (`apps/shared`).
 
 ## Building
 
@@ -73,7 +74,7 @@ Manager or the Secret Service), never in a file.
 This runs `cargo fmt`, `cargo clippy`, the tests (`cargo nextest`) and
 `cargo doc`. The apps have their own gates: `scripts/gates-macos.sh` (needs
 XcodeGen and `SLUICE_DERIVED_DATA`), `scripts/gates-windows.ps1` (on Windows,
-with .NET 10) and the GTK app inside `scripts/gates.sh` on Linux. Packages:
+with .NET 10) and `scripts/gates-linux.sh` (on Linux, with .NET 10). Packages:
 `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1`.
 
