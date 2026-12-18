@@ -9,8 +9,10 @@ mod pair_form;
 mod pair_state_kind;
 mod pair_view;
 mod sluice_bridge;
+mod sluice_updater;
 mod status_text;
 mod summary_view;
+mod update_offer_view;
 
 pub use activity_view::ActivityView;
 pub use bridge_error::BridgeError;
@@ -23,7 +25,9 @@ pub use pair_form::PairForm;
 pub use pair_state_kind::PairStateKind;
 pub use pair_view::PairView;
 pub use sluice_bridge::SluiceBridge;
+pub use sluice_updater::SluiceUpdater;
 pub use status_text::StatusText;
 pub use summary_view::SummaryView;
+pub use update_offer_view::UpdateOfferView;
 
 uniffi::setup_scaffolding!();

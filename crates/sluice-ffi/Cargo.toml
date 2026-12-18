@@ -12,6 +12,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 [dependencies]
 dirs.workspace = true
 sluice-service.workspace = true
+sluice-update.workspace = true
 thiserror.workspace = true
 uniffi.workspace = true
 

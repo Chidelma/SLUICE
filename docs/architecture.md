@@ -180,6 +180,7 @@ Each layer depends only on the layers below it.
 | Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
 | Service | `crates/sluice-service` | Rust | Pair settings, secret keys, drive ids and bucket claims, drive watching, a worker per pair, and each pair's status. |
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, upload or move to the deleted area with a limit on parallel work, update the record, empty old days. |
+| Updates | `crates/sluice-update` | Rust (reqwest, rustls) | Finds the newest GitHub release, picks this system's file, downloads it and checks it against the release's `SHA256SUMS.txt`. Talks only to GitHub's release addresses. |
 | Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
 | macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
 | Shared app code | `apps/shared` | C# | `SluiceBridge` (the C# bindings), `SluiceKit` (the tested model, strings, drive lists) and their tests, used by the Windows and Linux apps. |
@@ -394,6 +395,30 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     `scripts/package-linux.sh` publishes a self-contained app into
     `/usr/lib/sluice`. The Linux CI image has .NET 10. The macOS app and the
     Rust core do not change.)
+21. Update core. (Done. The owner asked for an Update button that installs
+    the newest version. Owner decisions: check at start and once a day,
+    install only when the user clicks, and trust a download when it matches
+    the release's `SHA256SUMS.txt` (no separate signing key).
+    `crates/sluice-update` reads
+    `https://api.github.com/repos/Chidelma/SLUICE/releases/latest`, compares
+    the tag (`vYY.WW.DD[-N]`) with the running version, and offers the asset
+    whose name ends with the app's suffix (`macos-universal.pkg`,
+    `win-<arch>.zip`, `linux-<arch>.deb` or `.tar.gz`). A missing release
+    means up to date; a development build (`0.1.0`) is older than any
+    release. Every request and redirect must go to `api.github.com`,
+    `github.com`, `objects.githubusercontent.com` or
+    `release-assets.githubusercontent.com` over HTTPS; a download is capped
+    at 1 GiB, written as `.part`, hashed while it is written, and deleted
+    when the hash does not match. The bridge's `SluiceUpdater` gives the
+    apps `check()` and `download()`; the running version comes from
+    `SLUICE_VERSION` at build time. Files go to the system cache folder
+    (`Sluice/updates`), which is emptied before each download.)
+22. Update button. (Next. Each app checks in the background, shows
+    "Update to vX" in its window and tray or menu bar menu, and installs on
+    click: macOS opens the downloaded package in Installer and quits,
+    Windows unpacks the zip next to the running copy and starts it, Linux
+    installs a `.deb` with `pkexec apt-get` or unpacks a `.tar.gz` next to
+    the running copy.)
 
 ## Open questions
 

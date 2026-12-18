@@ -8,6 +8,7 @@ members = [
     "crates/sluice-s3",
     "crates/sluice-service",
     "crates/sluice-test-server",
+    "crates/sluice-update",
     "crates/uniffi-bindgen",
 ]
 exclude = ["tools/uniffi-bindgen-cs"]
@@ -35,6 +36,8 @@ s3s-fs = "0.17"
 tokio = { version = "1", features = ["fs", "io-util", "rt", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
+sha2 = "0.10"
 tempfile = "3"
 thiserror = "2"
 uniffi = "=0.32.2"
@@ -45,6 +48,7 @@ sluice-ffi = { path = "crates/sluice-ffi" }
 sluice-s3 = { path = "crates/sluice-s3" }
 sluice-service = { path = "crates/sluice-service" }
 sluice-test-server = { path = "crates/sluice-test-server" }
+sluice-update = { path = "crates/sluice-update" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
