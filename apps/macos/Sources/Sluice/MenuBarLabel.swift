@@ -10,5 +10,6 @@ struct MenuBarLabel: View {
         Image(nsImage: MenuBarImage.image(for: start.model?.overall.kind ?? .needsAttention))
             .accessibilityLabel(start.model?.overall.headline ?? SluiceText.appName)
             .task { await start.model?.watch(busy: Self.busyRefresh, calm: Self.calmRefresh) }
+            .task { await start.updates?.watch() }
     }
 }

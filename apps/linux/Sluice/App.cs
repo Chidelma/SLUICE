@@ -40,9 +40,10 @@ public sealed class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) => CrashLog.Write(args.ExceptionObject);
         Dispatcher.UIThread.UnhandledException += (_, args) => CrashLog.Write(args.Exception);
         var model = OpenModel(out var failure);
-        var window = new MainWindow(model, failure, desktop);
+        var window = new MainWindow(model, failure, desktop, OpenUpdates());
         var tray = TrayIconController.Start(this, window, model, desktop);
         SingleInstance.Listen(window.ShowWindow);
+        RefreshLoginItem(AutostartEntry.ForUser());
         DispatcherTimer.Run(() => Refresh(window, tray), RefreshEvery);
         window.ShowAtStart(tray is null);
     }
@@ -61,10 +62,26 @@ public sealed class App : Application
         }
     }
 
+    private static UpdateModel? OpenUpdates()
+    {
+        try
+        {
+            return new UpdateModel(new SluiceUpdater(UpdateInstaller.AssetSuffix()), TimeProvider.System);
+        }
+        catch (UniffiException error)
+        {
+            CrashLog.Write(error);
+            return null;
+        }
+    }
+
+    private static void RefreshLoginItem(AutostartEntry entry) => entry.SetEnabled(entry.IsEnabled());
+
     private static bool Refresh(MainWindow window, TrayIconController? tray)
     {
+        _ = window.Updates?.CheckWhenDueAsync();
         window.Refresh();
-        tray?.Show(window.Overall);
+        tray?.Show(window.Overall, window.Updates?.Step ?? UpdateStep.Idle);
         return true;
     }
 }

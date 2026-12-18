@@ -19,6 +19,9 @@ struct MenuContentView: View {
         if let model = start.model {
             HeaderView(model: model)
             Divider()
+            if let updates = start.updates {
+                UpdateBar(updates: updates)
+            }
             MessageBanner(model: model)
             PairListView(model: model)
                 .frame(maxHeight: Self.listHeight)

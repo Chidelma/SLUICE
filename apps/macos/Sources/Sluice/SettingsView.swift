@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     private static let width: CGFloat = 380
     let launchAtLogin: LaunchAtLogin
+    let updates: UpdateModel?
 
     var body: some View {
         Form {
@@ -12,6 +13,9 @@ struct SettingsView: View {
                 if let message = launchAtLogin.message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
                 }
+            }
+            if let updates {
+                UpdateSection(updates: updates)
             }
         }
         .formStyle(.grouped)

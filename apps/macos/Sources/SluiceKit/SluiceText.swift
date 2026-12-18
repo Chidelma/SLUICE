@@ -1,5 +1,29 @@
 public enum SluiceText {
     public static let appName = "Sluice"
+    public static let checkForUpdates = "Check for Updates"
+    public static let checkingForUpdates = "Checking for updates…"
+    public static let updates = "Updates"
+    public static let installerDidNotOpen = "Sluice could not open the installer package."
+
+    public static func upToDate(_ version: String) -> String {
+        "Sluice is up to date (\(version))."
+    }
+
+    public static func updateTo(_ version: String) -> String {
+        "Update to \(version)"
+    }
+
+    public static func downloadingUpdate(_ version: String) -> String {
+        "Downloading \(version)…"
+    }
+
+    public static func installingUpdate(_ version: String) -> String {
+        "Installing \(version)…"
+    }
+
+    public static func runningVersion(_ version: String) -> String {
+        "Version \(version)"
+    }
     public static let addDrive = "Add Drive…"
     public static let addDriveTitle = "Add a Drive"
     public static let syncAll = "Sync All"

@@ -25,7 +25,7 @@ struct SluiceApp: App {
         }
         .defaultSize(width: 520, height: 420)
         Settings {
-            SettingsView(launchAtLogin: appDelegate.launchAtLogin)
+            SettingsView(launchAtLogin: appDelegate.launchAtLogin, updates: appDelegate.start.updates)
         }
     }
 }

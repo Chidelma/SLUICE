@@ -7,6 +7,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid ColumnSpacing="8">
@@ -30,6 +31,7 @@
                 <FontIcon Glyph="&#xE712;" FontSize="16" />
                 <Button.Flyout>
                     <MenuFlyout>
+                        <MenuFlyoutItem x:Name="UpdateItem" Click="OnUpdateClicked" />
                         <ToggleMenuFlyoutItem x:Name="LoginItem" Click="OnLoginClicked" />
                         <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Name="QuitItem" Click="OnQuitClicked" />
@@ -38,10 +40,12 @@
             </Button>
         </Grid>
         <InfoBar x:Name="Banner" Grid.Row="1" Severity="Warning" IsOpen="False" Closed="OnBannerClosed" />
-        <ScrollViewer x:Name="ListScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+        <Button x:Name="UpdateButton" Grid.Row="2" HorizontalAlignment="Stretch" Visibility="Collapsed"
+            Style="{StaticResource AccentButtonStyle}" Click="OnUpdateClicked" />
+        <ScrollViewer x:Name="ListScroller" Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PairList" Spacing="8" />
         </ScrollViewer>
-        <StackPanel x:Name="EmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+        <StackPanel x:Name="EmptyState" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
             Spacing="10" MaxWidth="320">
             <FontIcon Glyph="&#xE8F4;" FontSize="48" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <TextBlock x:Name="EmptyTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />

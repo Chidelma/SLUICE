@@ -1,13 +1,18 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Sluice.Kit;
 
 namespace Sluice;
 
 public static class Program
 {
     [STAThread]
-    public static int Main(string[] arguments) => Run(SingleInstance.TellRunningToShow(), arguments);
+    public static int Main(string[] arguments)
+    {
+        PreviousInstance.WaitForExit(arguments);
+        return Run(SingleInstance.TellRunningToShow(), arguments);
+    }
 
     public static AppBuilder BuildApp() => AppBuilder.Configure<App>().UsePlatformDetect();
 

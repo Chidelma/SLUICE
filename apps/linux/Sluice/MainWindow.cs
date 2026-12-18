@@ -27,17 +27,22 @@ public sealed class MainWindow : Window
     private readonly ScrollViewer listScroller = new();
     private readonly StackPanel emptyState;
     private readonly MessageBanner banner;
+    private readonly MenuItem updateItem = new() { Header = SluiceText.CheckForUpdates };
+    private readonly UpdateRow updateRow;
+    private readonly UpdateActions? updates;
     private readonly MenuItem loginItem = new() { Header = SluiceText.OpenAtLogin, ToggleType = MenuItemToggleType.CheckBox };
     private readonly Dictionary<string, PairRow> rows = [];
     private readonly List<string> rowIds = [];
     private IReadOnlyList<PairView>? shown;
     private bool pinned;
 
-    public MainWindow(SyncModel? model, string failure, IClassicDesktopStyleApplicationLifetime desktop)
+    public MainWindow(SyncModel? model, string failure, IClassicDesktopStyleApplicationLifetime desktop, UpdateModel? updateModel)
     {
         this.model = model;
         this.desktop = desktop;
         banner = new MessageBanner(() => model?.DismissMessage());
+        updates = ActionsFor(updateModel);
+        updateRow = new UpdateRow(ClickUpdate);
         emptyState = EmptyState.Make(OpenAddDrive, model is not null);
         Title = SluiceText.AppName;
         Icon = AppIcons.AppIcon;
@@ -51,6 +56,8 @@ public sealed class MainWindow : Window
         Refresh();
     }
 
+    public UpdateActions? Updates => updates;
+
     public OverallView Overall => model?.Overall ?? new OverallView(OverallKind.NeedsAttention, SluiceText.CannotStart);
 
     public void Refresh()
@@ -59,7 +66,10 @@ public sealed class MainWindow : Window
         headline.Text = Overall.Headline;
         ShowPairs(model?.Pairs ?? []);
         ShowMessage(model?.Message);
+        ShowUpdate(updates?.Step ?? UpdateStep.Idle);
     }
+
+    public System.Threading.Tasks.Task ClickUpdate() => updates?.ClickAsync() ?? System.Threading.Tasks.Task.CompletedTask;
 
     public void ShowWindow()
     {
@@ -139,13 +149,15 @@ public sealed class MainWindow : Window
 
     private Grid Assemble()
     {
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), RowSpacing = AppStyle.Spacing, Margin = new Thickness(Edge) };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*"), RowSpacing = AppStyle.Spacing, Margin = new Thickness(Edge) };
         root.Children.Add(Header());
         Grid.SetRow(banner.Root, 1);
         root.Children.Add(banner.Root);
+        Grid.SetRow(updateRow.Root, 2);
+        root.Children.Add(updateRow.Root);
         listScroller.Content = pairList;
-        Grid.SetRow(listScroller, 2);
-        Grid.SetRow(emptyState, 2);
+        Grid.SetRow(listScroller, 3);
+        Grid.SetRow(emptyState, 3);
         root.Children.Add(listScroller);
         root.Children.Add(emptyState);
         return root;
@@ -192,7 +204,9 @@ public sealed class MainWindow : Window
         quit.Click += (_, _) => AppExit.Quit(model, desktop);
         loginItem.IsChecked = AutostartEntry.ForUser().IsEnabled();
         loginItem.Click += (_, _) => ToggleLogin();
-        button.Flyout = new MenuFlyout { Items = { loginItem, new Separator(), quit } };
+        updateItem.IsVisible = updates is not null;
+        updateItem.Click += async (_, _) => await ClickUpdate();
+        button.Flyout = new MenuFlyout { Items = { updateItem, loginItem, new Separator(), quit } };
         return button;
     }
 
@@ -221,6 +235,16 @@ public sealed class MainWindow : Window
     {
         await new AddDriveDialog(model!).ShowAsync(this);
         Refresh();
+    }
+
+    private UpdateActions? ActionsFor(UpdateModel? updateModel) =>
+        updateModel is null ? null : new UpdateActions(updateModel, UpdateInstaller.InstallAsync, banner.Show, () => AppExit.Quit(model, desktop));
+
+    private void ShowUpdate(UpdateStep step)
+    {
+        updateRow.Show(step);
+        updateItem.Header = step.MenuText;
+        updateItem.IsEnabled = !step.IsBusy;
     }
 
     private void ShowFailure(string failure)

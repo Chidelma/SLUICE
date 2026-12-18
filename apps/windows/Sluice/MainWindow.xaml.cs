@@ -21,15 +21,17 @@ public sealed partial class MainWindow : Window
     private readonly ReopenGuard reopenGuard = new(TimeProvider.System);
     private readonly OverlappedPresenter presenter = OverlappedPresenter.Create();
     private readonly FocusWatch focusWatch;
+    private readonly UpdateActions? updates;
     private bool pinned;
     private IReadOnlyList<PairView> shown = [];
     private readonly Dictionary<string, PairRow> rows = [];
     private readonly List<string> rowIds = [];
 
-    public MainWindow(SyncModel? model, string failure)
+    public MainWindow(SyncModel? model, string failure, UpdateModel? updateModel)
     {
         this.model = model;
         InitializeComponent();
+        updates = ActionsFor(updateModel);
         focusWatch = new FocusWatch(HideAfterLeaving);
         ConfigurePresenter();
         ResizeForDisplay();
@@ -41,6 +43,8 @@ public sealed partial class MainWindow : Window
         Refresh();
     }
 
+    public UpdateActions? Updates => updates;
+
     public OverallView Overall => model?.Overall ?? new OverallView(OverallKind.NeedsAttention, SluiceText.CannotStart);
 
     public void Refresh()
@@ -49,7 +53,10 @@ public sealed partial class MainWindow : Window
         Headline.Text = Overall.Headline;
         ShowPairs(model?.Pairs ?? []);
         ShowMessage(model?.Message);
+        ShowUpdate(updates?.Step ?? UpdateStep.Idle);
     }
+
+    public System.Threading.Tasks.Task ClickUpdate() => updates?.ClickAsync() ?? System.Threading.Tasks.Task.CompletedTask;
 
     public void ShowWindow()
     {
@@ -130,6 +137,8 @@ public sealed partial class MainWindow : Window
         EmptyAddButton.Content = SluiceText.AddDrive;
         ToolTipService.SetToolTip(SyncAllButton, SluiceText.SyncAll);
         ToolTipService.SetToolTip(MoreButton, SluiceText.More);
+        UpdateItem.Text = SluiceText.CheckForUpdates;
+        UpdateItem.Visibility = updates is null ? Visibility.Collapsed : Visibility.Visible;
         LoginItem.Text = SluiceText.LaunchAtLogin;
         LoginItem.IsChecked = RunKeyLoginItem.IsEnabled();
         QuitItem.Text = SluiceText.Quit;
@@ -138,6 +147,26 @@ public sealed partial class MainWindow : Window
         AddButton.IsEnabled = model is not null;
         SyncAllButton.IsEnabled = model is not null;
     }
+
+    private UpdateActions? ActionsFor(UpdateModel? updateModel) =>
+        updateModel is null ? null : new UpdateActions(updateModel, WindowsUpdateInstaller.InstallAsync, ShowUpdateMessage, () => AppExit.Quit(model));
+
+    private void ShowUpdateMessage(string message)
+    {
+        Banner.Message = message;
+        Banner.IsOpen = true;
+    }
+
+    private void ShowUpdate(UpdateStep step)
+    {
+        UpdateButton.Visibility = step.ShowsUpdate ? Visibility.Visible : Visibility.Collapsed;
+        UpdateButton.Content = step.Text;
+        UpdateButton.IsEnabled = step.CanInstall;
+        UpdateItem.Text = step.MenuText;
+        UpdateItem.IsEnabled = !step.IsBusy;
+    }
+
+    private async void OnUpdateClicked(object sender, RoutedEventArgs args) => await ClickUpdate();
 
     private void ShowFailure(string failure)
     {

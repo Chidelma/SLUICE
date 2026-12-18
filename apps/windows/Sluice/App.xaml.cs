@@ -25,8 +25,10 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        PreviousInstance.WaitForExit(Environment.GetCommandLineArgs());
         var model = OpenModel(out var failure);
-        window = new MainWindow(model, failure);
+        window = new MainWindow(model, failure, OpenUpdates());
+        RunKeyLoginItem.SetEnabled(RunKeyLoginItem.IsEnabled());
         Tray = model is null ? null : StartTray(window, model);
         Timer = StartTimer(window, Tray);
         ShowAtStart(window, Tray is null);
@@ -68,10 +70,24 @@ public partial class App : Application
         return refresh;
     }
 
+    private static UpdateModel? OpenUpdates()
+    {
+        try
+        {
+            return new UpdateModel(new SluiceUpdater(WindowsUpdateInstaller.AssetSuffix()), TimeProvider.System);
+        }
+        catch (UniffiException error)
+        {
+            CrashLog.Write(error);
+            return null;
+        }
+    }
+
     private static void Refresh(MainWindow mainWindow, TrayIconController? trayIcon)
     {
+        _ = mainWindow.Updates?.CheckWhenDueAsync();
         mainWindow.Refresh();
-        trayIcon?.Show(mainWindow.Overall);
+        trayIcon?.Show(mainWindow.Overall, mainWindow.Updates?.Step ?? UpdateStep.Idle);
     }
 
     private static void ShowAtStart(MainWindow mainWindow, bool withoutTray)

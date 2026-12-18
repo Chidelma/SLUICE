@@ -63,4 +63,14 @@ public static class SluiceText
     public const string Clashes = "Skipped: names that differ only in case";
     public const string Problems = "Problems";
     public const string CannotStart = "Sluice could not start";
+    public const string CheckForUpdates = "Check for Updates";
+    public const string CheckingForUpdates = "Checking for updates…";
+
+    public static string UpToDate(string version) => $"Sluice is up to date ({version}).";
+
+    public static string UpdateTo(string version) => $"Update to {version}";
+
+    public static string DownloadingUpdate(string version) => $"Downloading {version}…";
+
+    public static string InstallingUpdate(string version) => $"Installing {version}…";
 }

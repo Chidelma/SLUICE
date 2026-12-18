@@ -413,12 +413,21 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
     apps `check()` and `download()`; the running version comes from
     `SLUICE_VERSION` at build time. Files go to the system cache folder
     (`Sluice/updates`), which is emptied before each download.)
-22. Update button. (Next. Each app checks in the background, shows
-    "Update to vX" in its window and tray or menu bar menu, and installs on
-    click: macOS opens the downloaded package in Installer and quits,
-    Windows unpacks the zip next to the running copy and starts it, Linux
-    installs a `.deb` with `pkexec apt-get` or unpacks a `.tar.gz` next to
-    the running copy.)
+22. Update button. (Done. Each app checks at start and then once a day,
+    shows "Update to vX" as a button in its window and as a menu item in
+    its tray or menu bar menu, and installs only on click. A click with no
+    update offered checks now and says "Sluice is up to date". macOS opens
+    the downloaded package in Installer and quits (the Settings window shows
+    the running version and a **Check for Updates** button). Windows unpacks
+    the zip into a new folder next to the running copy, starts the new copy
+    with `--after <pid>` and quits; the new copy waits for the old one to
+    exit before it opens the sync record, and points the login item at
+    itself. Linux installs a `.deb` with `pkexec apt-get install` when it
+    runs from `/usr/lib/sluice`, else unpacks the `.tar.gz` the same way as
+    Windows. The update steps, the daily timer, the folder installer and the
+    `--after` wait are in the shared `SluiceKit` (C#) and the macOS
+    `SluiceKit` (Swift), with tests. The button has nothing to offer until
+    the first release is published.)
 
 ## Open questions
 

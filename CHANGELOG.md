@@ -10,6 +10,11 @@
 
 ### Changed
 
+- Sluice can update itself. It checks GitHub for a newer release at start
+  and once a day, and shows **Update to vX** in its window and its tray or
+  menu bar menu. Nothing is downloaded until you click it. The download is
+  checked against the release's `SHA256SUMS.txt` before it is installed.
+  **Check for Updates** checks at once.
 - The Linux app is rebuilt with Avalonia, the same C# toolkit family as
   OrchardScreen, so it shares its model and text with the Windows app. It
   no longer needs GTK 4. A tray click opens or closes the window, starting
