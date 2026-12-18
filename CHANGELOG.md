@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, the **Refresh** button next to the drive list in **Add Drive**
+  and **Copy to a New Drive** is no longer cut off: the list and the button
+  now share the dialog's width.
+
 ### Changed
 
 - When the bucket you name does not exist yet, Sluice creates it when you
