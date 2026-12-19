@@ -1,59 +1,34 @@
 # Sluice
 
-Sluice keeps an external drive or a network share in step with a bucket on
-any S3-compatible storage service that you choose and pay for yourself. Each
-drive has its own
-bucket, and you can pair as many drives as you like.
+Sluice is a file server for your own network. It shows the drives of one
+computer in the web browser, like Finder and File Explorer, and serves each
+shared drive to S3 apps as one bucket. It can also keep a copy of a drive in
+a bucket on any S3-compatible storage service that you choose and pay for
+yourself.
 
-It runs from the menu bar on macOS, the notification area on Windows and the
-tray on Linux. Android and iOS may come later.
+There is no sign-in: run it behind your VPN or on your private network.
 
 A sluice is a controlled channel between two bodies of water. Sluice is a
-controlled, visible channel between your files and your bucket.
+controlled, visible channel between your files and your buckets.
 
 ## Status
 
-The sync core, the S3 client, the drive scanner, the background service and
-native apps for macOS, Windows and Linux are built, with packages for each.
-Sluice is a one-way mirror from the drive to the bucket. No release has been published yet, and the
-packages are not signed. See
+Sluice is a web server, `sluice-server`. The web page, the S3 API, connected
+buckets and mirrors are built. No release has been published yet, and there
+are no packages yet. The plan and its slices are in
+[docs/web-plan.md](docs/web-plan.md); the parts are described in
 [docs/architecture.md](docs/architecture.md).
-
-Sluice is becoming a web app: one server that shows the drives of its machine
-in the browser (like Finder and File Explorer) and serves each shared drive to
-S3 tools as one bucket. The plan and its slices are in
-[docs/web-plan.md](docs/web-plan.md). Slices W1 (the server and the empty page),
-W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews), W7 (uploads and downloads), W8 (search), W9 (reading drives through the S3 API) and W10 (writing through the S3 API) are built.
 
 ## Using Sluice
 
-1. Connect an external drive or a network share, open Sluice and choose
-   **Add Drive**.
-2. Choose the drive, then enter the endpoint (for example
-   `https://s3.us-east-1.amazonaws.com` or your own MinIO address), the
-   region, the bucket and an access key. The whole drive syncs with the
-   whole bucket.
-3. Choose **Test Connection**, then **Add**.
-
-If the bucket does not exist yet, Sluice creates it when you choose
-**Add**, in the region you entered. An existing bucket must be empty the
-first time. Sluice copies in one direction
-only, from the drive to the bucket. It syncs when a file changes on the
-drive, every five minutes, and when you choose **Sync Now**. A file you
-delete from the drive moves to `.sluice-deleted/` in the bucket and stays
-there for 30 days. If a pass would remove most files, Sluice waits until you
-choose **Allow the Deletes**. When the drive is unplugged, Sluice waits for
-it. You can rename the drive: Sluice knows it by an id file, not by its
-name.
-
-If a drive breaks, connect a new, empty drive and choose **Restore to a New
-Drive…** for that drive in Sluice. Sluice copies the backup from the bucket
-to the new drive, and from then on the new drive takes the old one's place.
-If the restore stops halfway, choose it again: Sluice goes on where it
-stopped.
-
-The secret key is kept in the system's secret store (Keychain, Credential
-Manager or the Secret Service), never in a file.
+1. List the drives to share in `server.json` (see **Building** below), and
+   start `sluice-server`.
+2. Open the address it prints in a browser. The sidebar lists every drive of
+   the server's computer; shared drives open like folders in Finder or File
+   Explorer. Drag files in to upload them, and use the menus to copy, move,
+   rename, preview, search and download.
+3. S3 apps and tools reach each shared drive as a bucket at the S3 address
+   the server prints (see **Using the web server with S3 apps**).
 
 ## Connected buckets in the web page
 
@@ -120,6 +95,9 @@ Notes:
   bucket and are removed from there after 30 days.
 - The drive's own Trash (`.sluice-trash`) and Sluice's work files are not
   copied.
+- When the drive is unplugged, the mirror waits for it. You can rename the
+  drive: Sluice knows it by its `.sluice-drive` id file, not by its name. A
+  restore that stops can be started again and goes on where it stopped.
 - A bucket that holds a mirror cannot be disconnected, and Paste into it is
   refused: copy to the drive instead.
 - Only the server computer can start, pause, stop or restore a mirror.
@@ -185,16 +163,13 @@ How a drive differs from a cloud bucket:
    in the bucket for 30 days.
 4. Folders that can be rebuilt (`.git`, `node_modules`, build output) are
    ignored by default.
-5. One Rust core does all the syncing; each system gets a native app on top.
+5. One Rust server does everything; the browser is the only app.
 
 ## Stack
 
-- Rust for the sync core, shared by every system.
-- SwiftUI on macOS, WinUI 3 (C#) on Windows, Avalonia (C#) on Linux. The
-  Windows and Linux apps share their model and strings (`apps/shared`).
-- Web app: `sluice-server` (Rust, axum) serves the page built with KWYCKR
-  (`web/`) from DuVay web components, pinned at a `develop` commit in
-  `web/vendor/duvay.json`.
+- Rust for the server, the S3 API, the sync core and the S3 client.
+- The web page is built with KWYCKR (`web/`) from DuVay web components,
+  pinned at a `develop` commit in `web/vendor/duvay.json`.
 
 ## Building
 
@@ -203,11 +178,7 @@ How a drive differs from a cloud bucket:
 ```
 
 This runs `cargo fmt`, `cargo clippy`, the tests (`cargo nextest`) and
-`cargo doc`. The apps have their own gates: `scripts/gates-macos.sh` (needs
-XcodeGen and `SLUICE_DERIVED_DATA`), `scripts/gates-windows.ps1` (on Windows,
-with .NET 10) and `scripts/gates-linux.sh` (on Linux, with .NET 10). Packages:
-`scripts/package-macos.sh`, `scripts/package-linux.sh` and
-`scripts/package-windows.ps1`.
+`cargo doc`. On Windows, `scripts/gates.ps1` runs the same steps.
 
 The web page: `scripts/gates-web.sh` runs its tests and builds it with
 KWYCKR (`KWYCKR_BIN` names the `kwyckr` program). `scripts/web-duvay.sh`

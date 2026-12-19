@@ -3,18 +3,14 @@ resolver = "3"
 members = [
     "crates/sluice-core",
     "crates/sluice-engine",
-    "crates/sluice-ffi",
     "crates/sluice-files",
     "crates/sluice-local",
     "crates/sluice-s3",
     "crates/sluice-server",
     "crates/sluice-service",
     "crates/sluice-test-server",
-    "crates/sluice-update",
     "crates/sluice-volumes",
-    "crates/uniffi-bindgen",
 ]
-exclude = ["tools/uniffi-bindgen-cs"]
 
 [workspace.package]
 version = "0.1.0"
@@ -39,21 +35,17 @@ s3s-fs = "0.17"
 tokio = { version = "1", features = ["fs", "io-util", "rt", "macros", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
 sha2 = "0.10"
 tempfile = "3"
 thiserror = "2"
-uniffi = "=0.32.2"
 sluice-core = { path = "crates/sluice-core" }
 sluice-local = { path = "crates/sluice-local" }
 sluice-engine = { path = "crates/sluice-engine" }
-sluice-ffi = { path = "crates/sluice-ffi" }
 sluice-files = { path = "crates/sluice-files" }
 sluice-s3 = { path = "crates/sluice-s3" }
 sluice-server = { path = "crates/sluice-server" }
 sluice-service = { path = "crates/sluice-service" }
 sluice-test-server = { path = "crates/sluice-test-server" }
-sluice-update = { path = "crates/sluice-update" }
 sluice-volumes = { path = "crates/sluice-volumes" }
 zip = { version = "9.10", default-features = false }
 

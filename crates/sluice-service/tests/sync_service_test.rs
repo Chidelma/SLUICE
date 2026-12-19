@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use sluice_core::RelativePath;
 use sluice_service::{
-    AnyFolder, BucketState, ChangeKind, DriveMarker, ExternalDrives, MemorySecrets, PairSetup,
-    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
+    AnyFolder, BucketState, ChangeKind, DriveMarker, MemorySecrets, PairSetup, PairState,
+    PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -298,19 +298,6 @@ fn settings_are_saved_as_a_file() {
     assert_eq!(saved[0].bucket, TestServer::BUCKET);
     let text = fs::read_to_string(fixture.data.path().join("pairs.json")).unwrap();
     assert!(!text.contains(TestServer::SECRET));
-}
-
-#[test]
-fn a_folder_is_not_an_external_drive() {
-    let fixture = Fixture::start();
-    let service = SyncService::open(
-        fixture.data.path(),
-        fixture.secrets.clone(),
-        Arc::new(ExternalDrives),
-    )
-    .unwrap();
-    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
-    assert!(matches!(result, Err(ServiceError::NotADrive(_))));
 }
 
 #[test]

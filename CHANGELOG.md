@@ -90,70 +90,31 @@
 - The web page sidebar scrolls by itself when it is taller than the window,
   so the file list no longer moves with it.
 
-- On Windows, the **Refresh** button next to the drive list in **Add Drive**
-  and **Copy to a New Drive** is no longer cut off: the list and the button
-  now share the dialog's width.
-
 ### Changed
 
-- Sluice can update itself. It checks GitHub for a newer release at start
-  and once a day, and shows **Update to vX** in its window and its tray or
-  menu bar menu. Nothing is downloaded until you click it. The download is
-  checked against the release's `SHA256SUMS.txt` before it is installed.
-  **Check for Updates** checks at once.
-- The Linux app is rebuilt with Avalonia, the same C# toolkit family as
-  OrchardScreen, so it shares its model and text with the Windows app. It
-  no longer needs GTK 4. A tray click opens or closes the window, starting
-  Sluice again shows the running window, and the tray icon is the Sluice
-  logo with a dot in the status color.
-- When the bucket you name does not exist yet, Sluice creates it when you
-  add the drive. **Test Connection** says that the bucket will be created,
-  and creates nothing.
-- On Windows, Sluice opens as a pop-up next to the taskbar: a tray click
-  opens or closes it, and it hides when you switch to another app. On Linux
-  a tray click opens or closes the window, and it hides when you switch to
-  another app, but not while one of its own dialogs is open.
-- The interface follows Swarx more closely: the Windows window is sized for
-  the display's scaling, drive rows update in place during a sync (open
-  menus stay open), only the status icon is colored, the action button is
-  named "Actions for <drive>", Cmd+Q and Ctrl+Q quit, macOS checks less
-  often when nothing syncs, and macOS has a Settings window for Open at
-  Login.
-- Sluice has its own logo: a drive at the bottom with steps rising to a
-  bucket. It is the app icon on macOS, Windows and Linux. The macOS menu bar
-  shows the logo with a small mark while syncing, paused or when something
-  needs a look; the Windows tray shows the logo with a colored dot.
-- On Windows, status colors come from the Windows theme, so they stay easy to
-  read in dark mode.
-- Each drive's menu has **Recent Activity…**, a list of the last 50 files
-  that were uploaded, copied to the drive, moved to the deleted area or
-  failed, with when it happened.
-- Network shares (for example NFS or SMB shares, or mapped drive letters on
-  Windows) can be paired, as well as external drives.
-- On Windows, Sluice looks for a drive only on local, removable and network
-  drive letters, and no longer shows Windows' "no disk in the drive" message
-  while it looks.
+- Sluice is now a web server with a Finder-style web page. The native apps
+  (the macOS menu bar app and the Windows and Linux tray apps), their
+  updater and their packages are removed; mirrors in the web page replace
+  them.
 - Sluice saves each disk's own id. If a drive's `.sluice-drive` file is lost,
-  the pair shows "Check the drive" and **Use This Drive** puts it back.
+  the mirror shows "Check the drive" and **Use this drive** puts it back.
 - More short-lived files are ignored: downloads in progress, `.tmp` and
   `.temp` files, LibreOffice and Excel temporary files, Google Drive's
   temporary folders, and on Windows files marked temporary or system.
-- Started again from scratch: a Rust core with native apps (SwiftUI, WinUI 3,
-  GTK 4) replaces the Go and Fyne code.
-
+- Started again from scratch: a Rust core and a web server replace the Go and
+  Fyne code.
 - Sluice is now a one-way mirror from the drive to the bucket. Files deleted
   from the drive move to `.sluice-deleted/` in the bucket and are removed
   after 30 days. Nothing is downloaded, and there are no conflict copies.
-- Pairing needs an empty bucket, or the bucket this drive used before. The
+- A mirror needs an empty bucket, or the bucket this drive used before. The
   drive and the bucket share an id, so a drive is found again under a new
   name, and a bucket is never synced from the wrong drive.
-- A pair is now one external drive and one whole bucket. Folders, the system
-  disk and folders inside a bucket can no longer be chosen, and a bucket can
-  belong to only one drive.
+- A mirror is one shared drive and one whole bucket. Folders inside a bucket
+  can no longer be chosen, and a bucket can belong to only one drive.
 
 ### Added
 
-- Restore to a New Drive: copy the backup from the bucket to a new, empty
+- Restore to a new drive: copy the backup from the bucket to a new, empty
   drive, which then takes the old drive's place. A restore that stops can
   start again where it stopped.
 - A missing drive shows "Drive not connected" instead of syncing, found by the
@@ -164,14 +125,7 @@
   rebuildable folders, system files and lock files.
 - `sluice-engine`: sync passes with a delete guard, case-clash detection, change checks before every action, and a
   limit on parallel transfers.
-- Windows app (WinUI 3 with a notification area icon).
-- Packages for each system (macOS installer, Linux `.deb` and `.tar.gz`,
-  Windows `.zip`) and a release workflow driven by this changelog.
-- macOS menu bar app (SwiftUI) and Linux app (GTK 4 with a tray icon): see
-  each folder's state, sync now, pause, allow large deletes, add and remove
-  folders, and open at login.
-- `sluice-ffi`: the bridge the apps share, with status text in plain English
-  and one check for the "add a folder" form.
+- A release workflow driven by this changelog.
 - `sluice-service`: pairs of folder and bucket with saved settings, secret keys
   in the system's secret store, syncing on folder changes and on a timer,
   pause and resume, and approval for large deletes.

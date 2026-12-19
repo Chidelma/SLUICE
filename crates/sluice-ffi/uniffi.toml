@@ -1,4 +1,0 @@
-[bindings.csharp]
-namespace = "Sluice.Bridge"
-cdylib_name = "sluice_ffi"
-access_modifier = "public"

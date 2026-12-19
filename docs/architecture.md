@@ -2,21 +2,19 @@
 
 ## What Sluice does
 
-Sluice copies an external drive or a network share to a bucket on an
-S3-compatible service, in
-one direction only: the drive is the truth, and the bucket is its mirror.
-You choose both ends:
+Sluice is a web server, `sluice-server`. It shows the drives of its computer
+in the browser, serves each shared drive to S3 apps as one bucket, opens
+connected buckets on other S3 services, and mirrors a shared drive to a
+connected bucket in one direction only: the drive is the truth, and the
+bucket is its mirror. You choose both ends:
 
-- the **drive**: a whole external drive (USB disk, SD card) or a whole
-  network share (an NFS or SMB share mounted in `/Volumes` on macOS, under
-  `/media`, `/run/media` or `/mnt` on Linux, or a mapped drive letter on
-  Windows). Folders and the system disk cannot be chosen;
+- the **drive**: a whole drive listed in the server's `server.json`;
 - the **bucket**: an S3-compatible endpoint and a whole bucket, with your own
-  credentials.
+  credentials, connected in the web page.
 
-One drive and one bucket together are a **sync pair**. Each drive has its own
-bucket, and one computer can have many pairs. Sluice runs from the menu bar
-(macOS), the notification area (Windows) or the tray (Linux).
+One drive and one bucket together are a **mirror** (a **sync pair** in the
+code). Each drive has its own bucket, and one server can run many mirrors.
+Only the server computer itself can start, change or stop a mirror.
 
 ## The right bucket for the right drive
 
@@ -64,7 +62,7 @@ the pair; it is taken from the drive's name once, when the drive is added.
 When a drive breaks, the user connects a new, empty drive and chooses
 **Restore to a New Drive…** for the pair. Sluice then:
 
-1. checks that the new drive is an external drive, is empty (system files
+1. checks that the new drive is a shared drive people can change, is empty (system files
    such as `.Spotlight-V100` or `System Volume Information` do not count) and
    is not used by another pair, and writes `.sluice-restore` with the pair's
    id to it;
@@ -180,17 +178,20 @@ Each layer depends only on the layers below it.
 | Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
 | Service | `crates/sluice-service` | Rust | Pair settings, secret keys, drive ids and bucket claims, drive watching, a worker per pair, and each pair's status. |
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, upload or move to the deleted area with a limit on parallel work, update the record, empty old days. |
-| Updates | `crates/sluice-update` | Rust (reqwest, rustls) | Finds the newest GitHub release, picks this system's file, downloads it and checks it against the release's `SHA256SUMS.txt`. Talks only to GitHub's release addresses. |
-| Bridge | `crates/sluice-ffi` | Rust (UniFFI) | Exposes the engine to Swift and C#. |
-| macOS app | `apps/macos` | SwiftUI, AppKit for the menu bar item | Menu bar item, status window, settings. |
-| Shared app code | `apps/shared` | C# | `SluiceBridge` (the C# bindings), `SluiceKit` (the tested model, strings, drive lists) and their tests, used by the Windows and Linux apps. |
-| Windows app | `apps/windows` | C#, WinUI 3 | Notification area icon, status window, settings. |
-| Linux app | `apps/linux` | C#, Avalonia 12 | Tray item (StatusNotifierItem), status window, settings. |
+| Files | `crates/sluice-files` | Rust | File actions on a shared drive: names, the drive's Trash, safe writes. |
+| Volumes | `crates/sluice-volumes` | Rust | Lists the drives of the computer with their kind and free space. |
+| Server | `crates/sluice-server` | Rust (axum) | The web API, the S3 API for shared drives, connected buckets, copies between drives and buckets, and mirrors (it runs the service in `server-mirrors/`). |
+| Web page | `web/` | KWYCKR, DuVay web components | The Finder-style page in the browser. |
 
 Credentials live in the system's secret store (Keychain, Windows Credential
 Manager, Secret Service), never in the record or in settings files.
 
 ## Slices
+
+Slices 6 to 9, 16 to 18 and 20 to 22 below built the native apps (macOS,
+Windows, Linux), their packages and their updater. W12 removed them on
+2026-12-19 (the owner's decision); the web page replaces them, and git
+history keeps the old code.
 
 The web app has its own plan and slices (W1 to W12) in
 [web-plan.md](web-plan.md).
@@ -444,4 +445,5 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   bucket; a full drive shows up as failed files.
 - A file that Windows marks as temporary or system after it was uploaded is
   moved to the deleted area, because the bucket side cannot see that mark.
-- Signing and notarizing the macOS package and signing the Windows app.
+- Signing the server packages, and how the server keeps bucket secret keys
+  on a Mac, where an unsigned update loses keychain access (decided in W13).
