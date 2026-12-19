@@ -13,6 +13,8 @@ to Sluice.
   the shared C# kit also build on the Mac with .NET 10; the Linux lane runs
   `scripts/gates-linux.sh`. `~/.local/share/sluice-ci/linux-dev.zsh <worktree> <log> '<command>'`
   runs one command in the Linux image for quick checks.
+- The web page (`web/`, KWYCKR and DuVay): `./scripts/gates-web.sh` on the Mac.
+  The plan for the web app is `docs/web-plan.md`.
 - The Windows app builds only on Windows: the Windows lane
   (`~/.local/share/sluice-ci/windows-lane.zsh`) runs `scripts/gates-windows.ps1`
   after the Rust gates.

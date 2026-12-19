@@ -1,0 +1,4 @@
+.finder { display: flex; flex-wrap: wrap; min-height: 100vh; }
+.finder-main { display: flex; flex: 999 1 560px; flex-direction: column; min-width: 0; }
+.finder-content { display: flex; flex: 1; align-items: center; justify-content: center; padding: 2rem; }
+@media (max-width: 47.99rem) { .finder { flex-direction: column; flex-wrap: nowrap; } }

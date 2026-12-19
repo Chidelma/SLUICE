@@ -1,0 +1,11 @@
+{
+  "name": "sluice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "yckr --kw serve",
+    "bundle": "yckr --kw bundle",
+    "preview": "yckr --kw preview --watch",
+    "test": "yckr --kw test --coverage"
+  }
+}

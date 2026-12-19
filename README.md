@@ -19,6 +19,12 @@ Sluice is a one-way mirror from the drive to the bucket. No release has been pub
 packages are not signed. See
 [docs/architecture.md](docs/architecture.md).
 
+Sluice is becoming a web app: one server that shows the drives of its machine
+in the browser (like Finder and File Explorer) and serves each shared drive to
+S3 tools as one bucket. The plan and its slices are in
+[docs/web-plan.md](docs/web-plan.md). Slice W1 (the server and the empty page)
+is built.
+
 ## Using Sluice
 
 1. Connect an external drive or a network share, open Sluice and choose
@@ -64,6 +70,9 @@ Manager or the Secret Service), never in a file.
 - Rust for the sync core, shared by every system.
 - SwiftUI on macOS, WinUI 3 (C#) on Windows, Avalonia (C#) on Linux. The
   Windows and Linux apps share their model and strings (`apps/shared`).
+- Web app: `sluice-server` (Rust, axum) serves the page built with KWYCKR
+  (`web/`) from DuVay web components, pinned at a `develop` commit in
+  `web/vendor/duvay.json`.
 
 ## Building
 
@@ -77,6 +86,14 @@ XcodeGen and `SLUICE_DERIVED_DATA`), `scripts/gates-windows.ps1` (on Windows,
 with .NET 10) and `scripts/gates-linux.sh` (on Linux, with .NET 10). Packages:
 `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1`.
+
+The web page: `scripts/gates-web.sh` runs its tests and builds it with
+KWYCKR (`KWYCKR_BIN` names the `kwyckr` program). `scripts/web-duvay.sh`
+rebuilds the DuVay files from the pinned commit. To try it:
+
+```sh
+cargo run -p sluice-server -- --web web/dist/web --listen 127.0.0.1:8080
+```
 
 ## License
 

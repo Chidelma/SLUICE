@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- A first web version: `sluice-server` shows an empty Finder-style page in the
+  browser. It listens only on loopback, private network or VPN addresses,
+  answers only its own host names and refuses requests from other web sites.
+
 ### Fixed
 
 - On Windows, the **Refresh** button next to the drive list in **Add Drive**

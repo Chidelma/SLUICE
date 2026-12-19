@@ -192,6 +192,10 @@ Manager, Secret Service), never in the record or in settings files.
 
 ## Slices
 
+The web app has its own plan and slices (W1 to W12) in
+[web-plan.md](web-plan.md).
+
+
 0. Rust workspace, `sluice-core` (safe paths, sync decisions, sync record
    file), and the gates. (Done.)
 1. Remote: `sluice-s3` lists a prefix, uploads, downloads and deletes, tested

@@ -1,0 +1,45 @@
+{
+  "name": "Sluice",
+  "short_name": "Sluice",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/shared/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "tac": {
+    "scripts": [
+      "/shared/vendor/duvay/duvay.min.js"
+    ],
+    "scriptSources": {
+      "/shared/vendor/duvay/duvay.min.js": {
+        "package": "@d31ma/duvay-css",
+        "version": "26.46.03+3b6cd5d",
+        "license": "MIT",
+        "sha256": "bde2d4f51a9fdf99c6b5eb596bac97c22e63f52cf247397f781428f68a9e90f7"
+      }
+    },
+    "styles": [
+      "/shared/vendor/duvay/duvay.min.css",
+      "/shared/styles/app.css"
+    ],
+    "styleSources": {
+      "/shared/styles/app.css": {
+        "kind": "foundation"
+      },
+      "/shared/vendor/duvay/duvay.min.css": {
+        "kind": "vendor",
+        "package": "@d31ma/duvay-css",
+        "version": "26.46.03+3b6cd5d",
+        "license": "MIT",
+        "sha256": "deee501587da061fb3c46b14504736e3015b869b3cf6855558ba366a68b25b6e"
+      }
+    },
+    "blockingScripts": [
+      "/shared/scripts/ThemeDefault.js"
+    ]
+  }
+}

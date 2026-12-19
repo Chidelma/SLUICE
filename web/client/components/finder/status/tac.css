@@ -1,0 +1,1 @@
+.finder-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 0.375rem 1rem; border-top: 1px solid var(--w-border); font-size: 0.8125rem; color: var(--w-text-muted); }
