@@ -29,4 +29,6 @@ pub struct CommandLine {
     pub hosts: Vec<String>,
     #[arg(long)]
     pub config: Option<PathBuf>,
+    #[arg(long, hide = true)]
+    pub service: bool,
 }

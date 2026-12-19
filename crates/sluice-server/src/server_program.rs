@@ -11,7 +11,8 @@ use sluice_service::{SecretFile, SecretStore};
 
 use crate::{
     AddressRule, BucketBoard, CommandLine, ConfigFile, DriveCatalog, MirrorHost, PrefixedSecrets,
-    S3App, ServerError, ServerOptions, ServerState, StoreSecrets, VolumeSource, WebApp,
+    S3App, ServerError, ServerOptions, ServerState, ServiceHost, StopSignal, StoreSecrets,
+    VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -19,10 +20,10 @@ pub struct ServerProgram;
 impl ServerProgram {
     pub fn run() -> ExitCode {
         let line = CommandLine::parse();
-        Self::exit_code(Self::serve(line))
+        Self::exit_code(Self::start(line))
     }
 
-    fn serve(line: CommandLine) -> Result<(), ServerError> {
+    pub fn serve(line: CommandLine, stop: StopSignal) -> Result<(), ServerError> {
         let config_path = line.config.clone().unwrap_or_else(ConfigFile::usual_path);
         let config = ConfigFile::load(&config_path)?;
         let options = ServerOptions::chosen(line, &config, config_path.clone());
@@ -39,10 +40,21 @@ impl ServerProgram {
         let slot = state.mirror_slot();
         std::thread::spawn(move || Self::open_mirrors(&config_path, secrets, &slot));
         let runtime = Builder::new_multi_thread().enable_all().build()?;
-        runtime.block_on(Self::serve_web(options, state))
+        runtime.block_on(Self::serve_web(options, state, stop))
     }
 
-    async fn serve_web(options: ServerOptions, state: ServerState) -> Result<(), ServerError> {
+    fn start(line: CommandLine) -> Result<(), ServerError> {
+        match line.service {
+            true => ServiceHost::start(),
+            false => Self::serve(line, StopSignal::new()),
+        }
+    }
+
+    async fn serve_web(
+        options: ServerOptions,
+        state: ServerState,
+        stop: StopSignal,
+    ) -> Result<(), ServerError> {
         let shared = Arc::new(state);
         let web = TcpListener::bind(options.listen).await?;
         let s3 = TcpListener::bind(options.s3_listen).await?;
@@ -51,7 +63,10 @@ impl ServerProgram {
         let web_app = WebApp::shared_router(&options, Arc::clone(&shared));
         let s3_app = S3App::router(options.s3_listen, &options.hosts, shared);
         let web_service = web_app.into_make_service_with_connect_info::<SocketAddr>();
-        tokio::try_join!(axum::serve(web, web_service), axum::serve(s3, s3_app))?;
+        tokio::try_join!(
+            axum::serve(web, web_service).with_graceful_shutdown(stop.clone().wait()),
+            axum::serve(s3, s3_app).with_graceful_shutdown(stop.wait())
+        )?;
         Ok(())
     }
 
