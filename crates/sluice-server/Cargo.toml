@@ -27,7 +27,7 @@ sluice-s3.workspace = true
 sluice-service.workspace = true
 sluice-volumes.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "signal"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["fs", "set-header"] }
 uuid.workspace = true
@@ -35,9 +35,6 @@ zip.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
-
-[target.'cfg(windows)'.dependencies]
-windows-service = "0.8"
 
 [dev-dependencies]
 http-body-util = "0.1"

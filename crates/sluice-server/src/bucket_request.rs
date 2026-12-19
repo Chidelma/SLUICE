@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-#[derive(Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BucketRequest {
     pub name: String,
@@ -8,6 +8,6 @@ pub struct BucketRequest {
     #[serde(default)]
     pub region: String,
     pub bucket: String,
-    pub access_key_id: String,
-    pub secret_key: String,
+    #[serde(default)]
+    pub profile: String,
 }

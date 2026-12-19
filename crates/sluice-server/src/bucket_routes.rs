@@ -36,8 +36,12 @@ impl BucketRoutes {
         Json(state.buckets().views())
     }
 
-    pub async fn settings(peer: PeerAddress) -> Json<SettingsView> {
-        Json(SettingsView { local: peer.local })
+    pub async fn settings(State(state): Shared, peer: PeerAddress) -> Json<SettingsView> {
+        Json(SettingsView {
+            local: peer.local,
+            profiles: state.buckets().profiles(),
+            credentials_file: state.buckets().credentials_file(),
+        })
     }
 
     pub async fn add(

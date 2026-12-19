@@ -1,6 +1,8 @@
 use std::path::Path;
 
+use aws_config::profile::ProfileFileCredentialsProvider;
 use aws_sdk_s3::Client;
+use aws_sdk_s3::config::ProvideCredentials;
 use aws_sdk_s3::config::{
     BehaviorVersion, Config, Credentials, Region, RequestChecksumCalculation,
     ResponseChecksumValidation,
@@ -18,8 +20,8 @@ use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
 use crate::{
-    AccessKey, BucketBrowser, BucketState, CopySource, EtagText, ObjectPrefix, RemoteError,
-    RemoteListing, RemoteSettings, TransferSizes,
+    AccessKey, AwsFiles, BucketBrowser, BucketState, CopySource, EtagText, ObjectPrefix,
+    RemoteError, RemoteListing, RemoteSettings, TransferSizes,
 };
 
 #[derive(Debug, Clone)]
@@ -47,6 +49,18 @@ impl RemoteStore {
     pub fn connect(settings: &RemoteSettings, key: &AccessKey) -> Self {
         let credentials =
             Credentials::new(&key.id, &key.secret, None, None, Self::CREDENTIAL_SOURCE);
+        Self::built(settings, credentials)
+    }
+
+    pub fn connect_profile(settings: &RemoteSettings, files: &AwsFiles, profile: &str) -> Self {
+        let provider = ProfileFileCredentialsProvider::builder()
+            .profile_files(files.profile_files())
+            .profile_name(profile)
+            .build();
+        Self::built(settings, provider)
+    }
+
+    fn built(settings: &RemoteSettings, credentials: impl ProvideCredentials + 'static) -> Self {
         let config = Config::builder()
             .behavior_version(BehaviorVersion::latest())
             .region(Region::new(settings.region.clone()))

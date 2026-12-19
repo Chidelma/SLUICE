@@ -4,7 +4,6 @@
  * @property {string} endpoint
  * @property {string} region
  * @property {string} bucket
- * @property {string} access_key_id
- * @property {string} secret_key
+ * @property {string} profile
  */
 export {}

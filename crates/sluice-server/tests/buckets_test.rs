@@ -1,7 +1,6 @@
 use std::fs;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
@@ -9,9 +8,10 @@ use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use sluice_s3::AwsFiles;
 use sluice_server::{
-    BucketBoard, ConfigFile, DriveAccess, DriveCatalog, DriveKey, MemorySecrets, ServerConfig,
-    ServerOptions, ServerState, SharedDrive, VolumeSource, WebApp,
+    BucketBoard, ConfigFile, DriveAccess, DriveCatalog, DriveKey, ServerConfig, ServerOptions,
+    ServerState, SharedDrive, VolumeSource, WebApp,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -27,6 +27,7 @@ struct Fixture {
     router: axum::Router,
     drive: TempDir,
     settings: TempDir,
+    aws: TempDir,
     server: TestServer,
 }
 
@@ -58,10 +59,15 @@ impl Fixture {
                 access: DriveAccess::ReadWrite,
             }],
         };
+        let aws = TempDir::new().unwrap();
+        TestServer::write_profiles(
+            aws.path(),
+            &[("default", TestServer::SECRET), ("wrong", "wrong-secret")],
+        );
         let board = BucketBoard::new(
             Some(Self::config_path(&settings)),
             Vec::new(),
-            Arc::new(MemorySecrets::default()),
+            AwsFiles::in_folder(aws.path()),
         );
         let state = ServerState::new(DriveCatalog::new(config), VolumeSource::fixed(Vec::new()))
             .with_buckets(board);
@@ -76,6 +82,7 @@ impl Fixture {
             router: WebApp::router(&options, state),
             drive,
             settings,
+            aws,
             server,
         }
     }
@@ -125,8 +132,6 @@ impl Fixture {
             "endpoint": self.server.endpoint,
             "region": "us-east-1",
             "bucket": bucket,
-            "access_key_id": TestServer::KEY_ID,
-            "secret_key": TestServer::SECRET,
         })
     }
 
@@ -205,8 +210,50 @@ async fn settings_say_whether_the_browser_is_on_the_server() {
     let other = fixture
         .send_from(OTHER, "GET", "/api/buckets/settings", Value::Null)
         .await;
-    assert_eq!(json_of(&local), json!({"local": true}));
-    assert_eq!(json_of(&other), json!({"local": false}));
+    assert_eq!(json_of(&local)["local"], json!(true));
+    assert_eq!(json_of(&other)["local"], json!(false));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_list_the_profile_names_only() {
+    let fixture = Fixture::new().await;
+    let answer = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)["profiles"], json!(["default", "wrong"]));
+    assert!(!String::from_utf8_lossy(&answer.body).contains(TestServer::SECRET));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_name_the_credentials_file() {
+    let fixture = Fixture::new().await;
+    let answer = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    let file = fixture.aws.path().join("credentials").display().to_string();
+    assert_eq!(json_of(&answer)["credentials_file"], json!(file));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_with_an_unknown_profile_explains_the_credentials_file() {
+    let fixture = Fixture::new().await;
+    let mut form = fixture.bucket_form(TestServer::BUCKET);
+    form["profile"] = json!("work");
+    let answer = fixture.send("POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    assert!(String::from_utf8_lossy(&answer.body).contains("[work]"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_with_a_named_profile_saves_its_name() {
+    let fixture = Fixture::new().await;
+    TestServer::write_profiles(fixture.aws.path(), &[("home", TestServer::SECRET)]);
+    let mut form = fixture.bucket_form(TestServer::BUCKET);
+    form["profile"] = json!("home");
+    let answer = fixture.send("POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::CREATED);
+    let config = ConfigFile::load(&Fixture::config_path(&fixture.settings)).unwrap();
+    assert_eq!(config.connected_buckets[0].profile, "home");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -218,7 +265,8 @@ async fn connect_lists_the_bucket_and_saves_the_settings_without_the_secret() {
     assert_eq!(listed[0]["name"], "Backup");
     assert_eq!(listed[0]["bucket"], TestServer::BUCKET);
     let saved = fs::read_to_string(Fixture::config_path(&fixture.settings)).unwrap();
-    assert!(saved.contains(TestServer::KEY_ID));
+    assert!(saved.contains("\"profile\": \"default\""));
+    assert!(!saved.contains(TestServer::KEY_ID));
     assert!(!saved.contains(TestServer::SECRET));
     let config = ConfigFile::load(&Fixture::config_path(&fixture.settings)).unwrap();
     assert_eq!(config.connected_buckets.len(), 1);
@@ -261,7 +309,7 @@ async fn connect_from_another_computer_is_refused() {
 async fn connect_with_a_wrong_secret_is_refused_and_not_saved() {
     let fixture = Fixture::new().await;
     let mut form = fixture.bucket_form(TestServer::BUCKET);
-    form["secret_key"] = json!("wrong");
+    form["profile"] = json!("wrong");
     let answer = fixture.send("POST", "/api/buckets", form).await;
     assert_eq!(answer.status, StatusCode::BAD_GATEWAY);
     let listed = json_of(&fixture.send("GET", "/api/buckets", Value::Null).await);

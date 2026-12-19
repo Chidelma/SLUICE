@@ -8,12 +8,19 @@ pub struct ConnectedBucket {
     pub endpoint: String,
     pub region: String,
     pub bucket: String,
-    pub access_key_id: String,
+    #[serde(default = "ConnectedBucket::profile_default")]
+    pub profile: String,
     #[serde(default = "ConnectedBucket::path_style_default")]
     pub path_style: bool,
 }
 
 impl ConnectedBucket {
+    pub const DEFAULT_PROFILE: &'static str = "default";
+
+    fn profile_default() -> String {
+        Self::DEFAULT_PROFILE.to_string()
+    }
+
     fn path_style_default() -> bool {
         true
     }

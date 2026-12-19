@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
@@ -18,6 +19,7 @@ pub struct TestServer {
 
 impl TestServer {
     pub const BUCKET: &'static str = "sluice-test";
+    const CREDENTIALS_FILE: &'static str = "credentials";
     pub const KEY_ID: &'static str = "test-key";
     pub const SECRET: &'static str = "test-secret-value";
     const REGION: &'static str = "us-east-1";
@@ -63,6 +65,21 @@ impl TestServer {
 
     pub fn store_with_key(&self, prefix: &str, key: &AccessKey) -> RemoteStore {
         RemoteStore::connect(&self.settings(prefix), key)
+    }
+
+    pub fn profile_text(name: &str, secret: &str) -> String {
+        format!(
+            "[{name}]\naws_access_key_id = {}\naws_secret_access_key = {secret}\n",
+            Self::KEY_ID
+        )
+    }
+
+    pub fn write_profiles(folder: &Path, profiles: &[(&str, &str)]) {
+        let text: String = profiles
+            .iter()
+            .map(|(name, secret)| Self::profile_text(name, secret))
+            .collect();
+        fs::write(folder.join(Self::CREDENTIALS_FILE), text).unwrap();
     }
 }
 

@@ -3,8 +3,8 @@
 .finder-dialog h2 { margin: 0 0 1rem; font-size: 1.05rem; }
 .finder-dialog p { margin: 0 0 1rem; font-size: 0.875rem; overflow-wrap: anywhere; }
 .finder-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; font-size: 0.875rem; }
-.finder-field input { min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
-.finder-field input:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 1px; }
+.finder-field input, .finder-field select { min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.finder-field input:focus-visible, .finder-field select:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 1px; }
 .finder-error { color: var(--w-error); }
 .finder-hint { color: var(--w-text-muted); font-size: 0.8125rem; }
 .finder-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
@@ -20,3 +20,10 @@
 @media (max-width: 30rem) { .finder-field-pair { grid-template-columns: 1fr; } }
 .finder-select { font: inherit; color: var(--w-text); background: var(--w-surface, transparent); border: 1px solid var(--w-border); border-radius: 0.375rem; padding: 0.375rem 0.5rem; min-height: 2.5rem; width: 100%; }
 .finder-select:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 1px; }
+.finder-credentials { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--w-border); border-radius: 8px; background: var(--w-surface-container-low); font-size: 0.875rem; }
+.finder-credentials p { margin: 0; }
+.finder-credentials-file { align-self: stretch; margin: 0; padding: 0.5rem 0.75rem; overflow-x: auto; border-radius: 6px; background: var(--w-surface); font-size: 0.8125rem; user-select: all; }
+.finder-credentials-path { margin: -0.5rem 0 1rem; overflow-wrap: anywhere; font-size: 0.8125rem; }
+.finder-field select { background: var(--w-surface); }
+.finder-credentials { margin-bottom: 1rem; }
+.finder-button:disabled { opacity: 0.5; cursor: not-allowed; }

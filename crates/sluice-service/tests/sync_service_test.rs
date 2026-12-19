@@ -5,9 +5,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use sluice_core::RelativePath;
+use sluice_s3::AwsFiles;
 use sluice_service::{
-    AnyFolder, BucketState, ChangeKind, DriveMarker, MemorySecrets, PairSetup, PairState,
-    PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, SyncService,
+    AnyFolder, BucketState, ChangeKind, DriveMarker, PairSetup, PairState, PairStatus, RestoreMark,
+    ServiceError, SettingsFile, SyncService,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -18,41 +19,57 @@ struct Fixture {
     server: TestServer,
     folder: TempDir,
     data: TempDir,
-    secrets: Arc<MemorySecrets>,
+    aws: TempDir,
 }
 
 impl Fixture {
+    const GOOD: &'static str = "good";
+    const WRONG: &'static str = "wrong";
+
+    fn write_credentials(&self, profiles: &[(&str, &str)]) {
+        TestServer::write_profiles(self.aws.path(), profiles);
+    }
+
     fn start() -> Self {
         let runtime = Runtime::new().unwrap();
         let server = runtime.block_on(TestServer::start());
-        Self {
+        let fixture = Self {
             runtime,
             server,
             folder: TempDir::new().unwrap(),
             data: TempDir::new().unwrap(),
-            secrets: Arc::new(MemorySecrets::new()),
-        }
+            aws: TempDir::new().unwrap(),
+        };
+        fixture.write_credentials(&[
+            (Self::GOOD, TestServer::SECRET),
+            (Self::WRONG, "wrong-secret"),
+        ]);
+        fixture
     }
 
     fn open(&self) -> SyncService {
-        SyncService::open(self.data.path(), self.secrets.clone(), Arc::new(AnyFolder)).unwrap()
+        SyncService::open(
+            self.data.path(),
+            AwsFiles::in_folder(self.aws.path()),
+            Arc::new(AnyFolder),
+        )
+        .unwrap()
     }
 
-    fn setup(&self, folder: &Path, secret: &str) -> PairSetup {
+    fn setup(&self, folder: &Path, profile: &str) -> PairSetup {
         PairSetup {
             name: "Documents".to_string(),
             drive: folder.display().to_string(),
             endpoint: self.server.endpoint.clone(),
             region: "us-east-1".to_string(),
             bucket: TestServer::BUCKET.to_string(),
-            key_id: TestServer::KEY_ID.to_string(),
-            secret: secret.to_string(),
+            profile: profile.to_string(),
         }
     }
 
     fn add(&self, service: &SyncService) -> String {
         service
-            .add_pair(&self.setup(self.folder.path(), TestServer::SECRET))
+            .add_pair(&self.setup(self.folder.path(), Self::GOOD))
             .unwrap()
     }
 
@@ -181,7 +198,7 @@ fn sync_now_moves_objects_that_are_not_on_the_drive_away() {
 fn a_wrong_secret_is_refused() {
     let fixture = Fixture::start();
     let service = fixture.open();
-    let result = service.add_pair(&fixture.setup(fixture.folder.path(), "wrong"));
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), Fixture::WRONG));
     assert!(matches!(result, Err(ServiceError::Connection(_))));
     assert!(service.statuses().is_empty());
 }
@@ -191,7 +208,7 @@ fn a_missing_drive_is_refused() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let missing = fixture.folder.path().join("missing");
-    let result = service.add_pair(&fixture.setup(&missing, TestServer::SECRET));
+    let result = service.add_pair(&fixture.setup(&missing, Fixture::GOOD));
     assert!(matches!(result, Err(ServiceError::MissingDrive(_))));
 }
 
@@ -202,7 +219,7 @@ fn a_folder_inside_a_synced_folder_is_refused() {
     fixture.add(&service);
     let inner = fixture.folder.path().join("inner");
     fs::create_dir(&inner).unwrap();
-    let result = service.add_pair(&fixture.setup(&inner, TestServer::SECRET));
+    let result = service.add_pair(&fixture.setup(&inner, Fixture::GOOD));
     assert!(matches!(result, Err(ServiceError::DriveInUse(_))));
 }
 
@@ -246,14 +263,13 @@ fn a_paused_pair_does_not_sync_until_resumed() {
 }
 
 #[test]
-fn removing_a_pair_forgets_it_and_its_secret() {
+fn removing_a_pair_forgets_it() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let id = fixture.add(&service);
     service.remove_pair(&id).unwrap();
     assert!(service.statuses().is_empty());
     assert!(service.settings().is_empty());
-    assert_eq!(fixture.secrets.load(&id).unwrap(), None);
 }
 
 #[test]
@@ -278,12 +294,12 @@ fn many_deletes_wait_for_approval() {
 }
 
 #[test]
-fn a_pair_without_its_secret_shows_a_failure() {
+fn a_pair_whose_profile_is_gone_shows_a_failure() {
     let fixture = Fixture::start();
     let service = fixture.open();
     let id = fixture.add(&service);
     service.shutdown();
-    fixture.secrets.delete(&id).unwrap();
+    fixture.write_credentials(&[]);
     let reopened = fixture.open();
     assert!(matches!(status(&reopened, &id).state, PairState::Failed(_)));
 }
@@ -306,7 +322,7 @@ fn a_bucket_syncs_with_one_drive_only() {
     let service = fixture.open();
     fixture.add(&service);
     let other = TempDir::new().unwrap();
-    let result = service.add_pair(&fixture.setup(other.path(), TestServer::SECRET));
+    let result = service.add_pair(&fixture.setup(other.path(), Fixture::GOOD));
     assert!(matches!(result, Err(ServiceError::BucketInUse(_))));
 }
 
@@ -327,7 +343,7 @@ fn setup_for_bucket(fixture: &Fixture, bucket: &str) -> PairSetup {
     PairSetup {
         bucket: bucket.to_string(),
         region: "eu-west-2".to_string(),
-        ..fixture.setup(fixture.folder.path(), TestServer::SECRET)
+        ..fixture.setup(fixture.folder.path(), Fixture::GOOD)
     }
 }
 
@@ -361,7 +377,7 @@ fn a_bucket_with_files_is_refused() {
     let fixture = Fixture::start();
     fixture.put_remote("old.txt", "x");
     let service = fixture.open();
-    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), Fixture::GOOD));
     assert!(matches!(result, Err(ServiceError::BucketNotEmpty(_))));
     assert!(service.statuses().is_empty());
 }
@@ -371,7 +387,7 @@ fn a_bucket_of_another_drive_is_refused() {
     let fixture = Fixture::start();
     fixture.put_remote_text(DriveMarker::FILE_NAME, "another-drive\n");
     let service = fixture.open();
-    let result = service.add_pair(&fixture.setup(fixture.folder.path(), TestServer::SECRET));
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), Fixture::GOOD));
     assert!(matches!(result, Err(ServiceError::BucketClaimed(_))));
 }
 
@@ -409,7 +425,7 @@ fn a_renamed_drive_is_found_by_its_mark_and_watched_again() {
     fs::create_dir(&first).unwrap();
     let service = fixture.open();
     let id = service
-        .add_pair(&fixture.setup(&first, TestServer::SECRET))
+        .add_pair(&fixture.setup(&first, Fixture::GOOD))
         .unwrap();
     wait_for("the first pass", || {
         status(&service, &id).last_summary.is_some()
@@ -529,4 +545,13 @@ fn an_unfinished_restore_can_start_again() {
         .restore_pair(&id, &new_drive.path().display().to_string())
         .unwrap();
     wait_for("the restore", || new_drive.path().join("a.txt").exists());
+}
+
+#[test]
+fn an_unknown_profile_is_refused() {
+    let fixture = Fixture::start();
+    let service = fixture.open();
+    let result = service.add_pair(&fixture.setup(fixture.folder.path(), "work"));
+    assert!(matches!(result, Err(ServiceError::MissingProfile(name)) if name == "work"));
+    assert!(service.statuses().is_empty());
 }

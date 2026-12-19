@@ -9,8 +9,6 @@ use thiserror::Error;
 pub enum ServiceError {
     #[error("could not read or write the Sluice settings: {0}")]
     Settings(String),
-    #[error("could not read or write the Sluice secrets file: {0}")]
-    Secrets(String),
     #[error("the drive {0} is not connected")]
     MissingDrive(String),
     #[error("the drive {0} is already synced with a bucket")]
@@ -31,6 +29,10 @@ pub enum ServiceError {
     BadSettings(#[from] PathError),
     #[error("could not reach the bucket: {0}")]
     Connection(#[from] RemoteError),
+    #[error(
+        "the AWS profile \"{0}\" is not in the server's AWS credentials file; add it, then start the sync again"
+    )]
+    MissingProfile(String),
     #[error("there is no synced folder with the id {0}")]
     UnknownPair(String),
     #[error(transparent)]

@@ -122,15 +122,14 @@ impl MirrorRoutes {
     fn setup_of(state: &ServerState, request: &MirrorRequest) -> Result<PairSetup, BrowseError> {
         let drive = state.catalog().shared_root(&request.drive)?;
         let name = state.catalog().name_of(&request.drive)?;
-        let (bucket, secret) = state.buckets().connected(&request.bucket)?;
+        let bucket = state.buckets().connected(&request.bucket)?;
         Ok(PairSetup {
             name,
             drive: drive.display().to_string(),
             endpoint: bucket.endpoint,
             region: bucket.region,
             bucket: bucket.bucket,
-            key_id: bucket.access_key_id,
-            secret,
+            profile: bucket.profile,
         })
     }
 

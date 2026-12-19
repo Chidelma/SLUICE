@@ -6,6 +6,7 @@ import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
 export default class BucketService {
   static _CHECKING = 'Checking the bucket. This can take a few seconds.'
   static _ADD_BUTTON = '.finder-add[aria-label="Connect a bucket"]'
+  static _DEFAULT_PROFILE = 'default'
 
   /** @type {ServerClient} */
   @Needs
@@ -13,6 +14,9 @@ export default class BucketService {
   /** @type {BucketRow[]} */
   rows = []
   local = false
+  /** @type {string[]} */
+  profiles = []
+  credentialsFile = ''
   adding = false
   busy = false
   notice = ''
@@ -26,6 +30,14 @@ export default class BucketService {
     const [buckets, settings] = await Promise.all([this.serverClient.getBuckets(), this.serverClient.getBucketSettings()])
     this.rows = this._rowsOf(buckets)
     this.local = this._localOf(settings)
+    this.profiles = BucketService._ordered(this._profilesOf(settings))
+    this.credentialsFile = this._fileOf(settings)
+  }
+
+  /** @param {Event | null} event */
+  async checkAgain(event) {
+    await this.load()
+    this._resetForm()
   }
 
   /** @param {Event | null} event */
@@ -100,13 +112,13 @@ export default class BucketService {
   }
 
   _resetForm() {
-    this.form = BucketService._emptyForm()
+    this.form = { ...BucketService._emptyForm(), profile: this.profiles[0] ?? '' }
     this.notice = ''
   }
 
   /** @returns {BucketForm} */
   static _emptyForm() {
-    return { name: '', endpoint: '', region: '', bucket: '', access_key_id: '', secret_key: '' }
+    return { name: '', endpoint: '', region: '', bucket: '', profile: '' }
   }
 
   /**
@@ -131,5 +143,37 @@ export default class BucketService {
    */
   _localOf(settings) {
     return settings?.local === true
+  }
+
+  /**
+   * @param {BucketSettings | void} settings
+   * @returns {string[]}
+   */
+  _profilesOf(settings) {
+    return settings?.profiles ?? []
+  }
+
+  /**
+   * @param {BucketSettings | void} settings
+   * @returns {string}
+   */
+  _fileOf(settings) {
+    return settings?.credentials_file ?? ''
+  }
+
+  /**
+   * @param {string[]} profiles
+   * @returns {string[]}
+   */
+  static _ordered(profiles) {
+    return [...profiles].sort((first, second) => BucketService._rank(second) - BucketService._rank(first))
+  }
+
+  /**
+   * @param {string} profile
+   * @returns {number}
+   */
+  static _rank(profile) {
+    return Number(profile === BucketService._DEFAULT_PROFILE)
   }
 }

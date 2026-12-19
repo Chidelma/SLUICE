@@ -1,17 +1,16 @@
 use std::path::PathBuf;
-use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use sluice_s3::{AccessKey, BucketState, RemoteSettings, RemoteStore};
+use sluice_s3::{AwsFiles, BucketState, RemoteSettings, RemoteStore};
 
 use crate::{
-    BrowseError, BucketName, BucketRequest, BucketSecrets, BucketView, ConfigFile, ConnectedBucket,
-    RemoteProblem,
+    BrowseError, BucketName, BucketRequest, BucketView, ConfigFile, ConnectedBucket, RemoteProblem,
 };
 
 pub struct BucketBoard {
     config: Option<PathBuf>,
     buckets: RwLock<Vec<ConnectedBucket>>,
-    secrets: Arc<dyn BucketSecrets>,
+    aws: AwsFiles,
 }
 
 impl BucketBoard {
@@ -21,16 +20,20 @@ impl BucketBoard {
     const ID_LENGTH: usize = 12;
     const WEB_SCHEMES: [&'static str; 2] = ["http://", "https://"];
 
-    pub fn new(
-        config: Option<PathBuf>,
-        buckets: Vec<ConnectedBucket>,
-        secrets: Arc<dyn BucketSecrets>,
-    ) -> Self {
+    pub fn new(config: Option<PathBuf>, buckets: Vec<ConnectedBucket>, aws: AwsFiles) -> Self {
         Self {
             config,
             buckets: RwLock::new(buckets),
-            secrets,
+            aws,
         }
+    }
+
+    pub fn profiles(&self) -> Vec<String> {
+        self.aws.profile_names()
+    }
+
+    pub fn credentials_file(&self) -> String {
+        self.aws.credentials.display().to_string()
     }
 
     pub fn is_place(id: &str) -> bool {
@@ -53,26 +56,17 @@ impl BucketBoard {
     }
 
     pub fn store(&self, place: &str) -> Result<RemoteStore, BrowseError> {
-        let (bucket, secret) = self.connected(place)?;
+        let bucket = self.connected(place)?;
         let settings = Self::settings_of(&bucket)?;
-        Ok(RemoteStore::connect(
+        Ok(RemoteStore::connect_profile(
             &settings,
-            &AccessKey::new(&bucket.access_key_id, &secret),
+            &self.aws,
+            &bucket.profile,
         ))
     }
 
-    pub fn connected(&self, place: &str) -> Result<(ConnectedBucket, String), BrowseError> {
-        let bucket = self.find(place)?;
-        let secret = self
-            .secrets
-            .load(&Self::secret_id(&bucket.id))
-            .map_err(Self::secret_store)?;
-        let secret = secret.ok_or_else(|| {
-            BrowseError::BadSetting(String::from(
-                "The secret key of this bucket is missing. Connect it again.",
-            ))
-        })?;
-        Ok((bucket, secret))
+    pub fn connected(&self, place: &str) -> Result<ConnectedBucket, BrowseError> {
+        self.find(place)
     }
 
     pub fn name_of(&self, place: &str) -> Result<String, BrowseError> {
@@ -80,16 +74,11 @@ impl BucketBoard {
     }
 
     pub async fn add(&self, request: BucketRequest) -> Result<BucketView, BrowseError> {
-        let bucket = Self::bucket_of(&request)?;
+        let profile = self.profile_of(&request.profile)?;
+        let bucket = Self::bucket_of(&request, profile)?;
         let settings = Self::settings_of(&bucket)?;
-        let store = RemoteStore::connect(
-            &settings,
-            &AccessKey::new(&request.access_key_id, &request.secret_key),
-        );
+        let store = RemoteStore::connect_profile(&settings, &self.aws, &bucket.profile);
         Self::ready(&store).await?;
-        self.secrets
-            .save(&Self::secret_id(&bucket.id), &request.secret_key)
-            .map_err(Self::secret_store)?;
         let mut buckets = self.write();
         buckets.push(bucket.clone());
         self.save(&buckets)?;
@@ -100,10 +89,7 @@ impl BucketBoard {
         let bucket = self.find(place)?;
         let mut buckets = self.write();
         buckets.retain(|kept| kept.id != bucket.id);
-        self.save(&buckets)?;
-        self.secrets
-            .delete(&Self::secret_id(&bucket.id))
-            .map_err(Self::secret_store)
+        self.save(&buckets)
     }
 
     fn find(&self, place: &str) -> Result<ConnectedBucket, BrowseError> {
@@ -132,20 +118,40 @@ impl BucketBoard {
         }
     }
 
-    fn bucket_of(request: &BucketRequest) -> Result<ConnectedBucket, BrowseError> {
+    fn profile_of(&self, profile: &str) -> Result<String, BrowseError> {
+        let name = Self::profile_name(profile);
+        match self.aws.has_profile(&name) {
+            true => Ok(name),
+            false => Err(BrowseError::BadSetting(self.no_profile(&name))),
+        }
+    }
+
+    fn profile_name(profile: &str) -> String {
+        match profile.trim().is_empty() {
+            true => ConnectedBucket::DEFAULT_PROFILE.to_string(),
+            false => profile.trim().to_string(),
+        }
+    }
+
+    fn no_profile(&self, name: &str) -> String {
+        format!(
+            "The server has no AWS profile \"{name}\". Add it to {} on the server, then try again:\n\n[{name}]\naws_access_key_id = YOUR_ACCESS_KEY_ID\naws_secret_access_key = YOUR_SECRET_ACCESS_KEY",
+            self.credentials_file()
+        )
+    }
+
+    fn bucket_of(request: &BucketRequest, profile: String) -> Result<ConnectedBucket, BrowseError> {
         Self::check_name(&request.name)?;
         Self::check_endpoint(&request.endpoint)?;
         BucketName::check(&request.bucket)
             .map_err(|error| BrowseError::BadSetting(error.to_string()))?;
-        Self::check_filled(&request.access_key_id, "Enter the access key ID.")?;
-        Self::check_filled(&request.secret_key, "Enter the secret access key.")?;
         Ok(ConnectedBucket {
             id: uuid::Uuid::new_v4().simple().to_string()[..Self::ID_LENGTH].to_string(),
             name: request.name.trim().to_string(),
             endpoint: request.endpoint.trim().trim_end_matches('/').to_string(),
             region: Self::region_of(&request.region),
             bucket: request.bucket.clone(),
-            access_key_id: request.access_key_id.trim().to_string(),
+            profile,
             path_style: true,
         })
     }
@@ -169,13 +175,6 @@ impl BucketBoard {
             false => Err(BrowseError::BadSetting(String::from(
                 "The endpoint must start with https:// or http://.",
             ))),
-        }
-    }
-
-    fn check_filled(text: &str, message: &str) -> Result<(), BrowseError> {
-        match text.trim().is_empty() {
-            true => Err(BrowseError::BadSetting(message.to_string())),
-            false => Ok(()),
         }
     }
 
@@ -203,19 +202,8 @@ impl BucketBoard {
         }
     }
 
-    fn secret_id(id: &str) -> String {
-        format!("{}{id}", Self::PLACE_PREFIX)
-    }
-
     fn remote(error: sluice_s3::RemoteError) -> BrowseError {
         BrowseError::Remote(RemoteProblem::sentence(&error))
-    }
-
-    fn secret_store(message: String) -> BrowseError {
-        eprintln!("sluice-server: secret store error: {message}");
-        BrowseError::Unreadable(String::from(
-            "Sluice could not use this computer's secret store",
-        ))
     }
 
     fn read(&self) -> RwLockReadGuard<'_, Vec<ConnectedBucket>> {

@@ -1,7 +1,6 @@
 use std::fs;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
@@ -9,9 +8,10 @@ use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use sluice_s3::AwsFiles;
 use sluice_server::{
-    BucketBoard, DriveAccess, DriveCatalog, DriveKey, MemorySecrets, MirrorHost, PrefixedSecrets,
-    ServerConfig, ServerOptions, ServerState, SharedDrive, VolumeSource, WebApp,
+    BucketBoard, DriveAccess, DriveCatalog, DriveKey, MirrorHost, ServerConfig, ServerOptions,
+    ServerState, SharedDrive, VolumeSource, WebApp,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -27,6 +27,7 @@ struct Fixture {
     router: axum::Router,
     drive: TempDir,
     _settings: TempDir,
+    _aws: TempDir,
     server: TestServer,
 }
 
@@ -55,16 +56,14 @@ impl Fixture {
                 access: DriveAccess::ReadWrite,
             }],
         };
+        let aws = TempDir::new().unwrap();
+        TestServer::write_profiles(aws.path(), &[("default", TestServer::SECRET)]);
         let board = BucketBoard::new(
             Some(config_path.clone()),
             Vec::new(),
-            Arc::new(MemorySecrets::default()),
+            AwsFiles::in_folder(aws.path()),
         );
-        let host = MirrorHost::open(
-            &config_path,
-            Arc::new(sluice_service::MemorySecrets::default()),
-        )
-        .unwrap();
+        let host = MirrorHost::open(&config_path, AwsFiles::in_folder(aws.path())).unwrap();
         let state = ServerState::new(DriveCatalog::new(config), VolumeSource::fixed(Vec::new()))
             .with_buckets(board)
             .with_mirrors(host);
@@ -79,6 +78,7 @@ impl Fixture {
             router: WebApp::router(&options, state),
             drive,
             _settings: settings,
+            _aws: aws,
             server,
         }
     }
@@ -124,8 +124,6 @@ impl Fixture {
             "endpoint": self.server.endpoint,
             "region": "us-east-1",
             "bucket": TestServer::BUCKET,
-            "access_key_id": TestServer::KEY_ID,
-            "secret_key": TestServer::SECRET,
         });
         let answer = self.send("POST", "/api/buckets", form).await;
         json_of(&answer)["id"].as_str().unwrap().to_string()
@@ -360,30 +358,6 @@ async fn the_mirror_list_is_json() {
     let answer = fixture.send("GET", "/api/mirrors", Value::Null).await;
     assert_eq!(answer.status, StatusCode::OK);
     assert!(answer.headers.contains_key("content-type"));
-}
-
-#[test]
-fn two_settings_folders_keep_their_secrets_apart() {
-    let store = Arc::new(sluice_service::MemorySecrets::default());
-    let first = PrefixedSecrets::new(store.clone(), std::path::Path::new("/one/server-mirrors"));
-    let second = PrefixedSecrets::new(store, std::path::Path::new("/two/server-mirrors"));
-    sluice_service::SecretStore::save(&first, "pair-1", "first secret").unwrap();
-    assert_eq!(
-        sluice_service::SecretStore::load(&second, "pair-1").unwrap(),
-        None
-    );
-}
-
-#[test]
-fn a_settings_folder_reads_its_own_secret() {
-    let store = Arc::new(sluice_service::MemorySecrets::default());
-    let folder = std::path::Path::new("/one/server-mirrors");
-    let first = PrefixedSecrets::new(store, folder);
-    sluice_service::SecretStore::save(&first, "pair-1", "first secret").unwrap();
-    assert_eq!(
-        sluice_service::SecretStore::load(&first, "pair-1").unwrap(),
-        Some(String::from("first secret"))
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

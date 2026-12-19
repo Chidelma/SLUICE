@@ -2,9 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use sluice_service::{
-    AnyFolder, PairSettings, PairSetup, PairStatus, SecretStore, ServiceError, SyncService,
-};
+use sluice_s3::AwsFiles;
+use sluice_service::{AnyFolder, PairSettings, PairSetup, PairStatus, ServiceError, SyncService};
 
 use crate::{BrowseError, MirrorProblem, MirrorState, MirrorView};
 
@@ -20,10 +19,10 @@ impl MirrorHost {
         config.parent().unwrap_or(Path::new(".")).join(Self::FOLDER)
     }
 
-    pub fn open(config: &Path, secrets: Arc<dyn SecretStore>) -> Result<Self, ServiceError> {
+    pub fn open(config: &Path, aws: AwsFiles) -> Result<Self, ServiceError> {
         let folder = Self::folder_for(config);
         fs::create_dir_all(&folder)?;
-        let service = SyncService::open(&folder, secrets, Arc::new(AnyFolder))?;
+        let service = SyncService::open(&folder, aws, Arc::new(AnyFolder))?;
         Ok(Self {
             service: Some(service),
         })

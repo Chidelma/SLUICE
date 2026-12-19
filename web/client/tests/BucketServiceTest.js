@@ -5,6 +5,8 @@ export default class BucketServiceTest {
   serverClient
   /** @type {string[]} */
   calls = []
+  /** @type {string[]} */
+  profiles = ['home', 'default']
 
   static BACKUP = { id: 'bucket-x1', name: 'Backup', bucket: 'my-files', endpoint: 'https://s3.example.com' }
   static REFUSED = { status: 502, body: { message: 'the bucket did not answer: access denied' } }
@@ -14,7 +16,7 @@ export default class BucketServiceTest {
     this.calls = []
     this.serverClient = {
       getBuckets: async () => [BucketServiceTest.BACKUP],
-      getBucketSettings: async () => ({ local }),
+      getBucketSettings: async () => ({ local, profiles: this.profiles, credentials_file: '/home/sluice/.aws/credentials' }),
       addBucket: async (form) => { this.calls.push(`add ${JSON.stringify(form)}`) },
       removeBucket: async (id) => { this.calls.push(`remove ${id}`) },
     }
@@ -101,12 +103,71 @@ export default class BucketServiceTest {
     Assert.equals(false, buckets.adding)
   }
 
-  async testAddForgetsTheSecret() {
+  async testAddForgetsTheForm() {
     const buckets = await this.loaded(true)
     buckets.startAdd(null)
-    buckets.typeField({ target: { value: 'hidden' } }, 'secret_key')
+    buckets.typeField({ target: { value: 'Backup' } }, 'name')
     await buckets.add(null)
-    Assert.equals('', buckets.form.secret_key)
+    Assert.equals('', buckets.form.name)
+  }
+
+  async testAddSendsTheChosenProfile() {
+    const buckets = await this.loaded(true)
+    buckets.startAdd(null)
+    buckets.typeField({ target: { value: 'home' } }, 'profile')
+    await buckets.add(null)
+    Assert.equals(true, this.calls[0].includes('"profile":"home"'))
+  }
+
+  async testListsTheServerProfilesWithDefaultFirst() {
+    Assert.equals('default,home', (await this.loaded(true)).profiles.join(','))
+  }
+
+  async testTheDefaultProfileIsChosenFirst() {
+    const buckets = await this.loaded(true)
+    buckets.startAdd(null)
+    Assert.equals('default', buckets.form.profile)
+  }
+
+  async testWithoutDefaultTheFirstProfileIsChosen() {
+    this.profiles = ['work', 'home']
+    const buckets = await this.loaded(true)
+    buckets.startAdd(null)
+    Assert.equals('work', buckets.form.profile)
+  }
+
+  async testNoProfilesMeansNoChoice() {
+    this.profiles = []
+    const buckets = await this.loaded(true)
+    buckets.startAdd(null)
+    Assert.equals('', buckets.form.profile)
+  }
+
+  async testNamesTheCredentialsFile() {
+    Assert.equals('/home/sluice/.aws/credentials', (await this.loaded(true)).credentialsFile)
+  }
+
+  async testCheckAgainReadsNewProfiles() {
+    this.profiles = []
+    const buckets = await this.loaded(true)
+    buckets.startAdd(null)
+    this.profiles = ['default']
+    await buckets.checkAgain(null)
+    Assert.equals('default', buckets.form.profile)
+  }
+
+  async testNoAnswerMeansNoProfiles() {
+    this.serverClient = { getBuckets: async () => undefined, getBucketSettings: async () => undefined }
+    const buckets = this.construct(BucketService)
+    await buckets.load()
+    Assert.equals(0, buckets.profiles.length)
+  }
+
+  async testNoAnswerMeansNoCredentialsFile() {
+    this.serverClient = { getBuckets: async () => undefined, getBucketSettings: async () => undefined }
+    const buckets = this.construct(BucketService)
+    await buckets.load()
+    Assert.equals('', buckets.credentialsFile)
   }
 
   async testRefusedAddShowsTheReason() {
@@ -135,9 +196,9 @@ export default class BucketServiceTest {
   async testCloseClearsTheForm() {
     const buckets = await this.loaded(true)
     buckets.startAdd(null)
-    buckets.typeField({ target: { value: 'hidden' } }, 'secret_key')
+    buckets.typeField({ target: { value: 'Backup' } }, 'name')
     buckets.closeAdd(null)
-    Assert.equals('', buckets.form.secret_key)
+    Assert.equals('', buckets.form.name)
   }
 
   async testAskRemoveNamesTheBucket() {

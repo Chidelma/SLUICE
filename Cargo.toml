@@ -27,6 +27,8 @@ md-5 = "0.11"
 notify = "9"
 libc = "0.2"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_WindowsProgramming"] }
+aws-config = { version = "1.15", default-features = false, features = ["behavior-version-latest", "credentials-process", "default-https-client", "rt-tokio"] }
+aws-runtime = "1.12.0"
 aws-sdk-s3 = { version = "1.166", features = ["behavior-version-latest"] }
 hyper-util = { version = "0.1", features = ["server-auto", "http1", "tokio"] }
 s3s = "0.17"

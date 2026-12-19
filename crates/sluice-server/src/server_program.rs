@@ -7,12 +7,13 @@ use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
-use sluice_service::{SecretFile, SecretStore};
+use futures_util::future;
+use sluice_s3::AwsFiles;
+use tokio::signal;
 
 use crate::{
-    AddressRule, BucketBoard, CommandLine, ConfigFile, DriveCatalog, MirrorHost, PrefixedSecrets,
-    S3App, ServerError, ServerOptions, ServerState, ServiceHost, StopSignal, StoreSecrets,
-    VolumeSource, WebApp,
+    AddressRule, BucketBoard, CommandLine, ConfigFile, DriveCatalog, MirrorHost, S3App,
+    ServerError, ServerOptions, ServerState, StopSignal, VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -29,25 +30,48 @@ impl ServerProgram {
         let options = ServerOptions::chosen(line, &config, config_path.clone());
         AddressRule::check(options.listen.ip())?;
         AddressRule::check(options.s3_listen.ip())?;
-        let secrets = Self::secrets_for(&config_path);
+        let aws = AwsFiles::usual();
         let buckets = BucketBoard::new(
             Some(config_path.clone()),
             config.connected_buckets.clone(),
-            Arc::new(StoreSecrets::new(Arc::clone(&secrets))),
+            aws.clone(),
         );
         let state = ServerState::new(DriveCatalog::new(config), VolumeSource::system())
             .with_buckets(buckets);
         let slot = state.mirror_slot();
-        std::thread::spawn(move || Self::open_mirrors(&config_path, secrets, &slot));
+        std::thread::spawn(move || Self::open_mirrors(&config_path, aws, &slot));
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         runtime.block_on(Self::serve_web(options, state, stop))
     }
 
     fn start(line: CommandLine) -> Result<(), ServerError> {
-        match line.service {
-            true => ServiceHost::start(),
-            false => Self::serve(line, StopSignal::new()),
+        Self::serve(line, StopSignal::new())
+    }
+
+    async fn stop_on_signal(stop: StopSignal) {
+        Self::termination().await;
+        stop.stop();
+    }
+
+    #[cfg(unix)]
+    async fn termination() {
+        use tokio::signal::unix::{SignalKind, signal};
+        Self::terminate_or_interrupt(signal(SignalKind::terminate()).ok()).await;
+    }
+
+    #[cfg(unix)]
+    async fn terminate_or_interrupt(terminate: Option<tokio::signal::unix::Signal>) {
+        match terminate {
+            Some(mut terminate) => {
+                drop(future::select(Box::pin(terminate.recv()), Box::pin(signal::ctrl_c())).await)
+            }
+            None => drop(signal::ctrl_c().await),
         }
+    }
+
+    #[cfg(not(unix))]
+    async fn termination() {
+        drop(signal::ctrl_c().await);
     }
 
     async fn serve_web(
@@ -56,6 +80,7 @@ impl ServerProgram {
         stop: StopSignal,
     ) -> Result<(), ServerError> {
         let shared = Arc::new(state);
+        tokio::spawn(Self::stop_on_signal(stop.clone()));
         let web = TcpListener::bind(options.listen).await?;
         let s3 = TcpListener::bind(options.s3_listen).await?;
         eprintln!("sluice-server: open http://{}", web.local_addr()?);
@@ -70,19 +95,8 @@ impl ServerProgram {
         Ok(())
     }
 
-    fn secrets_for(config_path: &Path) -> Arc<dyn SecretStore> {
-        let folder = config_path.parent().unwrap_or(Path::new("."));
-        Arc::new(SecretFile::in_folder(folder))
-    }
-
-    fn open_mirrors(
-        config_path: &Path,
-        secrets: Arc<dyn SecretStore>,
-        slot: &OnceLock<Arc<MirrorHost>>,
-    ) {
-        let folder = MirrorHost::folder_for(config_path);
-        let secrets = Arc::new(PrefixedSecrets::new(secrets, &folder));
-        match MirrorHost::open(config_path, secrets) {
+    fn open_mirrors(config_path: &Path, aws: AwsFiles, slot: &OnceLock<Arc<MirrorHost>>) {
+        match MirrorHost::open(config_path, aws) {
             Ok(host) => drop(slot.set(Arc::new(host))),
             Err(error) => eprintln!("sluice-server: mirrors are off: {error}"),
         }

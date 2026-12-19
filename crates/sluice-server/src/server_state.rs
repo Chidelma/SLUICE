@@ -4,10 +4,11 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
 
+use sluice_s3::AwsFiles;
+
 use crate::{
     BrowseError, BucketBoard, BucketRoutes, DriveCatalog, DriveFolder, DriveView, FolderEvents,
-    FolderQuery, FolderReader, FolderView, JobBoard, MemorySecrets, MirrorHost, MirrorView,
-    VolumeSource,
+    FolderQuery, FolderReader, FolderView, JobBoard, MirrorHost, MirrorView, VolumeSource,
 };
 
 pub struct ServerState {
@@ -24,7 +25,7 @@ impl ServerState {
             catalog,
             volumes,
             jobs: JobBoard::default(),
-            buckets: BucketBoard::new(None, Vec::new(), Arc::new(MemorySecrets::default())),
+            buckets: BucketBoard::new(None, Vec::new(), AwsFiles::usual()),
             mirrors: Arc::new(OnceLock::new()),
         }
     }
@@ -74,7 +75,7 @@ impl ServerState {
     }
 
     pub fn check_not_mirrored(&self, place: &str, message: &str) -> Result<(), BrowseError> {
-        let (bucket, _) = self.buckets.connected(place)?;
+        let bucket = self.buckets.connected(place)?;
         let used = self
             .mirrors
             .get()

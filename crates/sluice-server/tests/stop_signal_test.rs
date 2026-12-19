@@ -29,15 +29,9 @@ async fn a_stop_before_waiting_is_kept() {
 }
 
 #[test]
-fn the_service_option_is_read() {
-    let line = CommandLine::parse_from(["sluice-server", "--web", "page", "--service"]);
-    assert!(line.service);
-}
-
-#[test]
-fn without_the_service_option_the_server_runs_in_the_foreground() {
-    let line = CommandLine::parse_from(["sluice-server", "--web", "page"]);
-    assert!(!line.service);
+fn the_old_service_option_is_refused() {
+    let line = CommandLine::try_parse_from(["sluice-server", "--web", "page", "--service"]);
+    assert!(line.is_err());
 }
 
 #[test]
@@ -64,11 +58,27 @@ fn a_running_server_stops_when_asked() {
     assert_eq!(finished.recv_timeout(Duration::from_secs(10)), Ok(true));
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 #[test]
-fn service_mode_is_refused_off_windows() {
+fn the_server_stops_cleanly_on_a_terminate_signal() {
+    let folder = TempDir::new().unwrap();
+    let config = folder.path().join("server.json");
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_sluice-server"))
+        .args(["--web", folder.path().to_str().unwrap()])
+        .args(["--config", config.to_str().unwrap()])
+        .args(["--listen", "127.0.0.1:0", "--s3-listen", "127.0.0.1:0"])
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1500));
+    let sent = std::process::Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(sent.success());
+    let (done, finished) = mpsc::channel();
+    std::thread::spawn(move || done.send(child.wait().map(|status| status.success())));
     assert!(matches!(
-        sluice_server::ServiceHost::start(),
-        Err(sluice_server::ServerError::ServiceOnlyOnWindows)
+        finished.recv_timeout(Duration::from_secs(10)),
+        Ok(Ok(true))
     ));
 }

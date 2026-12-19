@@ -8,7 +8,7 @@ use std::time::Duration;
 use sluice_core::RecordFile;
 use sluice_engine::SyncPair;
 use sluice_local::{IgnoreRules, LocalRoot};
-use sluice_s3::{AccessKey, BucketState, RemoteSettings, RemoteStore};
+use sluice_s3::{AwsFiles, BucketState, RemoteSettings, RemoteStore};
 use tokio::runtime::{Builder, Runtime};
 use tokio::sync::mpsc;
 
@@ -20,13 +20,13 @@ use crate::pair_worker::PairWorker;
 use crate::status_board::StatusBoard;
 use crate::{
     BucketClaim, DriveId, DriveMarker, DriveRule, EmptyDrive, PairId, PairSettings, PairSetup,
-    PairState, PairStatus, RestoreMark, SecretStore, ServiceError, SettingsFile, VolumeId,
+    PairState, PairStatus, RestoreMark, ServiceError, SettingsFile, VolumeId,
 };
 
 pub struct SyncService {
     runtime: Runtime,
     data_folder: PathBuf,
-    secrets: Arc<dyn SecretStore>,
+    aws: AwsFiles,
     drives: Arc<dyn DriveRule>,
     board: StatusBoard,
     book: PairBook,
@@ -38,8 +38,6 @@ impl SyncService {
     const RECORD_FILE: &'static str = "sync-record.jsonl";
     const SECONDS_PER_MINUTE: u64 = 60;
     const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
-    const MISSING_SECRET: &'static str =
-        "the secret key for this sync is missing; stop it and set it up again";
     const NO_WATCH: &'static str =
         "Sluice cannot watch this drive for changes, so it checks it on a timer instead";
     const WHOLE_BUCKET: &'static str = "";
@@ -49,7 +47,7 @@ impl SyncService {
 
     pub fn open(
         data_folder: &Path,
-        secrets: Arc<dyn SecretStore>,
+        aws: AwsFiles,
         drives: Arc<dyn DriveRule>,
     ) -> Result<Self, ServiceError> {
         let runtime = Builder::new_multi_thread().enable_all().build()?;
@@ -58,7 +56,7 @@ impl SyncService {
         let service = Self {
             runtime,
             data_folder: data_folder.to_path_buf(),
-            secrets,
+            aws,
             drives,
             board: StatusBoard::default(),
             book: PairBook::new(pairs.clone(), file),
@@ -78,7 +76,7 @@ impl SyncService {
 
     pub fn test_connection(&self, setup: &PairSetup) -> Result<BucketState, ServiceError> {
         self.checked_drive(&setup.drive)?;
-        let store = Self::store_for(setup)?;
+        let store = self.store_for(setup)?;
         Ok(self.runtime.block_on(store.bucket_state())?)
     }
 
@@ -92,7 +90,6 @@ impl SyncService {
         let drive_id = DriveMarker::read(&drive).unwrap_or_else(DriveId::new_text);
         Self::mark_drive(&drive, &drive_id)?;
         self.claim_bucket(setup, &drive_id, bucket)?;
-        self.secrets.save(&id, &setup.secret)?;
         let mut settings = PairSettings::from_setup(&id, setup);
         settings.drive = drive;
         settings.drive_id = drive_id;
@@ -112,7 +109,6 @@ impl SyncService {
         drop(pairs);
         self.lock_handles().remove(id);
         self.board.remove(id);
-        self.secrets.delete(id)?;
         Self::remove_folder(&self.pair_folder(id));
         Ok(())
     }
@@ -231,13 +227,11 @@ impl SyncService {
     }
 
     fn build_pair(&self, settings: &PairSettings) -> Result<SyncPair, ServiceError> {
-        let secret = self
-            .secrets
-            .load(&settings.id)?
-            .ok_or_else(|| ServiceError::Secrets(Self::MISSING_SECRET.to_string()))?;
-        let remote = RemoteStore::connect(
+        self.check_profile(&settings.profile)?;
+        let remote = RemoteStore::connect_profile(
             &settings.remote_settings()?,
-            &AccessKey::new(&settings.key_id, &secret),
+            &self.aws,
+            &settings.profile,
         );
         let record = RecordFile::new(self.pair_folder(&settings.id).join(Self::RECORD_FILE));
         Ok(SyncPair::new(
@@ -304,16 +298,25 @@ impl SyncService {
         }
     }
 
-    fn store_for(setup: &PairSetup) -> Result<RemoteStore, ServiceError> {
+    fn check_profile(&self, profile: &str) -> Result<(), ServiceError> {
+        match self.aws.has_profile(profile) {
+            true => Ok(()),
+            false => Err(ServiceError::MissingProfile(profile.to_string())),
+        }
+    }
+
+    fn store_for(&self, setup: &PairSetup) -> Result<RemoteStore, ServiceError> {
+        self.check_profile(&setup.profile)?;
         let settings = RemoteSettings::new(
             &setup.endpoint,
             &setup.region,
             &setup.bucket,
             Self::WHOLE_BUCKET,
         )?;
-        Ok(RemoteStore::connect(
+        Ok(RemoteStore::connect_profile(
             &settings,
-            &AccessKey::new(&setup.key_id, &setup.secret),
+            &self.aws,
+            &setup.profile,
         ))
     }
 
@@ -323,7 +326,7 @@ impl SyncService {
         drive_id: &str,
         bucket: BucketState,
     ) -> Result<(), ServiceError> {
-        let store = Self::store_for(setup)?;
+        let store = self.store_for(setup)?;
         let claim = BucketClaim::new(drive_id, &setup.bucket);
         self.runtime
             .block_on(Self::create_and_claim(&store, &claim, bucket))
