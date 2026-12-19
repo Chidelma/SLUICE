@@ -33,7 +33,7 @@ export default class BrowseServiceTest {
     this.watches = []
     this.applicationEventPublisher = { publishEvent: (name, watch) => this.watches.push(`${name} ${watch.path}`) }
     const browse = this.construct(BrowseService)
-    await browse.openDrive(null, 'a1', 'Photos drive')
+    await browse.openDrive(null, 'a1', 'Photos drive', true)
     return browse
   }
 
@@ -86,6 +86,49 @@ export default class BrowseServiceTest {
     const browse = await this.opened()
     await browse.openItem(null, 'notes.txt', false)
     Assert.equals('File', browse.selected.kindText)
+  }
+
+  async testRowsKnowTheirPath() {
+    Assert.equals('Photos/beach.jpg', (await this.inPhotos()).rows[0].path)
+  }
+
+  async testHeldKeyAddsToTheChoice() {
+    const browse = await this.opened()
+    browse.select(null, 'Photos')
+    browse.select({ metaKey: true }, 'notes.txt')
+    Assert.equals('Photos,notes.txt', browse.selectedPaths.join())
+  }
+
+  async testHeldKeyTakesAwayFromTheChoice() {
+    const browse = await this.opened()
+    browse.select(null, 'Photos')
+    browse.select({ ctrlKey: true }, 'Photos')
+    Assert.equals(false, browse.hasSelection)
+  }
+
+  async testPlainClickChoosesOne() {
+    const browse = await this.opened()
+    browse.select(null, 'Photos')
+    browse.select(null, 'notes.txt')
+    Assert.equals('notes.txt', browse.selectedPaths.join())
+  }
+
+  async testChosenRowIsMarked() {
+    const browse = await this.opened()
+    browse.select(null, 'notes.txt')
+    Assert.equals(true, browse.rows[1].selected)
+  }
+
+  async testRemovedItemLeavesTheChoice() {
+    const browse = await this.opened()
+    browse.select(null, 'notes.txt')
+    this.serverClient.getItems = async () => ({ ...BrowseServiceTest.TOP, items: BrowseServiceTest.TOP.items.slice(0, 1) })
+    await browse.changed({ path: '' })
+    Assert.equals(false, browse.hasSelection)
+  }
+
+  async testWritableDriveIsKnown() {
+    Assert.equals(true, (await this.opened()).writable)
   }
 
   async testSelectShowsDetails() {

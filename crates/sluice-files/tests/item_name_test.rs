@@ -1,0 +1,51 @@
+use sluice_files::ItemName;
+
+#[test]
+fn plain_name_is_allowed() {
+    assert!(ItemName::check("Holiday photos").is_ok());
+}
+
+#[test]
+fn slash_is_refused() {
+    assert!(ItemName::check("a/b").is_err());
+}
+
+#[test]
+fn backslash_is_refused() {
+    assert!(ItemName::check("a\\b").is_err());
+}
+
+#[test]
+fn parent_step_is_refused() {
+    assert!(ItemName::check("..").is_err());
+}
+
+#[test]
+fn empty_name_is_refused() {
+    assert!(ItemName::check("").is_err());
+}
+
+#[test]
+fn trash_folder_name_is_refused() {
+    assert!(ItemName::check(".sluice-trash").is_err());
+}
+
+#[test]
+fn drive_id_name_is_refused() {
+    assert!(ItemName::check(".sluice-drive").is_err());
+}
+
+#[test]
+fn very_long_name_is_refused() {
+    assert!(ItemName::check(&"a".repeat(256)).is_err());
+}
+
+#[test]
+fn own_names_are_known() {
+    assert!(ItemName::is_own(".sluice-trash"));
+}
+
+#[test]
+fn user_dot_file_is_not_own() {
+    assert!(!ItemName::is_own(".profile"));
+}

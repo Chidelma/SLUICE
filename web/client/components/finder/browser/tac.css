@@ -22,3 +22,4 @@
 .finder-big.finder-glyph-file { width: 2.4rem; height: 3rem; border: 2px solid currentColor; border-radius: 4px; opacity: 0.7; box-sizing: border-box; }
 .finder-tile-name { overflow: hidden; max-width: 100%; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 47.99rem) { .finder-wide { display: none; } }
+.finder-dropping .finder-list tbody tr:hover, .finder-dropping .finder-tile:hover { outline: 2px dashed var(--w-primary); outline-offset: -2px; }

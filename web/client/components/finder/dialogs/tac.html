@@ -1,0 +1,33 @@
+<logic :if="action.dialog === 'folder' || action.dialog === 'rename'">
+  <div class="finder-backdrop">
+    <form class="finder-dialog" role="dialog" aria-modal="true" aria-labelledby="finder-name-title" on:submit.prevent="action.confirmName()" on:keydown.escape="action.closeDialog()">
+      <h2 id="finder-name-title">{action.dialog === 'folder' ? 'New folder' : 'Rename'}</h2>
+      <label class="finder-field">
+        <span>Name</span>
+        <input type="text" :value="action.nameText" on:input="action.typeName()" autocomplete="off" spellcheck="false" />
+      </label>
+      <logic :if="action.notice !== ''">
+        <p class="finder-error" role="alert">{action.notice}</p>
+      </logic>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="action.closeDialog()">Cancel</button>
+        <button type="submit" class="finder-button finder-button-main">{action.dialog === 'folder' ? 'Create' : 'Rename'}</button>
+      </div>
+    </form>
+  </div>
+</logic>
+<logic :if="action.dialog === 'clash'">
+  <div class="finder-backdrop">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-clash-title" aria-describedby="finder-clash-text" on:keydown.escape="action.closeDialog()">
+      <h2 id="finder-clash-title">Items with these names are already here</h2>
+      <p id="finder-clash-text">Choose what to do with {action.clashNames.join(', ')}.</p>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="action.closeDialog()">Cancel</button>
+        <button type="button" class="finder-button" on:click="action.chooseClash('skip')">Skip</button>
+        <button type="button" class="finder-button" on:click="action.chooseClash('keep_both')">Keep both</button>
+        <button type="button" class="finder-button finder-button-main" on:click="action.chooseClash('replace')">Replace</button>
+      </div>
+      <p class="finder-hint">Replaced items go to the drive's Trash.</p>
+    </div>
+  </div>
+</logic>

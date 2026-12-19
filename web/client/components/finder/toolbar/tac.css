@@ -17,3 +17,9 @@
 .finder-search { flex: 0 1 14rem; min-width: 8rem; }
 .finder-search input { width: 100%; box-sizing: border-box; }
 @media (max-width: 47.99rem) { .finder-path { order: 1; flex: 1 1 100%; } .finder-search { flex: 1 1 8rem; } }
+.finder-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.finder-action { min-height: 36px; padding: 0 0.6rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.finder-action:hover:not(:disabled) { background: var(--w-hover); }
+.finder-action:disabled { cursor: default; opacity: 0.45; }
+.finder-action[aria-pressed="true"] { border-color: var(--w-border); background: var(--w-hover); }
+.finder-action:focus-visible { outline: 2px solid var(--w-primary); }

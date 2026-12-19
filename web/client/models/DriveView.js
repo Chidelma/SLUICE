@@ -6,5 +6,6 @@
  * @property {number | null} total_bytes
  * @property {number | null} free_bytes
  * @property {boolean} shared
+ * @property {boolean} writable
  */
 export {}

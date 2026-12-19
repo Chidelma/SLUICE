@@ -13,6 +13,12 @@
 - Shared drives open in the web page: a path bar, Back and Forward, a list
   view and an icon view, and a details panel for the chosen item. The open
   folder updates by itself when its files change.
+- File actions on drives shared for reading and writing: new folder, rename,
+  cut, copy and paste, drag and drop (hold Option or Alt to copy), Move to
+  Trash and Put back. Trashed items stay in the drive's `.sluice-trash`
+  folder for 30 days. A name clash asks for Replace, Keep both or Skip, and
+  a replaced item goes to the Trash. Copies and moves run as transfers with
+  progress and Cancel.
 
 ### Fixed
 

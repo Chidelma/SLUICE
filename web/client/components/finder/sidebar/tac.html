@@ -11,7 +11,7 @@
       <ul class="finder-drives">
         <loop :for="row of drive.rows">
           <li class="finder-drive">
-            <button type="button" class="finder-drive-open" :disabled="!row.shared" on:click="browse.openDrive(row.id, row.name)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+            <button type="button" class="finder-drive-open" :disabled="!row.shared" on:click="browse.openDrive(row.id, row.name, row.writable)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
               <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
               <span class="finder-drive-kind">{row.detailText}</span>
             </button>

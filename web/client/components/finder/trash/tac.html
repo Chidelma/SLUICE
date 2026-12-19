@@ -1,0 +1,23 @@
+<logic :if="action.showTrash">
+  <aside class="finder-panel" aria-label="Trash">
+    <div class="finder-panel-head">
+      <h2>Trash</h2>
+      <button type="button" class="finder-link" on:click="action.closeTrash()">Close</button>
+    </div>
+    <p class="finder-panel-note">Items stay here for 30 days.</p>
+    <logic :if="action.trashRows.length === 0">
+      <p class="finder-panel-empty">The Trash is empty.</p>
+    </logic>
+    <logic else>
+      <ul class="finder-panel-list">
+        <loop :for="item of action.trashRows">
+          <li class="finder-job">
+            <span class="finder-job-title">{item.name}</span>
+            <span class="finder-job-state">From {item.fromText} · {item.deletedText}</span>
+            <button type="button" class="finder-link" on:click="action.restore(item.id)">Put back</button>
+          </li>
+        </loop>
+      </ul>
+    </logic>
+  </aside>
+</logic>

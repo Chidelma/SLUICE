@@ -9,4 +9,5 @@ pub struct DriveView {
     pub total_bytes: Option<u64>,
     pub free_bytes: Option<u64>,
     pub shared: bool,
+    pub writable: bool,
 }

@@ -9,17 +9,30 @@ use futures_util::Stream;
 
 use crate::{
     BrowseError, DriveCatalog, DriveFolder, DriveView, FolderEvents, FolderQuery, FolderReader,
-    FolderView, VolumeSource,
+    FolderView, JobBoard, VolumeSource,
 };
 
 pub struct ServerState {
     catalog: DriveCatalog,
     volumes: VolumeSource,
+    jobs: JobBoard,
 }
 
 impl ServerState {
     pub fn new(catalog: DriveCatalog, volumes: VolumeSource) -> Self {
-        Self { catalog, volumes }
+        Self {
+            catalog,
+            volumes,
+            jobs: JobBoard::default(),
+        }
+    }
+
+    pub fn catalog(&self) -> &DriveCatalog {
+        &self.catalog
+    }
+
+    pub fn jobs(&self) -> &JobBoard {
+        &self.jobs
     }
 
     pub async fn drives(State(state): State<Arc<ServerState>>) -> Json<Vec<DriveView>> {

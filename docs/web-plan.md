@@ -56,7 +56,7 @@ Connection and bucket creation.
 
 | State | Where |
 |---|---|
-| Shared drives (read-only or read-write), bucket names, connected buckets, ports, allowed host names | `config.json` in the server's config folder, written atomically with a backup. |
+| Shared drives (read-only or read-write), bucket names, connected buckets, ports, allowed host names | `server.json` in the Sluice settings folder (`--config` names another file). |
 | Secrets of connected buckets | The system secret store (keyring service "Sluice"). |
 | Drive identity | `.sluice-drive` at the drive's root (as today). |
 | S3 ETag and user metadata | Extended attributes of the file; the content type comes from the extension. |
@@ -97,12 +97,14 @@ Finder and File Explorer together, built from DuVay components:
 - Sidebar: Favorites, Drives (internal, external, network) with free space,
   Connected buckets.
 - Toolbar: back, forward, path bar (breadcrumbs; click to type a path), view
-  switch (icons, list, columns, gallery), search, new folder, upload.
+  switch (every Finder and File Explorer view), search, new folder, upload.
 - Main area: virtual table (list), icon grid, columns (split panels), tabs.
 - Details panel: preview, size, dates, kind.
 - Status bar: item count, selection, free space.
 - Right-click menus, drag and drop (in the page and from the desktop),
-  cut/copy/paste, F2 or Enter to rename, Space for preview, Delete to trash,
+  cut/copy/paste (Cmd or Ctrl with X, C, V), Enter to open, F2 to rename,
+  Space for preview, Delete (or Cmd+Backspace) to trash, Option or Alt while
+  dropping to copy,
   Replace / Keep Both / Skip on name clashes, a Transfers panel with progress
   and Cancel.
 - Each page imports only the DuVay components it uses, to stay inside
@@ -116,14 +118,15 @@ Finder and File Explorer together, built from DuVay components:
 | W2 Drives | The sidebar lists the server's drives with kind and free space; shared drives and their bucket names come from the config. |
 | W3 Browse | List and icon views, path bar, back and forward, details panel, live refresh. |
 | W4 File actions | New folder, rename, move, copy, trash and restore, drag and drop, clashes, progress and cancel. |
-| W5 Transfers | Resumable uploads, range downloads, folder as zip, Transfers panel. |
-| W6 Preview | Images, video, audio, PDF and text; thumbnails; gallery view. |
-| W7 Search | Name search in a folder tree with filters, streamed results. |
-| W8 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |
-| W9 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |
-| W10 Connected buckets | Add, browse and copy between a drive and a connected bucket. |
-| W11 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |
-| W12 Polish and packaging | Column view, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. |
+| W5 Views | Every Finder and File Explorer view: icons in four sizes, list, details, columns, gallery, tiles and content; sort and group by name, date, kind and size; show or hide hidden files; a preview pane. The toolbar uses icon buttons. |
+| W6 Preview | Preview in the browser: images, video, audio, PDF and text, as a Quick Look window (Space) and in the preview pane; thumbnails for icons and gallery. |
+| W7 Transfers | Resumable uploads (also dropped from the desktop), range downloads, folder as zip, Transfers panel. |
+| W8 Search | Name search in a folder tree with filters, streamed results. |
+| W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |
+| W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |
+| W11 Connected buckets | Add, browse and copy between a drive and a connected bucket. |
+| W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |
+| W13 Polish and packaging | Right-click menus, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. |
 
 Not in the first version: storage spread over several disks, object
 versions, policy files, `bucket.host` addresses, mounting new network

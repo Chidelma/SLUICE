@@ -1,4 +1,7 @@
 <footer class="finder-status">
   <span>{browse.driveId === "" ? "" : browse.countText}</span>
+  <logic :if="action.notice !== '' && action.dialog === ''">
+    <span class="finder-notice" role="status">{action.notice} <button type="button" class="finder-link" on:click="action.dismissNotice()">Dismiss</button></span>
+  </logic>
   <span>{status.serverText}</span>
 </footer>

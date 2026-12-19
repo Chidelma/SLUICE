@@ -4,6 +4,7 @@ members = [
     "crates/sluice-core",
     "crates/sluice-engine",
     "crates/sluice-ffi",
+    "crates/sluice-files",
     "crates/sluice-local",
     "crates/sluice-s3",
     "crates/sluice-server",
@@ -47,6 +48,7 @@ sluice-core = { path = "crates/sluice-core" }
 sluice-local = { path = "crates/sluice-local" }
 sluice-engine = { path = "crates/sluice-engine" }
 sluice-ffi = { path = "crates/sluice-ffi" }
+sluice-files = { path = "crates/sluice-files" }
 sluice-s3 = { path = "crates/sluice-s3" }
 sluice-server = { path = "crates/sluice-server" }
 sluice-service = { path = "crates/sluice-service" }

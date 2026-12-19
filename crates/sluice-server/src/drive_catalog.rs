@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use sluice_volumes::Volume;
 
-use crate::{BrowseError, DriveKey, DriveView, ServerConfig};
+use crate::{BrowseError, DriveAccess, DriveKey, DriveView, ServerConfig, SharedDrive};
 
 pub struct DriveCatalog {
     config: ServerConfig,
@@ -21,23 +21,47 @@ impl DriveCatalog {
     }
 
     pub fn shared_root(&self, id: &str) -> Result<PathBuf, BrowseError> {
+        self.shared(id).map(|drive| drive.path.clone())
+    }
+
+    pub fn writable_root(&self, id: &str) -> Result<PathBuf, BrowseError> {
+        let drive = self.shared(id)?;
+        Self::check_writable(drive)?;
+        Ok(drive.path.clone())
+    }
+
+    fn shared(&self, id: &str) -> Result<&SharedDrive, BrowseError> {
         self.config
             .shared_drives
             .iter()
             .find(|drive| DriveKey::of(&drive.path) == id)
-            .map(|drive| drive.path.clone())
             .ok_or(BrowseError::NotShared)
+    }
+
+    fn check_writable(drive: &SharedDrive) -> Result<(), BrowseError> {
+        match drive.access {
+            DriveAccess::ReadWrite => Ok(()),
+            DriveAccess::ReadOnly => Err(BrowseError::ReadOnly),
+        }
     }
 
     fn view_of(&self, volume: Volume) -> DriveView {
         DriveView {
             id: DriveKey::of(&volume.path),
             shared: self.is_shared(&volume.path),
+            writable: self.is_writable(&volume.path),
             total_bytes: volume.space.map(|space| space.total_bytes),
             free_bytes: volume.space.map(|space| space.free_bytes),
             name: volume.name,
             kind: volume.kind,
         }
+    }
+
+    fn is_writable(&self, path: &Path) -> bool {
+        self.config
+            .shared_drives
+            .iter()
+            .any(|drive| drive.path == path && drive.access == DriveAccess::ReadWrite)
     }
 
     fn is_shared(&self, path: &Path) -> bool {

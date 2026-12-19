@@ -36,6 +36,7 @@ export default class DriveService {
       id: drive.id,
       name: drive.name,
       shared: drive.shared,
+      writable: drive.writable,
       detailText: DriveService._KIND_NAMES[drive.kind] + this.#noteOf(drive.shared),
       spaceText: this.#spaceText(drive),
       usedBytes: total - this.#bytesOf(drive.free_bytes),

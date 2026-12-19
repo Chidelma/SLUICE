@@ -3,10 +3,48 @@ import { SizeUtils } from '/shared/utils/SizeUtils.js'
 export class ItemUtils {
   /**
    * @param {ItemView[]} items
+   * @param {string} folder
    * @returns {ItemRow[]}
    */
-  static visibleRows(items) {
-    return items.filter(ItemUtils._shown).map(ItemUtils._rowOf)
+  static visibleRows(items, folder) {
+    return items.filter(ItemUtils._shown).map((item) => ItemUtils._rowOf(item, folder))
+  }
+
+  /**
+   * @param {ItemRow[]} rows
+   * @param {string[]} names
+   * @returns {ItemRow[]}
+   */
+  static marked(rows, names) {
+    return rows.map((row) => ({ ...row, selected: names.includes(row.name) }))
+  }
+
+  /**
+   * @param {string[]} names
+   * @param {string} name
+   * @param {Event | null} event
+   * @returns {string[]}
+   */
+  static chosenNames(names, name, event) {
+    return ItemUtils._chooser(ItemUtils._adding(event))(names, name)
+  }
+
+  /**
+   * @param {string[]} names
+   * @param {ItemRow[]} rows
+   * @returns {string[]}
+   */
+  static present(names, rows) {
+    return names.filter((name) => rows.some((row) => row.name === name))
+  }
+
+  /**
+   * @param {string} folder
+   * @param {string[]} names
+   * @returns {string[]}
+   */
+  static pathsOf(folder, names) {
+    return names.map((name) => [folder, name].filter(Boolean).join(ItemUtils._separator()))
   }
 
   /**
@@ -89,13 +127,51 @@ export class ItemUtils {
   }
 
   /**
+   * @param {Event | null} event
+   * @returns {boolean}
+   */
+  static _adding(event) {
+    const keys = /** @type {MouseEvent | null} */ (event)
+    return Boolean(keys?.metaKey || keys?.ctrlKey)
+  }
+
+  /**
+   * @param {boolean} adding
+   * @returns {(names: string[], name: string) => string[]}
+   */
+  static _chooser(adding) {
+    return adding ? ItemUtils._toggled : ItemUtils._only
+  }
+
+  /**
+   * @param {string[]} names
+   * @param {string} name
+   * @returns {string[]}
+   */
+  static _toggled(names, name) {
+    return names.includes(name) ? names.filter((other) => other !== name) : [...names, name]
+  }
+
+  /**
+   * @param {string[]} names
+   * @param {string} name
+   * @returns {string[]}
+   */
+  static _only(names, name) {
+    return [name].filter(Boolean)
+  }
+
+  /**
    * @param {ItemView} item
+   * @param {string} parent
    * @returns {ItemRow}
    */
-  static _rowOf(item) {
+  static _rowOf(item, parent) {
     const folder = item.kind === 'folder'
     return {
       name: item.name,
+      path: [parent, item.name].filter(Boolean).join(ItemUtils._separator()),
+      selected: false,
       folder,
       kindText: ItemUtils._kindText(folder),
       sizeText: ItemUtils._sizeText(item, folder),

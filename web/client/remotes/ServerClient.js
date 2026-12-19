@@ -15,4 +15,62 @@ export default class ServerClient {
    */
   @GetRequest("/api/drives/{drive}/items")
   async getItems(@PathVariable("drive") drive, @RequestParam("path") path) {}
+
+  /**
+   * @param {string} drive
+   * @param {NameRequest} body
+   * @returns {Promise<PathsAnswer | void>}
+   */
+  @PostRequest("/api/drives/{drive}/folders")
+  async newFolder(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {string} drive
+   * @param {NameRequest} body
+   * @returns {Promise<PathsAnswer | void>}
+   */
+  @PostRequest("/api/drives/{drive}/rename")
+  async rename(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {string} drive
+   * @param {PathsRequest} body
+   * @returns {Promise<PathsAnswer | void>}
+   */
+  @PostRequest("/api/drives/{drive}/trash")
+  async trash(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {string} drive
+   * @returns {Promise<TrashRecord[] | void>}
+   */
+  @GetRequest("/api/drives/{drive}/trash")
+  async getTrash(@PathVariable("drive") drive) {}
+
+  /**
+   * @param {string} drive
+   * @param {RestoreRequest} body
+   * @returns {Promise<PathsAnswer | void>}
+   */
+  @PostRequest("/api/drives/{drive}/restore")
+  async restore(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {string} drive
+   * @param {TransferRequest} body
+   * @returns {Promise<JobView | void>}
+   */
+  @PostRequest("/api/drives/{drive}/transfer")
+  async transfer(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {number} job
+   * @returns {Promise<JobView | void>}
+   */
+  @DeleteRequest("/api/jobs/{job}")
+  async cancelJob(@PathVariable("job") job) {}
+
+  /** @returns {Promise<JobList | void>} */
+  @PostRequest("/api/jobs/clear")
+  async clearJobs() {}
 }

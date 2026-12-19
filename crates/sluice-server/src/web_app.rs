@@ -4,11 +4,11 @@ use axum::Router;
 use axum::http::HeaderValue;
 use axum::http::header::{REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS};
 use axum::middleware::from_fn_with_state;
-use axum::routing::get;
+use axum::routing::{delete, get, post};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
-use crate::{HealthReport, HostRule, RequestGuard, ServerOptions, ServerState};
+use crate::{FileRoutes, HealthReport, HostRule, RequestGuard, ServerOptions, ServerState};
 
 pub struct WebApp;
 
@@ -26,6 +26,18 @@ impl WebApp {
             .route("/api/drives", get(ServerState::drives))
             .route("/api/drives/{id}/items", get(ServerState::items))
             .route("/api/drives/{id}/watch", get(ServerState::watch))
+            .route("/api/drives/{id}/folders", post(FileRoutes::new_folder))
+            .route("/api/drives/{id}/rename", post(FileRoutes::rename))
+            .route(
+                "/api/drives/{id}/trash",
+                post(FileRoutes::trash).get(FileRoutes::trash_list),
+            )
+            .route("/api/drives/{id}/restore", post(FileRoutes::restore))
+            .route("/api/drives/{id}/transfer", post(FileRoutes::transfer))
+            .route("/api/jobs", get(FileRoutes::jobs))
+            .route("/api/jobs/watch", get(FileRoutes::watch_jobs))
+            .route("/api/jobs/clear", post(FileRoutes::clear))
+            .route("/api/jobs/{job}", delete(FileRoutes::cancel))
             .with_state(Arc::new(state))
             .fallback_service(files)
             .layer(from_fn_with_state(guard, RequestGuard::check))

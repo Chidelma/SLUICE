@@ -21,7 +21,14 @@ export default class BrowseService {
   crumbs = []
   /** @type {ItemRow | null} */
   selected = null
-  selectedName = ''
+  _selectedName = ''
+  /** @type {string[]} */
+  selectedPaths = []
+  hasSelection = false
+  writable = false
+  path = ''
+  /** @type {string[]} */
+  _selectedNames = []
   message = ''
   countText = ''
   listView = true
@@ -37,8 +44,10 @@ export default class BrowseService {
    * @param {Event | null} event
    * @param {string} drive
    * @param {string} driveName
+   * @param {boolean} writable
    */
-  async openDrive(event, drive, driveName) {
+  async openDrive(event, drive, driveName, writable) {
+    this.writable = writable
     await this._go({ drive, driveName, path: '' })
   }
 
@@ -56,7 +65,7 @@ export default class BrowseService {
    * @param {boolean} folder
    */
   async openItem(event, name, folder) {
-    this._choose(name)
+    this._choose([name])
     await this._goWhenAny(ItemUtils.folderTarget(this._place, name, folder))
   }
 
@@ -86,13 +95,17 @@ export default class BrowseService {
    * @param {string} name
    */
   select(event, name) {
-    this._choose(name)
+    this._choose(ItemUtils.chosenNames(this._selectedNames, name, event))
   }
 
-  /** @param {string} name */
-  _choose(name) {
-    this.selectedName = name
-    this.selected = ItemUtils.find(this.rows, name)
+  /** @param {string[]} names */
+  _choose(names) {
+    this._selectedNames = names
+    this._selectedName = names.at(-1) ?? ''
+    this.selected = ItemUtils.find(this.rows, this._selectedName)
+    this.selectedPaths = ItemUtils.pathsOf(this.path, names)
+    this.hasSelection = names.length > 0
+    this.rows = ItemUtils.marked(this.rows, names)
   }
 
   showList() {
@@ -149,7 +162,8 @@ export default class BrowseService {
     this.crumbs = ItemUtils.crumbsOf(target.path)
     this.canGoBack = this._backStack.length > 0
     this.canGoForward = this._forwardStack.length > 0
-    this._choose('')
+    this.path = target.path
+    this._choose([])
     await this._load()
     /** @type {FolderWatch} */
     const watch = { drive: target.drive, path: target.path }
@@ -159,10 +173,10 @@ export default class BrowseService {
   async _load() {
     const place = /** @type {Place} */ (this._place)
     const folder = await this.serverClient.getItems(place.drive, place.path)
-    this.rows = this._rowsOf(folder)
+    this.rows = ItemUtils.marked(this._rowsOf(folder), this._selectedNames)
     this.message = this._messageOf(folder)
     this.countText = ItemUtils.countText(this.rows.length)
-    this.selected = ItemUtils.find(this.rows, this.selectedName)
+    this._choose(ItemUtils.present(this._selectedNames, this.rows))
   }
 
   /**
@@ -170,7 +184,7 @@ export default class BrowseService {
    * @returns {ItemRow[]}
    */
   _rowsOf(folder) {
-    return folder ? ItemUtils.visibleRows(folder.items) : []
+    return folder ? ItemUtils.visibleRows(folder.items, folder.path) : []
   }
 
   /**

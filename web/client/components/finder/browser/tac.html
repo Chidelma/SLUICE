@@ -1,4 +1,4 @@
-<section class="finder-browser" aria-label="Folder contents">
+<section :class="action.dragging ? 'finder-browser finder-dropping' : 'finder-browser'" aria-label="Folder contents" on:keydown="action.keyOn(browse.driveId, browse.path, browse.selectedPaths)">
   <logic :if="browse.driveId === ''">
     <div class="finder-center">
       <w-empty-state title="Pick a drive" text="Choose a shared drive on the left to see its files." icon="⌂"></w-empty-state>
@@ -29,7 +29,7 @@
             </thead>
             <tbody>
               <loop :for="row of browse.rows">
-                <tr tabindex="0" :aria-selected="browse.selectedName === row.name ? 'true' : 'false'" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+                <tr tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
                   <td><span :class="row.folder ? 'finder-glyph finder-glyph-folder' : 'finder-glyph finder-glyph-file'" aria-hidden="true"></span>{row.name}</td>
                   <td class="finder-wide">{row.modifiedText}</td>
                   <td class="finder-wide">{row.kindText}</td>
@@ -43,7 +43,7 @@
           <ul class="finder-icons">
             <loop :for="row of browse.rows">
               <li>
-                <button type="button" class="finder-tile" :aria-pressed="browse.selectedName === row.name ? 'true' : 'false'" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+                <button type="button" class="finder-tile" :aria-pressed="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
                   <span :class="row.folder ? 'finder-big finder-glyph-folder' : 'finder-big finder-glyph-file'" aria-hidden="true"></span>
                   <span class="finder-tile-name">{row.name}</span>
                 </button>

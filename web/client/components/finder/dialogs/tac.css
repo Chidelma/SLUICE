@@ -1,0 +1,15 @@
+.finder-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / 45%); }
+.finder-dialog { width: min(26rem, 100%); box-sizing: border-box; padding: 1.25rem; border: 1px solid var(--w-border); border-radius: 12px; background: var(--w-surface); color: var(--w-text); box-shadow: 0 12px 40px rgb(0 0 0 / 35%); }
+.finder-dialog h2 { margin: 0 0 1rem; font-size: 1.05rem; }
+.finder-dialog p { margin: 0 0 1rem; font-size: 0.875rem; overflow-wrap: anywhere; }
+.finder-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.finder-field input { min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.finder-field input:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 1px; }
+.finder-error { color: var(--w-error); }
+.finder-hint { color: var(--w-text-muted); font-size: 0.8125rem; }
+.finder-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
+.finder-button { min-height: 44px; padding: 0 1rem; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.finder-button:hover { background: var(--w-hover); }
+.finder-button:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.finder-button-main { border-color: var(--w-primary); background: var(--w-primary); color: var(--w-on-primary); }
+.finder-button-main:hover { background: var(--w-primary); filter: brightness(1.08); }

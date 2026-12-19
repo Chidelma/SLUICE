@@ -17,6 +17,20 @@
     <button type="button" class="finder-view" :aria-pressed="browse.listView ? 'true' : 'false'" on:click="browse.showList()">List</button>
     <button type="button" class="finder-view" :aria-pressed="browse.iconView ? 'true' : 'false'" on:click="browse.showIcons()">Icons</button>
   </div>
+  <logic :if="browse.driveId !== ''">
+    <div class="finder-actions" role="group" aria-label="File actions">
+      <logic :if="browse.writable">
+        <button type="button" class="finder-action" on:click="action.startNewFolder(browse.driveId, browse.path)">New folder</button>
+        <button type="button" class="finder-action" :disabled="!browse.hasSelection" on:click="action.startRename(browse.driveId, browse.selectedPaths)">Rename</button>
+        <button type="button" class="finder-action" :disabled="!browse.hasSelection" on:click="action.cut(browse.driveId, browse.selectedPaths)">Cut</button>
+        <button type="button" class="finder-action" :disabled="!browse.hasSelection" on:click="action.copy(browse.driveId, browse.selectedPaths)">Copy</button>
+        <button type="button" class="finder-action" :disabled="!action.canPaste" on:click="action.paste(browse.driveId, browse.path)">Paste</button>
+        <button type="button" class="finder-action" :disabled="!browse.hasSelection" on:click="action.trash(browse.driveId, browse.selectedPaths)">Move to Trash</button>
+        <button type="button" class="finder-action" :aria-pressed="action.showTrash ? 'true' : 'false'" on:click="action.openTrash(browse.driveId)">Trash</button>
+      </logic>
+      <button type="button" class="finder-action" :aria-pressed="action.showJobs ? 'true' : 'false'" on:click="action.toggleJobs()">Transfers<logic :if="action.runningCount > 0"> ({action.runningCount})</logic></button>
+    </div>
+  </logic>
   <label class="finder-search">
     <span class="finder-hidden">Search</span>
     <input type="search" placeholder="Search" disabled="disabled" />
