@@ -89,6 +89,7 @@ impl DriveCatalog {
     fn view_of(&self, volume: Volume) -> DriveView {
         DriveView {
             id: DriveKey::of(&volume.path),
+            path: volume.path.display().to_string(),
             shared: self.is_shared(&volume.path),
             writable: self.is_writable(&volume.path),
             total_bytes: volume.space.map(|space| space.total_bytes),

@@ -1,0 +1,11 @@
+<logic :if="drive.showHelp">
+  <aside class="finder-share" aria-labelledby="finder-share-title">
+    <div class="finder-share-head">
+      <h2 id="finder-share-title">{drive.helpName} is not shared</h2>
+      <button type="button" class="finder-share-close" on:click="drive.closeHelp()">Close</button>
+    </div>
+    <p class="finder-share-note">Only the drives listed in server.json open in Sluice. To share this drive, add these lines to "shared_drives" in server.json on the server, then restart Sluice.</p>
+    <pre class="finder-share-snippet">{drive.snippet}</pre>
+    <p class="finder-share-note">Write "read-write" instead of "read-only" to allow changes. When Sluice runs in a container, the drive must also be mounted into the container, and the path is the one inside it.</p>
+  </aside>
+</logic>

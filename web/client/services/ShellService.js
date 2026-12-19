@@ -17,6 +17,12 @@ export default class ShellService {
     this.showPlaces = false
   }
 
+  /** @param {ShareHelp} help */
+  @OnEvent
+  shareHelp(help) {
+    this.showPlaces = false
+  }
+
   /** @param {Event | null} event */
   openPlaces(event) {
     this.showPlaces = true

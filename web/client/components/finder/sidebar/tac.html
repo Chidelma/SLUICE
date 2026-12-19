@@ -1,3 +1,4 @@
+<div class="finder-sidebar-frame" data-width-key="sidebar">
 <aside id="finder-sidebar" class="finder-sidebar" aria-label="Places">
   <div class="finder-brand">
     <img src="/shared/assets/icon.svg" alt="" aria-hidden="true" width="28" height="28" />
@@ -11,10 +12,18 @@
       <ul class="finder-drives">
         <loop :for="row of drive.rows">
           <li class="finder-drive">
-            <button type="button" class="finder-drive-open" :disabled="!row.shared" on:click="browse.openDrive(row.id, row.name, row.writable)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
-              <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
-              <span class="finder-drive-kind">{row.detailText}</span>
-            </button>
+            <logic :if="row.shared">
+              <button type="button" class="finder-drive-open" on:click="browse.openDrive(row.id, row.name, row.writable)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+                <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+                <span class="finder-drive-kind">{row.detailText}</span>
+              </button>
+            </logic>
+            <logic else>
+              <button type="button" class="finder-drive-open finder-drive-unshared" on:click="drive.explain(row.name, row.path)">
+                <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+                <span class="finder-drive-kind">{row.detailText}</span>
+              </button>
+            </logic>
           </li>
         </loop>
       </ul>
@@ -89,3 +98,5 @@
     </logic>
   </nav>
 </aside>
+  <span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the sidebar" :aria-valuenow="view.widths.sidebar || 0" on:pointerdown.prevent="view.grab('sidebar')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('sidebar', 0)" on:keydown.left.prevent="view.nudge('sidebar', -1)" on:keydown.right.prevent="view.nudge('sidebar', 1)" on:dblclick="view.resetWidths('sidebar')"></span>
+</div>

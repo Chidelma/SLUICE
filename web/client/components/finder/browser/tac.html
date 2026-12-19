@@ -44,14 +44,14 @@
       </div>
     </logic>
     <logic else>
-      <table class="finder-list">
+      <table class="finder-list" :style="view.widthStyles.search || ''">
         <thead>
-          <tr>
-            <th scope="col"><span class="finder-head">Name</span></th>
-            <th scope="col" class="finder-wide"><span class="finder-head">Where</span></th>
-            <th scope="col" class="finder-wide"><span class="finder-head">Date modified</span></th>
-            <th scope="col" class="finder-wide"><span class="finder-head">Kind</span></th>
-            <th scope="col" class="finder-size"><span class="finder-head">Size</span></th>
+          <tr data-width-group="search">
+            <th scope="col" data-width-key="searchName" :style="view.widthStyles.searchName || ''"><span class="finder-head">Name</span><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Name column" :aria-valuenow="view.widths.searchName || 0" on:pointerdown.prevent="view.grab('searchName')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('searchName', 0)" on:keydown.left.prevent="view.nudge('searchName', -1)" on:keydown.right.prevent="view.nudge('searchName', 1)" on:dblclick="view.resetWidths('searchName')"></span></th>
+            <th scope="col" class="finder-wide" data-width-key="searchWhere" :style="view.widthStyles.searchWhere || ''"><span class="finder-head">Where</span><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Where column" :aria-valuenow="view.widths.searchWhere || 0" on:pointerdown.prevent="view.grab('searchWhere')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('searchWhere', 0)" on:keydown.left.prevent="view.nudge('searchWhere', -1)" on:keydown.right.prevent="view.nudge('searchWhere', 1)" on:dblclick="view.resetWidths('searchWhere')"></span></th>
+            <th scope="col" class="finder-wide" data-width-key="searchModified" :style="view.widthStyles.searchModified || ''"><span class="finder-head">Date modified</span><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Date modified column" :aria-valuenow="view.widths.searchModified || 0" on:pointerdown.prevent="view.grab('searchModified')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('searchModified', 0)" on:keydown.left.prevent="view.nudge('searchModified', -1)" on:keydown.right.prevent="view.nudge('searchModified', 1)" on:dblclick="view.resetWidths('searchModified')"></span></th>
+            <th scope="col" class="finder-wide" data-width-key="searchKind" :style="view.widthStyles.searchKind || ''"><span class="finder-head">Kind</span><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Kind column" :aria-valuenow="view.widths.searchKind || 0" on:pointerdown.prevent="view.grab('searchKind')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('searchKind', 0)" on:keydown.left.prevent="view.nudge('searchKind', -1)" on:keydown.right.prevent="view.nudge('searchKind', 1)" on:dblclick="view.resetWidths('searchKind')"></span></th>
+            <th scope="col" class="finder-size" data-width-key="searchSize" :style="view.widthStyles.searchSize || ''"><span class="finder-head">Size</span><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Size column" :aria-valuenow="view.widths.searchSize || 0" on:pointerdown.prevent="view.grab('searchSize')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('searchSize', 0)" on:keydown.left.prevent="view.nudge('searchSize', -1)" on:keydown.right.prevent="view.nudge('searchSize', 1)" on:dblclick="view.resetWidths('searchSize')"></span></th>
           </tr>
         </thead>
         <tbody>
@@ -114,13 +114,13 @@
       </div>
     </logic>
     <logic :if="view.mode === 'details' && browse.rows.length > 0">
-      <table class="finder-list">
+      <table class="finder-list" :style="view.widthStyles.details || ''">
         <thead>
-          <tr>
-            <th scope="col" :aria-sort="view.sortState.name"><button type="button" class="finder-sort" on:click="view.sortBy('name')">Name</button></th>
-            <th scope="col" class="finder-wide" :aria-sort="view.sortState.modified"><button type="button" class="finder-sort" on:click="view.sortBy('modified')">Date modified</button></th>
-            <th scope="col" class="finder-wide" :aria-sort="view.sortState.kind"><button type="button" class="finder-sort" on:click="view.sortBy('kind')">Kind</button></th>
-            <th scope="col" class="finder-size" :aria-sort="view.sortState.size"><button type="button" class="finder-sort" on:click="view.sortBy('size')">Size</button></th>
+          <tr data-width-group="details">
+            <th scope="col" :aria-sort="view.sortState.name" data-width-key="name" :style="view.widthStyles.name || ''"><button type="button" class="finder-sort" on:click="view.sortBy('name')">Name</button><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Name column" :aria-valuenow="view.widths.name || 0" on:pointerdown.prevent="view.grab('name')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('name', 0)" on:keydown.left.prevent="view.nudge('name', -1)" on:keydown.right.prevent="view.nudge('name', 1)" on:dblclick="view.resetWidths('name')"></span></th>
+            <th scope="col" class="finder-wide" :aria-sort="view.sortState.modified" data-width-key="modified" :style="view.widthStyles.modified || ''"><button type="button" class="finder-sort" on:click="view.sortBy('modified')">Date modified</button><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Date modified column" :aria-valuenow="view.widths.modified || 0" on:pointerdown.prevent="view.grab('modified')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('modified', 0)" on:keydown.left.prevent="view.nudge('modified', -1)" on:keydown.right.prevent="view.nudge('modified', 1)" on:dblclick="view.resetWidths('modified')"></span></th>
+            <th scope="col" class="finder-wide" :aria-sort="view.sortState.kind" data-width-key="kind" :style="view.widthStyles.kind || ''"><button type="button" class="finder-sort" on:click="view.sortBy('kind')">Kind</button><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Kind column" :aria-valuenow="view.widths.kind || 0" on:pointerdown.prevent="view.grab('kind')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('kind', 0)" on:keydown.left.prevent="view.nudge('kind', -1)" on:keydown.right.prevent="view.nudge('kind', 1)" on:dblclick="view.resetWidths('kind')"></span></th>
+            <th scope="col" class="finder-size" :aria-sort="view.sortState.size" data-width-key="size" :style="view.widthStyles.size || ''"><button type="button" class="finder-sort" on:click="view.sortBy('size')">Size</button><span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the Size column" :aria-valuenow="view.widths.size || 0" on:pointerdown.prevent="view.grab('size')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('size', 0)" on:keydown.left.prevent="view.nudge('size', -1)" on:keydown.right.prevent="view.nudge('size', 1)" on:dblclick="view.resetWidths('size')"></span></th>
           </tr>
         </thead>
         <loop :for="group of browse.groups">
@@ -143,6 +143,7 @@
     <logic :if="view.mode === 'columns' && browse.driveId !== '' && browse.message === ''">
       <div class="finder-columns">
         <loop :for="column of browse.columns">
+          <div class="finder-column-box" data-width-key="columns" :style="view.widthStyles.columns || ''">
           <ul class="finder-column" role="listbox" :aria-label="column.title">
             <loop :for="row of column.rows">
               <li class="finder-item" role="option" tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" :data-tac-drop-zone="row.dropZone" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.pickInColumn(column.path, row.name, row.folder)" on:dblclick="browse.openItem(row.name, row.folder)">
@@ -152,6 +153,8 @@
               </li>
             </loop>
           </ul>
+          <span class="finder-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="48" aria-valuemax="1200" aria-label="Resize the columns" :aria-valuenow="view.widths.columns || 0" on:pointerdown.prevent="view.grab('columns')" on:pointermove="view.drag()" on:pointerup="view.drop()" on:pointercancel="view.drop()" on:focus="view.nudge('columns', 0)" on:keydown.left.prevent="view.nudge('columns', -1)" on:keydown.right.prevent="view.nudge('columns', 1)" on:dblclick="view.resetWidths('columns')"></span>
+          </div>
         </loop>
         <logic :if="browse.selected !== null && !browse.selected.folder">
           <section class="finder-column finder-column-preview" aria-label="Preview">

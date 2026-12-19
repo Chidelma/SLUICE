@@ -1,0 +1,9 @@
+:scope { display: contents; }
+.finder-share { flex: 1 1 auto; box-sizing: border-box; max-width: 40rem; padding: 1.5rem; overflow-y: auto; }
+.finder-share-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.finder-share-head h2 { margin: 0; font-size: 1.125rem; }
+.finder-share-note { margin: 0 0 0.75rem; color: var(--w-text-muted); font-size: 0.875rem; line-height: 1.5; }
+.finder-share-snippet { margin: 0 0 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--w-border); border-radius: 8px; background: var(--w-surface-container-low); font-size: 0.8125rem; overflow-x: auto; user-select: all; }
+.finder-share-close { min-height: 32px; padding: 0 0.5rem; border: 0; background: transparent; color: var(--w-primary); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.finder-share-close:focus-visible { outline: 2px solid var(--w-primary); }
+@media (pointer: coarse) { .finder-share-close { min-height: 44px; } }

@@ -93,6 +93,11 @@ async fn free_space_is_given() {
 }
 
 #[tokio::test]
+async fn the_mount_path_is_given() {
+    assert_eq!(drives().await[2]["path"], "/Volumes/HAVEN");
+}
+
+#[tokio::test]
 async fn unknown_space_is_null() {
     assert!(drives().await[2]["total_bytes"].is_null());
 }

@@ -42,6 +42,9 @@
 .finder-grid-content .finder-item-size { grid-column: 3; grid-row: 1 / span 2; text-align: end; }
 @media (max-width: 47.99rem) { .finder-grid-content .finder-item-text { grid-template-columns: minmax(0, 1fr) auto; } .finder-grid-content .finder-item-date { display: none; } .finder-grid-content .finder-item-size { grid-column: 2; } }
 .finder-list { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.finder-list[style*="width"] { table-layout: fixed; }
+.finder-list thead th .finder-sort, .finder-head { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finder-list[style*="width"] td { overflow: hidden; text-overflow: ellipsis; }
 .finder-list thead th { position: sticky; top: 0; z-index: 1; padding: 0; border-bottom: 1px solid var(--w-border); background: var(--w-surface); text-align: start; }
 .finder-sort { width: 100%; min-height: 36px; padding: 0 1rem; border: 0; background: transparent; color: var(--w-text-muted); font: inherit; font-weight: 600; text-align: inherit; cursor: pointer; }
 .finder-sort:hover { background: var(--w-hover); }
@@ -61,7 +64,9 @@ th[aria-sort="ascending"] .finder-sort, th[aria-sort="descending"] .finder-sort 
 .finder-size, .finder-list thead th.finder-size .finder-sort { text-align: end; }
 @media (max-width: 47.99rem) { .finder-wide { display: none; } }
 .finder-columns { display: flex; flex: 1; min-height: 0; overflow-x: auto; }
-.finder-column { flex: none; width: 15rem; margin: 0; padding: 0.25rem; overflow-y: auto; border-inline-end: 1px solid var(--w-border); list-style: none; }
+.finder-column-box { position: relative; display: flex; flex: none; width: 15rem; }
+.finder-column-box .finder-column { flex: 1; min-width: 0; }
+.finder-column { flex: none; margin: 0; padding: 0.25rem; overflow-y: auto; border-inline-end: 1px solid var(--w-border); list-style: none; }
 .finder-column .finder-item { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; padding: 0.15rem 0.5rem; font-size: 0.8125rem; }
 .finder-column .finder-icon { flex: none; font-size: 1.15rem; }
 .finder-column-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -69,7 +74,7 @@ th[aria-sort="ascending"] .finder-sort, th[aria-sort="descending"] .finder-sort 
 .finder-column-preview { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 17rem; padding: 2rem 1rem; text-align: center; font-size: 0.8125rem; overflow-wrap: anywhere; }
 .finder-column-preview .finder-icon { font-size: 7rem; }
 .finder-column-preview span { color: var(--w-text-muted); }
-@media (max-width: 47.99rem) { .finder-column { width: 12rem; } }
+@media (max-width: 47.99rem) { .finder-column-box { width: 12rem; } }
 .finder-gallery { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .finder-stage { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 12rem; padding: 1.5rem; text-align: center; overflow-wrap: anywhere; }
 .finder-stage .finder-icon { font-size: min(14rem, 30vh); }
@@ -126,3 +131,12 @@ tr[data-tac-drag-over] { background: color-mix(in srgb, var(--w-primary) 18%, tr
 .finder-context-line { width: 100%; margin: 0.25rem 0; border: 0; border-top: 1px solid var(--w-border); }
 @media (pointer: coarse) { .finder-context-item { min-height: 44px; } }
 @media (pointer: coarse) { .finder-list td { height: 44px; padding-block: 0; } .finder-grid-list .finder-item, .finder-column .finder-item { min-height: 44px; } }
+.finder-share-on :scope { display: none; }
+.finder-resize { position: absolute; inset-block: 0; inset-inline-end: -4px; z-index: 2; width: 8px; cursor: col-resize; touch-action: none; user-select: none; }
+.finder-resize::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; width: 2px; background: transparent; transition: background-color 120ms; }
+.finder-resize:hover::after, .finder-resize:focus-visible::after { background: var(--w-primary); }
+.finder-resize:focus-visible { outline: none; }
+@media (pointer: coarse) { .finder-resize { inset-inline-end: -10px; width: 20px; } .finder-resize::after { inset-inline-start: 9px; } }
+@media (prefers-reduced-motion: reduce) { .finder-resize::after { transition: none; } }
+.finder-list th .finder-resize { inset-inline-end: 0; }
+.finder-list th .finder-resize::after { inset-inline-start: auto; inset-inline-end: 0; }

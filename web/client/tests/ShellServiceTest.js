@@ -33,6 +33,12 @@ export default class ShellServiceTest {
     Assert.equals(true, shell.showPlaces)
   }
 
+  async testShareHelpShowsTheFolderPane() {
+    const shell = this.shell()
+    shell.shareHelp({ name: 'HAVEN', path: '/Volumes/HAVEN' })
+    Assert.equals(false, shell.showPlaces)
+  }
+
   async testSidebarShowsFirst() {
     Assert.equals(true, this.shell().sidebarOpen)
   }

@@ -4,6 +4,11 @@ export default class ViewService {
   static _ICONS = 'icons'
   static _GRID_MODES = ['icons', 'list', 'tiles', 'content']
   static _SORT_KEYS = ['name', 'modified', 'kind', 'size']
+  static _LEAST_WIDTH = 48
+  static _MOST_WIDTH = 1200
+  static _WIDTH_STEP = 16
+  static _NO_GROUP = ''
+  static _WIDTH_BOXES = ':scope > [data-width-key]'
 
   applicationEventPublisher
   /** @type {ViewChoice['mode']} */
@@ -20,6 +25,52 @@ export default class ViewService {
   menu = ''
   /** @type {Record<string, string>} */
   sortState = ViewService._statesOf('name', true)
+  /** @type {Record<string, number>} */
+  widths = {}
+  /** @type {Record<string, string>} */
+  widthStyles = {}
+  /** @type {WidthGrab | null} */
+  _grab = null
+
+  /**
+   * @param {PointerEvent} event
+   * @param {string} key
+   */
+  grab(event, key) {
+    /** @type {HTMLElement} */ (event.target).setPointerCapture(event.pointerId)
+    this._grab = ViewService._grabOf(event, key)
+  }
+
+  /** @param {PointerEvent} event */
+  drag(event) {
+    this._showWidths(this._draggedWidths(event))
+  }
+
+  /** @param {PointerEvent} event */
+  drop(event) {
+    this._grab = null
+  }
+
+  /**
+   * @param {KeyboardEvent | FocusEvent} event
+   * @param {string} key
+   * @param {number} direction
+   */
+  nudge(event, key, direction) {
+    const measured = ViewService._grabOf(event, key)
+    const grab = { ...measured, width: this._storedWidth(key, measured.width) }
+    this._showWidths(ViewService._resized(grab, direction * ViewService._WIDTH_STEP, this.widths))
+  }
+
+  /**
+   * @param {MouseEvent} event
+   * @param {string} key
+   */
+  resetWidths(event, key) {
+    const grab = ViewService._grabOf(event, key)
+    const gone = [...Object.keys(grab.widths), grab.group]
+    this._showWidths(Object.fromEntries(ViewService._keptEntries(gone, this.widths)))
+  }
 
   /**
    * @param {Event | null} event
@@ -103,6 +154,124 @@ export default class ViewService {
    */
   closeMenu(event, name) {
     this.menu = this._menuAfterClose(name)
+  }
+
+  /**
+   * @param {PointerEvent} event
+   * @returns {Record<string, number>}
+   */
+  _draggedWidths(event) {
+    return this._grab === null ? this.widths : ViewService._resized(this._grab, event.clientX - this._grab.x, this.widths)
+  }
+
+  /**
+   * @param {string} key
+   * @param {number} measured
+   * @returns {number}
+   */
+  _storedWidth(key, measured) {
+    return this.widths[key] ?? measured
+  }
+
+  /** @param {Record<string, number>} widths */
+  _showWidths(widths) {
+    this.widths = widths
+    this.widthStyles = Object.fromEntries(Object.entries(widths).map(ViewService._styleEntry))
+  }
+
+  /**
+   * @param {PointerEvent | KeyboardEvent | MouseEvent} event
+   * @param {string} key
+   * @returns {WidthGrab}
+   */
+  static _grabOf(event, key) {
+    const box = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (event.target).parentElement)
+    const row = /** @type {HTMLElement} */ (box.parentElement)
+    return {
+      key,
+      x: ViewService._xOf(event),
+      width: Math.round(box.getBoundingClientRect().width),
+      group: ViewService._groupOf(row),
+      widths: ViewService._widthsIn(row),
+    }
+  }
+
+  /**
+   * @param {[string, number]} entry
+   * @returns {[string, string]}
+   */
+  static _styleEntry([key, width]) {
+    return [key, `width: ${width}px`]
+  }
+
+  /**
+   * @param {string[]} gone
+   * @param {Record<string, number>} widths
+   * @returns {[string, number][]}
+   */
+  static _keptEntries(gone, widths) {
+    return Object.entries(widths).filter(([key]) => !gone.includes(key))
+  }
+
+  /**
+   * @param {WidthGrab} grab
+   * @param {number} change
+   * @param {Record<string, number>} widths
+   * @returns {Record<string, number>}
+   */
+  static _resized(grab, change, widths) {
+    const next = { ...widths, ...grab.widths, [grab.key]: ViewService._clamped(grab.width + change) }
+    return { ...next, [grab.group]: ViewService._sumOf(Object.keys(grab.widths), next) }
+  }
+
+  /**
+   * @param {number} width
+   * @returns {number}
+   */
+  static _clamped(width) {
+    return Math.min(Math.max(Math.round(width), ViewService._LEAST_WIDTH), ViewService._MOST_WIDTH)
+  }
+
+  /**
+   * @param {string[]} keys
+   * @param {Record<string, number>} widths
+   * @returns {number}
+   */
+  static _sumOf(keys, widths) {
+    let total = 0
+    for (const key of keys) {
+      total += widths[key]
+    }
+    return total
+  }
+
+  /**
+   * @param {PointerEvent | KeyboardEvent | MouseEvent} event
+   * @returns {number}
+   */
+  static _xOf(event) {
+    return /** @type {MouseEvent} */ (event).clientX ?? 0
+  }
+
+  /**
+   * @param {HTMLElement} row
+   * @returns {string}
+   */
+  static _groupOf(row) {
+    return row.dataset.widthGroup ?? ViewService._NO_GROUP
+  }
+
+  /**
+   * @param {HTMLElement} row
+   * @returns {Record<string, number>}
+   */
+  static _widthsIn(row) {
+    /** @type {Record<string, number>} */
+    const widths = {}
+    for (const box of row.querySelectorAll(ViewService._WIDTH_BOXES)) {
+      widths[String(/** @type {HTMLElement} */ (box).dataset.widthKey)] = Math.round(box.getBoundingClientRect().width)
+    }
+    return widths
   }
 
   _changed() {

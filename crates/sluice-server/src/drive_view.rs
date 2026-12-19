@@ -5,6 +5,7 @@ use sluice_volumes::VolumeKind;
 pub struct DriveView {
     pub id: String,
     pub name: String,
+    pub path: String,
     pub kind: VolumeKind,
     pub total_bytes: Option<u64>,
     pub free_bytes: Option<u64>,
