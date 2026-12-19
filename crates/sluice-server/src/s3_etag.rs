@@ -1,14 +1,23 @@
 use std::fs::Metadata;
+use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use sha2::{Digest, Sha256};
+
+use crate::ObjectNotes;
 
 pub struct S3Etag;
 
 impl S3Etag {
     const LENGTH: usize = 32;
 
-    pub fn of(metadata: &Metadata) -> String {
+    pub fn of(path: &Path, metadata: &Metadata) -> String {
+        ObjectNotes::read(path)
+            .map(|record| record.etag)
+            .unwrap_or_else(|| Self::guessed(metadata))
+    }
+
+    fn guessed(metadata: &Metadata) -> String {
         let changed = metadata
             .modified()
             .ok()

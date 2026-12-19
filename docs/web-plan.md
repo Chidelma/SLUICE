@@ -134,7 +134,7 @@ folder fails in the page with a clear message, because KWYCKR gives the
 page files only.
 | W8 Search | Name search in a folder tree with filters, streamed results. |
 | W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. Done: also ListObjects (version 1), HeadBucket and GetBucketLocation; only `/` as delimiter; the ETag is a hash of size and change time with a `-1` ending, so no tool takes it for an MD5. |
-| W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |
+| W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. Done: deletes and overwrites go to the Trash; signatures are not checked, so any SDK keys work; metadata in extended attributes (on a Mac only APFS and HFS+, to avoid `._` files). |
 | W11 Connected buckets | Add, browse and copy between a drive and a connected bucket. |
 | W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |
 | W13 Polish and packaging | Right-click menus, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. |

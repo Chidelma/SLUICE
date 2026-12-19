@@ -23,7 +23,7 @@ Sluice is becoming a web app: one server that shows the drives of its machine
 in the browser (like Finder and File Explorer) and serves each shared drive to
 S3 tools as one bucket. The plan and its slices are in
 [docs/web-plan.md](docs/web-plan.md). Slices W1 (the server and the empty page),
-W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews), W7 (uploads and downloads), W8 (search) and W9 (reading drives through the S3 API) are built.
+W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews), W7 (uploads and downloads), W8 (search), W9 (reading drives through the S3 API) and W10 (writing through the S3 API) are built.
 
 ## Using Sluice
 
@@ -68,12 +68,38 @@ aws s3 ls s3://<bucket>/ --endpoint-url http://127.0.0.1:9000 --no-sign-request
 rclone lsf ":s3,provider=Other,endpoint='http://127.0.0.1:9000',env_auth=false:<bucket>"
 ```
 
-Reading works now: list buckets, list objects (versions 1 and 2, with `/` as
-the only delimiter), head and get objects, with byte ranges. Writing answers
-`NotImplemented` until W10. The ETag is not an MD5 of the file, so tools
-cannot compare it with a local MD5. S3 apps never see Sluice's own files
-(the Trash, unfinished uploads, the drive id) or the drive's system folders
-such as `.fseventsd` or `System Volume Information`.
+Apps may send requests without keys, or signed with any keys: Sluice does
+not check signatures (the VPN is the lock). Shared read-only drives refuse
+writes.
+
+What works: list buckets, list objects (versions 1 and 2, with `/` as the
+only delimiter), head, get (with byte ranges), put (also `aws-chunked`
+bodies and `Content-MD5`), copy (also between drives), delete, delete many,
+and multipart uploads (also part copies). It was checked with the AWS CLI
+(with and without keys) and rclone (`sync` and `check`).
+
+How a drive differs from a cloud bucket:
+
+- A deleted or replaced file goes to the drive's Trash, as it does from the
+  web page, and stays there for 30 days. So deletes and overwrites through
+  S3 still use space on the drive for 30 days.
+- A key is a path on the drive, so `a/b.txt` and a file `a` cannot both
+  exist; Sluice answers `409 XSluiceNameInUse`. A key ending in `/` makes a
+  folder. Folders stay after their last file is deleted, because people use
+  them on the web page too.
+- Sluice keeps each file's S3 ETag and `x-amz-meta-*` metadata in an
+  extended attribute of the file. On a Mac that works on APFS and Mac OS
+  Extended drives only; on exFAT, FAT and network drives the metadata is not
+  kept and the ETag is a stand-in (it ends in `-1`). Linux needs a file
+  system with user extended attributes; Windows keeps them on NTFS.
+- A full drive answers `507 XSluiceDriveFull`.
+- Unfinished multipart uploads wait in `.sluice/multipart` on the drive
+  until the app completes or aborts them.
+- Sluice keeps no tags: a tag request gets an empty list. ACLs, versions,
+  object lock and bucket settings answer `NotImplemented`.
+- S3 apps never see Sluice's own files (the Trash, unfinished uploads, the
+  drive id) or the drive's system folders such as `.fseventsd` or
+  `System Volume Information`.
 
 ## Principles
 

@@ -87,7 +87,7 @@ impl S3Lister<'_> {
         let object = S3Entry::Object {
             size: metadata.len(),
             modified: metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH),
-            etag: S3Etag::of(&metadata),
+            etag: S3Etag::of(&entry.path(), &metadata),
             key: key.clone(),
         };
         self.push_when_after(object, &key, out);

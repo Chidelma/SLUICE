@@ -42,6 +42,12 @@ impl DriveCatalog {
             .ok_or(BrowseError::NotShared)
     }
 
+    pub fn writable_bucket(&self, name: &str) -> Result<&SharedDrive, BrowseError> {
+        let drive = self.bucket(name)?;
+        Self::check_writable(drive)?;
+        Ok(drive)
+    }
+
     fn shared(&self, id: &str) -> Result<&SharedDrive, BrowseError> {
         self.config
             .shared_drives

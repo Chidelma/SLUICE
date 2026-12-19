@@ -44,6 +44,14 @@
 - Folders download as a zip file, from the details pane or the toolbar. The
   zip is built while it downloads, keeps each file's date, and leaves out
   the drive's Trash and unfinished uploads.
+- Write to drives through the S3 API: PutObject (also `aws-chunked` bodies
+  and `Content-MD5`), CopyObject (also between drives and with `REPLACE`
+  metadata), DeleteObject, DeleteObjects, multipart uploads (also part
+  copies), and empty tag lists. Deleted and replaced files go to the drive's
+  Trash for 30 days. The ETag and `x-amz-meta-*` metadata live in an
+  extended attribute of each file. Requests may be unsigned or signed with
+  any keys. A full drive answers `507 XSluiceDriveFull`. Checked with the
+  AWS CLI and rclone.
 - Read drives through the S3 API. `sluice-server` answers S3 requests on a
   second port (`--s3-listen`, default `127.0.0.1:9000`), one bucket per
   shared drive: ListBuckets, HeadBucket, GetBucketLocation, ListObjects and

@@ -334,16 +334,24 @@ async fn keys_cannot_leave_the_drive() {
 }
 
 #[tokio::test]
-async fn writes_are_not_implemented_yet() {
+async fn writes_to_a_read_only_drive_are_denied() {
     let drive = drive();
     let answer = send(drive.path(), Method::PUT, "/photos-drive/new.txt", None).await;
-    assert_eq!(answer.status, StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(answer.status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
-async fn object_tagging_is_not_implemented() {
+async fn object_tagging_is_an_empty_tag_set() {
     let drive = drive();
     let answer = get(drive.path(), "/photos-drive/notes.txt?tagging").await;
+    assert_eq!(answer.status, StatusCode::OK);
+    assert!(answer.body.contains("<TagSet></TagSet>"));
+}
+
+#[tokio::test]
+async fn object_acl_is_not_implemented() {
+    let drive = drive();
+    let answer = get(drive.path(), "/photos-drive/notes.txt?acl").await;
     assert_eq!(answer.status, StatusCode::NOT_IMPLEMENTED);
 }
 
