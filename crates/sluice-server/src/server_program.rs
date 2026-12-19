@@ -9,7 +9,6 @@ use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
-use futures_util::future;
 use sluice_s3::AwsFiles;
 use tokio::signal;
 
@@ -72,6 +71,7 @@ impl ServerProgram {
 
     #[cfg(unix)]
     async fn terminate_or_interrupt(terminate: Option<tokio::signal::unix::Signal>) {
+        use futures_util::future;
         match terminate {
             Some(mut terminate) => {
                 drop(future::select(Box::pin(terminate.recv()), Box::pin(signal::ctrl_c())).await)
