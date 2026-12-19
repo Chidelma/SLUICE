@@ -1,7 +1,7 @@
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
-use sluice_volumes::{SpaceReader, VolumeList};
+use sluice_volumes::SpaceReader;
 
 #[test]
 fn space_of_a_folder_is_read() {
@@ -27,12 +27,12 @@ fn space_of_a_missing_folder_is_unknown() {
 #[cfg(any(target_os = "macos", windows))]
 #[test]
 fn the_system_disk_is_listed() {
-    assert!(!VolumeList::read().is_empty());
+    assert!(!sluice_volumes::VolumeList::read().is_empty());
 }
 
 #[cfg(target_os = "macos")]
 fn mac_root() -> sluice_volumes::Volume {
-    VolumeList::read()
+    sluice_volumes::VolumeList::read()
         .into_iter()
         .find(|volume| volume.path == std::path::Path::new("/"))
         .unwrap()
