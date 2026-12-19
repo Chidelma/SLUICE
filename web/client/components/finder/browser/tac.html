@@ -206,47 +206,29 @@
     </logic>
   </logic>
   <logic :if="itemMenu.kind !== ''">
-    <div class="finder-context" role="menu" :aria-label="itemMenu.kind === 'item' ? 'Actions for ' + itemMenu.row.name : 'Actions for this folder'" :style="itemMenu.place" on:click="itemMenu.close()" on:click.outside="itemMenu.close()" on:contextmenu.prevent.stop="itemMenu.close()" on:keydown.escape="itemMenu.dismiss()" on:keydown.down.prevent="itemMenu.next()" on:keydown.up.prevent="itemMenu.previous()" on:window:resize="itemMenu.close()" on:window:blur="itemMenu.close()" on:window:scroll="itemMenu.close()">
-      <logic :if="itemMenu.kind === 'item'">
-        <button type="button" class="finder-context-item" role="menuitem" on:click="browse.openItem(itemMenu.row.name, itemMenu.row.folder)">Open</button>
-        <logic :if="itemMenu.row.folder">
-          <button type="button" class="finder-context-item" role="menuitem" on:click="tab.openFolder(browse.driveId, browse.driveName, itemMenu.row.path)">Open in new tab</button>
-        </logic>
-        <a class="finder-context-item" role="menuitem" :href="itemMenu.row.downloadUrl" download>{itemMenu.row.folder ? 'Download as zip' : 'Download'}</a>
-        <hr class="finder-context-line" />
-        <logic :if="browse.writable">
-          <button type="button" class="finder-context-item" role="menuitem" on:click="action.cut(browse.driveId, browse.selectedPaths)">Cut</button>
-        </logic>
-        <button type="button" class="finder-context-item" role="menuitem" on:click="action.copy(browse.driveId, browse.selectedPaths)">Copy</button>
-        <logic :if="browse.writable && action.canPaste && itemMenu.row.folder">
-          <button type="button" class="finder-context-item" role="menuitem" on:click="action.paste(browse.driveId, itemMenu.row.path)">Paste into folder</button>
-        </logic>
-        <logic :if="browse.writable">
-          <hr class="finder-context-line" />
-          <logic :if="browse.selectedPaths.length === 1">
-            <button type="button" class="finder-context-item" role="menuitem" on:click="action.startRename(browse.driveId, browse.selectedPaths)">Rename…</button>
-          </logic>
-          <button type="button" class="finder-context-item" role="menuitem" on:click="action.trash(browse.driveId, browse.selectedPaths)">Move to Trash</button>
-        </logic>
+    <div class="finder-context" role="menu" :aria-label="itemMenu.onItem ? 'Actions for ' + itemMenu.itemName : 'Actions for this folder'" :style="itemMenu.place" on:click="itemMenu.close()" on:click.outside="itemMenu.close()" on:contextmenu.prevent.stop="itemMenu.close()" on:keydown.escape="itemMenu.dismiss()" on:keydown.down.prevent="itemMenu.next()" on:keydown.up.prevent="itemMenu.previous()" on:window:resize="itemMenu.close()" on:window:blur="itemMenu.close()" on:window:scroll="itemMenu.close()">
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!itemMenu.onItem" on:click="browse.openItem(itemMenu.itemName, itemMenu.onFolderItem)">Open</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="itemMenu.onItem && !itemMenu.onFolderItem" on:click="tab.openFolder(browse.driveId, browse.driveName, itemMenu.onItem ? itemMenu.itemPath : browse.path)">Open in new tab</button>
+      <logic :if="itemMenu.onItem">
+        <a class="finder-context-item" role="menuitem" :href="itemMenu.downloadUrl" download>{itemMenu.onFolderItem ? 'Download as zip' : 'Download'}</a>
       </logic>
-      <logic :if="itemMenu.kind === 'folder'">
-        <button type="button" class="finder-context-item" role="menuitem" on:click="tab.openFolder(browse.driveId, browse.driveName, browse.path)">New tab</button>
-        <hr class="finder-context-line" />
-        <logic :if="browse.writable">
-          <button type="button" class="finder-context-item" role="menuitem" on:click="action.startNewFolder(browse.driveId, browse.path)">New folder</button>
-          <logic :if="action.canPaste">
-            <button type="button" class="finder-context-item" role="menuitem" on:click="action.paste(browse.driveId, browse.path)">Paste</button>
-          </logic>
-        </logic>
-        <logic :if="!browse.isBucket">
-          <a class="finder-context-item" role="menuitem" :href="browse.zipUrl" download>Download this folder as zip</a>
-        </logic>
-        <button type="button" class="finder-context-item" role="menuitemcheckbox" :aria-checked="view.showHidden ? 'true' : 'false'" on:click="view.toggleHidden()">Show hidden items</button>
-        <logic :if="browse.writable">
-          <hr class="finder-context-line" />
-          <button type="button" class="finder-context-item" role="menuitem" on:click="action.openTrash(browse.driveId)">Open Trash</button>
-        </logic>
+      <logic :if="!itemMenu.onItem && !browse.isBucket">
+        <a class="finder-context-item" role="menuitem" :href="browse.zipUrl" download>Download this folder as zip</a>
       </logic>
+      <logic :if="!itemMenu.onItem && browse.isBucket">
+        <button type="button" class="finder-context-item" role="menuitem" disabled="disabled">Download this folder as zip</button>
+      </logic>
+      <hr class="finder-context-line" />
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!browse.writable" on:click="action.startNewFolder(browse.driveId, browse.path)">New folder</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!itemMenu.onItem || !browse.writable" on:click="action.cut(browse.driveId, browse.selectedPaths)">Cut</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!itemMenu.onItem" on:click="action.copy(browse.driveId, browse.selectedPaths)">Copy</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!browse.writable || !action.canPaste" on:click="action.paste(browse.driveId, itemMenu.onFolderItem ? itemMenu.itemPath : browse.path)">{itemMenu.onFolderItem ? 'Paste into folder' : 'Paste'}</button>
+      <hr class="finder-context-line" />
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!itemMenu.onItem || !browse.writable || browse.selectedPaths.length !== 1" on:click="action.startRename(browse.driveId, browse.selectedPaths)">Rename…</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!itemMenu.onItem || !browse.writable" on:click="action.trash(browse.driveId, browse.selectedPaths)">Move to Trash</button>
+      <hr class="finder-context-line" />
+      <button type="button" class="finder-context-item" role="menuitemcheckbox" :aria-checked="view.showHidden ? 'true' : 'false'" on:click="view.toggleHidden()">Show hidden items</button>
+      <button type="button" class="finder-context-item" role="menuitem" :disabled="!browse.writable" on:click="action.openTrash(browse.driveId)">Open Trash</button>
     </div>
   </logic>
 </section>

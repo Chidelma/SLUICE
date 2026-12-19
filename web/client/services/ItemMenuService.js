@@ -6,17 +6,21 @@ export default class ItemMenuService {
   static _ITEM = 'item'
   static _FOLDER = 'folder'
   static _MENU_WIDTH = 240
-  static _MENU_HEIGHT = 320
+  static _MENU_HEIGHT = 430
   static _EDGE = 8
   static _MENU = '.finder-context'
-  static _ITEMS = '.finder-context-item'
+  static _ITEMS = '.finder-context-item:not(:disabled)'
+  static _NO_ROW = /** @type {ItemRow} */ ({ name: '', path: '', folder: false, downloadUrl: '' })
   static _CHOSEN = '.finder-browser [aria-selected="true"]'
 
   applicationEventPublisher
   kind = ''
   place = ''
-  /** @type {ItemRow | null} */
-  row = null
+  onItem = false
+  onFolderItem = false
+  itemName = ''
+  itemPath = ''
+  downloadUrl = ''
   /** @type {Window | null} */
   _page = null
 
@@ -25,7 +29,7 @@ export default class ItemMenuService {
    * @param {ItemRow} row
    */
   openOnItem(event, row) {
-    this.row = row
+    this._take(true, row)
     this._open(event, ItemMenuService._ITEM)
     /** @type {MenuTarget} */
     const target = { name: row.name }
@@ -34,7 +38,7 @@ export default class ItemMenuService {
 
   /** @param {MouseEvent} event */
   openOnFolder(event) {
-    this.row = null
+    this._take(false, ItemMenuService._NO_ROW)
     this._open(event, ItemMenuService._FOLDER)
   }
 
@@ -57,6 +61,18 @@ export default class ItemMenuService {
   /** @param {KeyboardEvent} event */
   previous(event) {
     ItemMenuService._move(event, -1)
+  }
+
+  /**
+   * @param {boolean} onItem
+   * @param {ItemRow} row
+   */
+  _take(onItem, row) {
+    this.onItem = onItem
+    this.onFolderItem = row.folder
+    this.itemName = row.name
+    this.itemPath = row.path
+    this.downloadUrl = row.downloadUrl
   }
 
   /**

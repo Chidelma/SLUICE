@@ -28,8 +28,10 @@ described in [docs/architecture.md](docs/architecture.md).
    and the buckets under **Buckets**; shared drives open like folders in
    Finder or File Explorer. Drag files in to upload them, and use the menus to copy, move,
    rename, preview, search and download. Right-click an item, or the empty
-   area, for a menu of what you can do there (Shift+F10 or the Menu key opens
-   it from the keyboard). **Open in new tab** in a folder's menu opens it in
+   area, for the menu: Open, Open in new tab, Download, New folder, Cut,
+   Copy, Paste, Rename, Move to Trash, Show hidden items and Open Trash.
+   Options that do not apply there are greyed out (Shift+F10 or the Menu key
+   opens it from the keyboard; the arrow keys skip greyed-out options). **Open in new tab** in a folder's menu opens it in
    a tab of its own.
 3. S3 apps and tools reach each shared drive as a bucket at the S3 address
    the server prints (see **Using the web server with S3 apps**).

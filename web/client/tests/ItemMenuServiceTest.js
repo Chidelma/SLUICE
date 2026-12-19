@@ -55,10 +55,40 @@ export default class ItemMenuServiceTest {
     Assert.equals('item left: 100px; top: 200px', `${menu.kind} ${menu.place}`)
   }
 
-  async testItemMenuKeepsTheRow() {
+  async testItemMenuKeepsThePath() {
     const menu = this.menu()
     menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
-    Assert.equals('Docs/notes.txt', menu.row.path)
+    Assert.equals('Docs/notes.txt', menu.itemPath)
+  }
+
+  async testItemMenuKeepsTheName() {
+    const menu = this.menu()
+    menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
+    Assert.equals('notes.txt', menu.itemName)
+  }
+
+  async testItemMenuKeepsTheDownload() {
+    const menu = this.menu()
+    menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
+    Assert.equals('/download', menu.downloadUrl)
+  }
+
+  async testItemMenuKnowsItIsOnAnItem() {
+    const menu = this.menu()
+    menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
+    Assert.equals(true, menu.onItem)
+  }
+
+  async testAFileIsNotAFolderItem() {
+    const menu = this.menu()
+    menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
+    Assert.equals(false, menu.onFolderItem)
+  }
+
+  async testAFolderIsAFolderItem() {
+    const menu = this.menu()
+    menu.openOnItem(this.click(100, 200), { ...ItemMenuServiceTest.ROW, folder: true })
+    Assert.equals(true, menu.onFolderItem)
   }
 
   async testItemMenuChoosesTheItem() {
@@ -71,13 +101,13 @@ export default class ItemMenuServiceTest {
     const menu = this.menu()
     menu.openOnItem(this.click(100, 200), ItemMenuServiceTest.ROW)
     menu.openOnFolder(this.click(300, 300))
-    Assert.equals('folder null', `${menu.kind} ${menu.row}`)
+    Assert.equals('folder false false ', `${menu.kind} ${menu.onItem} ${menu.onFolderItem} ${menu.itemPath}`)
   }
 
   async testMenuStaysInsideTheRightAndBottomEdges() {
     const menu = this.menu()
     menu.openOnFolder(this.click(990, 790))
-    Assert.equals('left: 752px; top: 472px', menu.place)
+    Assert.equals('left: 752px; top: 362px', menu.place)
   }
 
   async testMenuStaysInsideTheLeftAndTopEdges() {
@@ -94,7 +124,7 @@ export default class ItemMenuServiceTest {
 
   async testOpeningFocusesTheFirstItem() {
     this.menu().openOnFolder(this.click(100, 100))
-    Assert.equals('.finder-context-item', this.focused)
+    Assert.equals('.finder-context-item:not(:disabled)', this.focused)
   }
 
   async testCloseHidesTheMenu() {

@@ -4,6 +4,10 @@
 
 ### Added
 
+- The right-click menu always lists every option (Open, Open in new tab,
+  Download, New folder, Cut, Copy, Paste, Rename, Move to Trash, Show hidden
+  items, Open Trash) and greys out the ones that do not apply. **Paste** is
+  now in an item's menu too: on a file it pastes into the current folder.
 - The sidebar groups the drives under **Internal**, **External** and
   **Network**, then **Buckets**. The empty **Favorites** section is gone. The **Mirrors** section is gone: a mirrored
   drive shows as `HAVEN (Mirrored - <bucket>)` with its state and buttons,
