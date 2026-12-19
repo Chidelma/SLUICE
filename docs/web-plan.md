@@ -1,0 +1,130 @@
+# Sluice on the web
+
+Sluice is becoming a web app: a file manager in the browser, like Finder on
+macOS and File Explorer on Windows, for the drives of the machine it runs on.
+The same drives are also reachable through the S3 API, so apps can use any S3
+SDK. It takes ideas from File Browser (a web file manager) and RustFS (an S3
+server); it copies no code from either.
+
+## Owner decisions (2026-12-18)
+
+- "this web app is going to have S3 Capabilties and show all drive/volumes
+  (internal, external and network) on were the web app backend is running";
+  "it will also have S3 Buckets you can connect to too".
+- The UI uses DuVay web components from DuVay's `develop` branch, and
+  KWYCKR's `develop` branch builds the pages.
+- "No databases as the the volumes/drive is what we're representing".
+- "just write the backend in Rust, the buckets and the drive are 1:1. we're
+  not going to be using folders in the drives/volumes as buckets." The
+  backend is a standalone Rust server (KYCKR's 12 MiB request and 16 MiB
+  answer limits do not fit a file server).
+- "people on my network, so a sign-in page is not required. it will be
+  behind the VPN -- only accessible by them".
+- "the user will not know the drive/volumes are S3 buckets, but only through
+  the S3 SDK. the users should be able to drag'n'drop while apps should be
+  able to use the S3 SDK to interact with it."
+- "the mirror feature will come later within the app". Until the web app
+  replaces them, the native apps and the mirror stay on `develop`.
+
+## Words
+
+- **Drive**: an internal disk, an external drive or a mounted network share
+  of the server machine. People see drives, folders and files.
+- **Shared drive**: a drive the server's config lets people reach. Nothing
+  else is visible.
+- **Bucket**: the S3 name of one shared drive. A bucket is the whole drive,
+  and an object key is a file's path on the drive. Only S3 clients see
+  buckets; the web pages never say "bucket" for a drive.
+- **Connected bucket**: a bucket on another S3 service that people add in
+  the web app. The pages show it as a place in the sidebar, next to the
+  drives.
+
+## Shape
+
+One program, `sluice-server` (Rust, axum on tokio), with two ports:
+
+| Port | Serves |
+|---|---|
+| Web (default 8080) | The KWYCKR web build (static files), the JSON API under `/api/`, and live updates as server-sent events under `/api/events`. |
+| S3 (default 9000) | The S3 API, path style (`/<bucket>/<key>`): one bucket per shared drive. |
+
+It reuses the Rust core: the drive lists of each system, the drive id file
+`.sluice-drive` (so a renamed drive keeps its bucket), the S3 client, Test
+Connection and bucket creation.
+
+## Where state lives (no database)
+
+| State | Where |
+|---|---|
+| Shared drives (read-only or read-write), bucket names, connected buckets, ports, allowed host names | `config.json` in the server's config folder, written atomically with a backup. |
+| Secrets of connected buckets | The system secret store (keyring service "Sluice"). |
+| Drive identity | `.sluice-drive` at the drive's root (as today). |
+| S3 ETag and user metadata | Extended attributes of the file; the content type comes from the extension. |
+| Unfinished multipart uploads | `.sluice/multipart/` on the same drive, so the last step is a rename. |
+| Trash (web deletes) | `.sluice-trash/` at the drive's root with a JSON Lines list; kept 30 days. |
+| Activity and audit log | JSON Lines files. |
+| Thumbnails | A cache folder that can be rebuilt. |
+| Search | A live walk of the folder tree with limits; results stream as found. |
+
+## Settings without sign-in
+
+Nobody signs in, so the settings (which drives are shared, read-only or
+read-write, bucket names, connected buckets) can be changed only from the
+server machine itself: the config file, or the settings page opened at
+`127.0.0.1`. Everyone on the VPN can browse and change files on shared
+read-write drives.
+
+## Security without sign-in
+
+The VPN is the lock. The server still protects against mistakes and against
+harmful web pages in a VPN user's browser:
+
+- It listens only on loopback, private (RFC 1918, ULA) or VPN (CGNAT
+  `100.64.0.0/10`) addresses and refuses to start on a public address.
+- It answers only `Host` names from its allowed list (stops DNS rebinding).
+- It refuses any request whose `Origin` is not its own, and sends no CORS
+  headers, so another site cannot make the browser act on the files.
+- Every path stays inside its drive: no `..`, no links that lead out of the
+  drive, no device files.
+- It runs as a normal user, never root or SYSTEM.
+- S3 requests may be unsigned (`aws --no-sign-request`, rclone anonymous);
+  a shared access key can be required later in the config.
+
+## The interface
+
+Finder and File Explorer together, built from DuVay components:
+
+- Sidebar: Favorites, Drives (internal, external, network) with free space,
+  Connected buckets.
+- Toolbar: back, forward, path bar (breadcrumbs; click to type a path), view
+  switch (icons, list, columns, gallery), search, new folder, upload.
+- Main area: virtual table (list), icon grid, columns (split panels), tabs.
+- Details panel: preview, size, dates, kind.
+- Status bar: item count, selection, free space.
+- Right-click menus, drag and drop (in the page and from the desktop),
+  cut/copy/paste, F2 or Enter to rename, Space for preview, Delete to trash,
+  Replace / Keep Both / Skip on name clashes, a Transfers panel with progress
+  and Cancel.
+- Each page imports only the DuVay components it uses, to stay inside
+  KWYCKR's script budget (200 KB per route).
+
+## Slices
+
+| Slice | Done when |
+|---|---|
+| W1 Skeleton | `sluice-server` serves the empty layout (DuVay and KWYCKR pinned at `develop` commits) with the host, origin and address checks; tests pass on macOS, Linux and Windows. |
+| W2 Drives | The sidebar lists the server's drives with kind and free space; shared drives and their bucket names come from the config. |
+| W3 Browse | List and icon views, path bar, back and forward, details panel, live refresh. |
+| W4 File actions | New folder, rename, move, copy, trash and restore, drag and drop, clashes, progress and cancel. |
+| W5 Transfers | Resumable uploads, range downloads, folder as zip, Transfers panel. |
+| W6 Preview | Images, video, audio, PDF and text; thumbnails; gallery view. |
+| W7 Search | Name search in a folder tree with filters, streamed results. |
+| W8 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |
+| W9 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |
+| W10 Connected buckets | Add, browse and copy between a drive and a connected bucket. |
+| W11 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |
+| W12 Polish and packaging | Column view, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. |
+
+Not in the first version: storage spread over several disks, object
+versions, policy files, `bucket.host` addresses, mounting new network
+shares, public share links.
