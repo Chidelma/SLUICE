@@ -24,6 +24,8 @@ impl WebApp {
         Router::new()
             .route("/api/health", get(HealthReport::answer))
             .route("/api/drives", get(ServerState::drives))
+            .route("/api/drives/{id}/items", get(ServerState::items))
+            .route("/api/drives/{id}/watch", get(ServerState::watch))
             .with_state(Arc::new(state))
             .fallback_service(files)
             .layer(from_fn_with_state(guard, RequestGuard::check))

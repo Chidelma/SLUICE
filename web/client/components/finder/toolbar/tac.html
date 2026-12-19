@@ -1,9 +1,24 @@
-<w-toolbar flat class="finder-toolbar">
-  <w-icon-btn icon="‹" aria-label="Back" disabled="disabled"></w-icon-btn>
-  <w-icon-btn icon="›" aria-label="Forward" disabled="disabled"></w-icon-btn>
-  <w-breadcrumbs class="finder-path" items='[{"title":"Drives"}]'></w-breadcrumbs>
+<header class="finder-toolbar">
+  <w-icon-btn icon="‹" aria-label="Back" :disabled="!browse.canGoBack" on:click="browse.back()"></w-icon-btn>
+  <w-icon-btn icon="›" aria-label="Forward" :disabled="!browse.canGoForward" on:click="browse.forward()"></w-icon-btn>
+  <nav class="finder-path" aria-label="Path">
+    <logic :if="browse.driveId === ''">
+      <span class="finder-crumb-here">Drives</span>
+    </logic>
+    <logic else>
+      <button type="button" class="finder-crumb" on:click="browse.openPath('')">{browse.driveName}</button>
+      <loop :for="crumb of browse.crumbs">
+        <span class="finder-crumb-divider" aria-hidden="true">›</span>
+        <button type="button" class="finder-crumb" on:click="browse.openPath(crumb.path)">{crumb.name}</button>
+      </loop>
+    </logic>
+  </nav>
+  <div class="finder-views" role="group" aria-label="View">
+    <button type="button" class="finder-view" :aria-pressed="browse.listView ? 'true' : 'false'" on:click="browse.showList()">List</button>
+    <button type="button" class="finder-view" :aria-pressed="browse.iconView ? 'true' : 'false'" on:click="browse.showIcons()">Icons</button>
+  </div>
   <label class="finder-search">
     <span class="finder-hidden">Search</span>
     <input type="search" placeholder="Search" disabled="disabled" />
   </label>
-</w-toolbar>
+</header>

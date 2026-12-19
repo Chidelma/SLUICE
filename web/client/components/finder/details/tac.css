@@ -1,0 +1,7 @@
+:scope { display: flex; }
+.finder-details { width: 15rem; padding: 1rem; border-inline-start: 1px solid var(--w-border); background: var(--w-surface-container-low); overflow-wrap: anywhere; }
+.finder-details h2 { margin: 0 0 1rem; font-size: 1rem; }
+.finder-details dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.75rem; margin: 0; font-size: 0.8125rem; }
+.finder-details dt { color: var(--w-text-muted); }
+.finder-details dd { margin: 0; }
+@media (max-width: 47.99rem) { .finder-details { display: none; } }

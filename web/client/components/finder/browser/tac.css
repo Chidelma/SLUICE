@@ -1,0 +1,24 @@
+:scope { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.finder-browser { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow: auto; }
+.finder-center { display: flex; flex: 1; align-items: center; justify-content: center; padding: 2rem; }
+.finder-list { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.finder-list th { position: sticky; top: 0; padding: 0.5rem 1rem; border-bottom: 1px solid var(--w-border); background: var(--w-surface); color: var(--w-text-muted); font-weight: 600; text-align: start; }
+.finder-list td { padding: 0.5rem 1rem; border-bottom: 1px solid var(--w-border); white-space: nowrap; }
+.finder-list td:first-child { overflow: hidden; max-width: 0; width: 50%; text-overflow: ellipsis; }
+.finder-list tbody tr { cursor: default; }
+.finder-list tbody tr:hover { background: var(--w-hover); }
+.finder-list tbody tr:focus-visible { outline: 2px solid var(--w-primary); outline-offset: -2px; }
+.finder-list tbody tr[aria-selected="true"] { background: var(--w-primary); color: var(--w-on-primary); }
+.finder-size { text-align: end; }
+.finder-glyph { display: inline-block; width: 1.1rem; height: 0.9rem; margin-inline-end: 0.5rem; vertical-align: -0.1rem; border-radius: 3px; }
+.finder-glyph-folder { background: #5b9bd5; }
+.finder-glyph-file { border: 1.5px solid currentColor; width: 0.75rem; height: 0.95rem; margin-inline: 0.15rem 0.65rem; border-radius: 2px; opacity: 0.7; box-sizing: border-box; }
+.finder-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; margin: 0; padding: 1rem; list-style: none; }
+.finder-tile { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0.75rem 0.5rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: default; }
+.finder-tile:hover { background: var(--w-hover); }
+.finder-tile:focus-visible { outline: 2px solid var(--w-primary); }
+.finder-tile[aria-pressed="true"] { background: var(--w-primary); color: var(--w-on-primary); }
+.finder-big { display: block; width: 3.5rem; height: 2.8rem; border-radius: 6px; }
+.finder-big.finder-glyph-file { width: 2.4rem; height: 3rem; border: 2px solid currentColor; border-radius: 4px; opacity: 0.7; box-sizing: border-box; }
+.finder-tile-name { overflow: hidden; max-width: 100%; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 47.99rem) { .finder-wide { display: none; } }

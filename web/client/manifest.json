@@ -19,7 +19,7 @@
         "package": "@d31ma/duvay-css",
         "version": "26.46.03+3b6cd5d",
         "license": "MIT",
-        "sha256": "bde2d4f51a9fdf99c6b5eb596bac97c22e63f52cf247397f781428f68a9e90f7"
+        "sha256": "26ff81577252bd55bc2a88cebd8dbaedcdda261eeb7ce71f707a539a624a32c6"
       }
     },
     "styles": [
@@ -35,7 +35,7 @@
         "package": "@d31ma/duvay-css",
         "version": "26.46.03+3b6cd5d",
         "license": "MIT",
-        "sha256": "deee501587da061fb3c46b14504736e3015b869b3cf6855558ba366a68b25b6e"
+        "sha256": "4f82926216af218062574a1270d31e30fff1e9f52e4eecd3442d3f352a7d0c53"
       }
     },
     "blockingScripts": [

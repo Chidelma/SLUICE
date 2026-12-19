@@ -1,10 +1,11 @@
 <div class="finder">
   <finder-sidebar hydrate="load" />
   <main class="finder-main">
-    <finder-toolbar />
-    <section class="finder-content" aria-label="Folder contents">
-      <w-empty-state title="Pick a drive" text="Choose a drive on the left to see its files." icon="⌂"></w-empty-state>
-    </section>
+    <finder-toolbar hydrate="load" />
+    <div class="finder-body">
+      <finder-browser hydrate="load" />
+      <finder-details hydrate="load" />
+    </div>
     <finder-status hydrate="load" />
   </main>
 </div>

@@ -1,10 +1,5 @@
 core.min.css
 components/buttons.css
-components/sidebars.css
-components/toolbars.css
-components/breadcrumbs.css
 components/progress.css
 components/storage-meters.css
 components/empty-states.css
-components/lists.css
-components/tooltips.css

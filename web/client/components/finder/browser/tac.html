@@ -1,0 +1,57 @@
+<section class="finder-browser" aria-label="Folder contents">
+  <logic :if="browse.driveId === ''">
+    <div class="finder-center">
+      <w-empty-state title="Pick a drive" text="Choose a shared drive on the left to see its files." icon="⌂"></w-empty-state>
+    </div>
+  </logic>
+  <logic else>
+    <logic :if="browse.message !== ''">
+      <div class="finder-center">
+        <w-empty-state title="Cannot open this folder" :text="browse.message" icon="!"></w-empty-state>
+      </div>
+    </logic>
+    <logic else>
+      <logic :if="browse.rows.length === 0">
+        <div class="finder-center">
+          <w-empty-state title="This folder is empty" text="There are no files in this folder." icon="□"></w-empty-state>
+        </div>
+      </logic>
+      <logic else>
+        <logic :if="browse.listView">
+          <table class="finder-list">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" class="finder-wide">Date modified</th>
+                <th scope="col" class="finder-wide">Kind</th>
+                <th scope="col" class="finder-size">Size</th>
+              </tr>
+            </thead>
+            <tbody>
+              <loop :for="row of browse.rows">
+                <tr tabindex="0" :aria-selected="browse.selectedName === row.name ? 'true' : 'false'" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+                  <td><span :class="row.folder ? 'finder-glyph finder-glyph-folder' : 'finder-glyph finder-glyph-file'" aria-hidden="true"></span>{row.name}</td>
+                  <td class="finder-wide">{row.modifiedText}</td>
+                  <td class="finder-wide">{row.kindText}</td>
+                  <td class="finder-size">{row.sizeText}</td>
+                </tr>
+              </loop>
+            </tbody>
+          </table>
+        </logic>
+        <logic else>
+          <ul class="finder-icons">
+            <loop :for="row of browse.rows">
+              <li>
+                <button type="button" class="finder-tile" :aria-pressed="browse.selectedName === row.name ? 'true' : 'false'" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+                  <span :class="row.folder ? 'finder-big finder-glyph-folder' : 'finder-big finder-glyph-file'" aria-hidden="true"></span>
+                  <span class="finder-tile-name">{row.name}</span>
+                </button>
+              </li>
+            </loop>
+          </ul>
+        </logic>
+      </logic>
+    </logic>
+  </logic>
+</section>

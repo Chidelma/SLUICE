@@ -1,4 +1,4 @@
-<w-sidebar label="Places" class="finder-sidebar">
+<aside class="finder-sidebar" aria-label="Places">
   <div class="finder-brand">
     <img src="/shared/assets/icon.svg" alt="" aria-hidden="true" width="28" height="28" />
     <h1>Sluice</h1>
@@ -11,8 +11,10 @@
       <ul class="finder-drives">
         <loop :for="row of drive.rows">
           <li class="finder-drive">
-            <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
-            <span class="finder-drive-kind">{row.detailText}</span>
+            <button type="button" class="finder-drive-open" :disabled="!row.shared" on:click="browse.openDrive(row.id, row.name)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+              <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+              <span class="finder-drive-kind">{row.detailText}</span>
+            </button>
           </li>
         </loop>
       </ul>
@@ -23,4 +25,4 @@
     <h2>Connected buckets</h2>
     <p>No buckets connected.</p>
   </nav>
-</w-sidebar>
+</aside>

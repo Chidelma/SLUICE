@@ -10,3 +10,10 @@
 .finder-drive [id^="w-storage-meter-label"] { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
 .finder-drive-kind { font-size: 0.75rem; color: var(--w-text-muted); }
 .finder-drive w-storage-meter { display: block; min-width: 0; }
+.finder-drive-open { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; min-width: 0; box-sizing: border-box; padding: 0.5rem; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; }
+.finder-drive-open { cursor: pointer; }
+.finder-drive-open:hover { background: var(--w-hover); }
+.finder-drive-open:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.finder-drive-open[aria-current="true"] { background: var(--w-surface-container-high, var(--w-hover)); }
+.finder-drive-open:disabled { cursor: default; opacity: 0.72; }
+.finder-drive-open:disabled:hover { background: transparent; }

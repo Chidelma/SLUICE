@@ -1,4 +1,19 @@
-.finder-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; }
+.finder-toolbar { box-sizing: border-box; width: 100%; min-height: 64px; border-bottom: 1px solid var(--w-border); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; }
 .finder-path { flex: 1 1 12rem; min-width: 0; }
 .finder-search input { min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
 .finder-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.finder-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem; font-size: 0.875rem; }
+.finder-crumb { min-height: 32px; padding: 0 0.5rem; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.finder-crumb:hover { background: var(--w-hover); }
+.finder-crumb:focus-visible, .finder-view:focus-visible { outline: 2px solid var(--w-primary); }
+.finder-crumb:last-child { font-weight: 600; }
+.finder-crumb-here { padding: 0 0.5rem; font-weight: 600; }
+.finder-crumb-divider { color: var(--w-text-muted); }
+.finder-views { display: flex; border: 1px solid var(--w-border); border-radius: 8px; overflow: hidden; }
+.finder-view { min-height: 36px; padding: 0 0.75rem; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.finder-view[aria-pressed="true"] { background: var(--w-hover); font-weight: 600; }
+.finder-views, .finder-toolbar w-icon-btn { flex: none; }
+.finder-path { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+.finder-search { flex: 0 1 14rem; min-width: 8rem; }
+.finder-search input { width: 100%; box-sizing: border-box; }
+@media (max-width: 47.99rem) { .finder-path { order: 1; flex: 1 1 100%; } .finder-search { flex: 1 1 8rem; } }

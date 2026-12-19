@@ -10,6 +10,9 @@
 - The web page lists every drive of the server's machine (internal, external
   and network) with its free space. Shared drives come from the server's
   settings file.
+- Shared drives open in the web page: a path bar, Back and Forward, a list
+  view and an icon view, and a details panel for the chosen item. The open
+  folder updates by itself when its files change.
 
 ### Fixed
 

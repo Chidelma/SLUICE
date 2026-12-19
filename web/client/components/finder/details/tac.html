@@ -1,0 +1,15 @@
+<logic :if="browse.selected !== null">
+  <aside class="finder-details" aria-label="Details">
+    <h2>{browse.selected.name}</h2>
+    <dl>
+      <dt>Kind</dt>
+      <dd>{browse.selected.kindText}</dd>
+      <logic :if="browse.selected.sizeText !== ''">
+        <dt>Size</dt>
+        <dd>{browse.selected.sizeText}</dd>
+      </logic>
+      <dt>Modified</dt>
+      <dd>{browse.selected.modifiedText}</dd>
+    </dl>
+  </aside>
+</logic>
