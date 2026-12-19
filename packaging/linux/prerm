@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+stop_service() {
+  [ -d /run/systemd/system ] || return 0
+  systemctl stop sluice.service || true
+  [ "$1" = remove ] || return 0
+  systemctl disable sluice.service || true
+}
+
+stop_service "$@"

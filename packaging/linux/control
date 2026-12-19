@@ -1,0 +1,13 @@
+Package: sluice
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Chidelma <31836193+Chidelma@users.noreply.github.com>
+Section: net
+Priority: optional
+Depends: libc6, passwd
+Homepage: https://github.com/Chidelma/SLUICE
+Description: Shows the drives of a server in a web browser and over S3
+ Sluice is a file server for a home or office network. It shows the drives
+ listed in /var/lib/sluice/server.json in a Finder-style web page and serves
+ each one to S3 apps. It runs as the system service sluice.service under its
+ own account, sluice.

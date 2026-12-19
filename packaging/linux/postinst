@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+add_user() {
+  getent passwd sluice > /dev/null && return 0
+  useradd --system --user-group --home-dir /var/lib/sluice --no-create-home \
+    --shell /usr/sbin/nologin --comment "Sluice file server" sluice
+}
+
+make_state_folder() {
+  install -d -o sluice -g sluice -m 0700 /var/lib/sluice
+  [ -e /var/lib/sluice/server.json ] && return 0
+  printf '{\n  "shared_drives": []\n}\n' > /var/lib/sluice/server.json
+  chown sluice:sluice /var/lib/sluice/server.json
+  chmod 0600 /var/lib/sluice/server.json
+}
+
+start_service() {
+  [ -d /run/systemd/system ] || return 0
+  systemctl daemon-reload
+  systemctl enable sluice.service
+  systemctl restart sluice.service
+}
+
+main() {
+  [ "$1" = configure ] || return 0
+  add_user
+  make_state_folder
+  start_service
+}
+
+main "$@"
