@@ -111,3 +111,74 @@ async fn no_files_at_all_cannot_open_the_bucket() {
     let store = RemoteStore::connect_profile(&server.settings(""), &files, "default");
     assert!(store.bucket_state().await.is_err());
 }
+
+#[test]
+fn the_default_profile_region_is_read() {
+    let (_folder, files) = files_with("", "[default]\nregion = eu-west-2\n");
+    assert_eq!(
+        files.setting("default", "region").as_deref(),
+        Some("eu-west-2")
+    );
+}
+
+#[test]
+fn a_named_profile_setting_is_read() {
+    let (_folder, files) = files_with(
+        "",
+        "[default]\nendpoint_url = http://one\n[profile home]\nendpoint_url = http://two\n",
+    );
+    assert_eq!(
+        files.setting("home", "endpoint_url").as_deref(),
+        Some("http://two")
+    );
+}
+
+#[test]
+fn a_setting_of_another_profile_is_not_taken() {
+    let (_folder, files) = files_with("", "[profile home]\nregion = x\n[default]\n");
+    assert_eq!(files.setting("default", "region"), None);
+}
+
+#[test]
+fn a_nested_setting_is_not_taken() {
+    let (_folder, files) = files_with("", "[default]\ns3 =\n  region = x\n");
+    assert_eq!(files.setting("default", "region"), None);
+}
+
+#[test]
+fn an_empty_setting_is_not_taken() {
+    let (_folder, files) = files_with("", "[default]\nregion =\n");
+    assert_eq!(files.setting("default", "region"), None);
+}
+
+#[test]
+fn a_missing_config_file_has_no_settings() {
+    let folder = TempDir::new().unwrap();
+    assert_eq!(
+        AwsFiles::in_folder(folder.path()).setting("default", "region"),
+        None
+    );
+}
+
+#[tokio::test]
+async fn the_buckets_of_an_account_are_listed() {
+    let server = TestServer::start().await;
+    let (_folder, files) = files_with(&test_keys("default"), "");
+    let store = RemoteStore::connect_profile(&server.settings(""), &files, "default");
+    let names: Vec<String> = store
+        .account_buckets()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|bucket| bucket.name)
+        .collect();
+    assert_eq!(names, vec![TestServer::BUCKET]);
+}
+
+#[tokio::test]
+async fn listing_with_wrong_keys_fails() {
+    let server = TestServer::start().await;
+    let (_folder, files) = files_with(&TestServer::profile_text("default", "wrong"), "");
+    let store = RemoteStore::connect_profile(&server.settings(""), &files, "default");
+    assert!(store.account_buckets().await.is_err());
+}

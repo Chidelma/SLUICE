@@ -87,6 +87,10 @@ export default class ServerClient {
   @GetRequest("/api/buckets/settings")
   async getBucketSettings() {}
 
+  /** @returns {Promise<BucketView[] | void>} */
+  @PostRequest("/api/buckets/refresh")
+  async refreshBuckets() {}
+
   /**
    * @param {BucketForm} body
    * @returns {Promise<BucketView | void>}

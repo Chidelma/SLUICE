@@ -20,6 +20,7 @@ impl AwsFiles {
     const PROFILE_WORD: &'static str = "profile ";
     const DEFAULT_PROFILE: &'static str = "default";
     const NO_CONTENTS: &'static str = "";
+    const EQUALS: char = '=';
 
     pub fn usual() -> Self {
         let folder = dirs::home_dir().unwrap_or_default().join(Self::FOLDER);
@@ -46,6 +47,34 @@ impl AwsFiles {
             .filter_map(Self::config_profile);
         let names: BTreeSet<String> = from_credentials.into_iter().chain(from_config).collect();
         names.into_iter().collect()
+    }
+
+    pub fn setting(&self, profile: &str, key: &str) -> Option<String> {
+        let text = fs::read_to_string(&self.config).unwrap_or_default();
+        Self::section_lines(&text, profile)
+            .into_iter()
+            .find_map(|line| Self::value_of(line, key))
+    }
+
+    fn section_lines<'a>(text: &'a str, profile: &str) -> Vec<&'a str> {
+        text.lines()
+            .skip_while(|line| !Self::is_header_of(line, profile))
+            .skip(1)
+            .take_while(|line| Self::section_of(line).is_none())
+            .collect()
+    }
+
+    fn is_header_of(line: &str, profile: &str) -> bool {
+        Self::section_of(line).and_then(Self::config_profile) == Some(profile.to_string())
+    }
+
+    fn value_of(line: &str, key: &str) -> Option<String> {
+        let (name, value) = line.split_once(Self::EQUALS)?;
+        Self::kept_value(name.trim_end(), key, value.trim())
+    }
+
+    fn kept_value(name: &str, key: &str, value: &str) -> Option<String> {
+        (name == key && !value.is_empty()).then(|| value.to_string())
     }
 
     pub fn has_profile(&self, name: &str) -> bool {

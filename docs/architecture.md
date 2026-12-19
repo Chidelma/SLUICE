@@ -189,7 +189,17 @@ names an AWS profile, and `AwsFiles` (in `sluice-s3`) reads the server's AWS
 credentials and config files (`~/.aws/credentials`, `~/.aws/config`, or
 `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE`) each time it connects,
 through the AWS SDK's profile provider. The page sees profile names only. A
-missing profile is an error that names the section to add. W14 replaced the
+missing profile is an error that names the section to add.
+
+Every profile's buckets show without a connect step (W15). `AccountBuckets`
+in `sluice-server` lists them with `RemoteStore::account_buckets` (S3
+ListBuckets) at start, every 60 seconds and on `POST /api/buckets/refresh`,
+using the profile's `region` and `endpoint_url` from the AWS config file
+(`AwsFiles::setting`), else `https://s3.<region>.amazonaws.com`. The list
+lives in memory only; `BucketBoard` adds it after the buckets connected by
+hand, skips a bucket already connected, and refuses to disconnect one. Each
+account bucket's place id is `bucket-aws-<profile as hex>-<bucket>`, so it
+stays the same across refreshes and mirrors can use it. W14 replaced the
 `secrets.json` of W13 (owner's request, 2026-12-19): apps that use the S3 SDK
 already keep their keys there.
 

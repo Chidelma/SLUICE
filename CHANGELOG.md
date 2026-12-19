@@ -4,6 +4,10 @@
 
 ### Added
 
+- Every bucket of every AWS profile on the server shows in the web page by
+  itself, with no connect step. Sluice lists them at start and once a
+  minute, uses each profile's `region` and `endpoint_url`, and names a
+  profile whose buckets cannot be listed, with a **Check again** button.
 - A container image (`Dockerfile`, built by `scripts/docker-build.sh`) that
   runs the server as the user `sluice`, and a K3s example in
   `deploy/k3s/sluice.yaml`. Inside the image the server listens on every

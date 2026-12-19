@@ -1,4 +1,5 @@
 mod access_key;
+mod account_bucket;
 mod aws_files;
 mod bucket_browser;
 mod bucket_state;
@@ -18,6 +19,7 @@ mod remote_store;
 mod transfer_sizes;
 
 pub use access_key::AccessKey;
+pub use account_bucket::AccountBucket;
 pub use aws_files::AwsFiles;
 pub use aws_sdk_s3::primitives::ByteStream;
 pub use bucket_browser::BucketBrowser;

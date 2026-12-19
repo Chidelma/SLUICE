@@ -6,4 +6,6 @@ pub struct BucketView {
     pub name: String,
     pub bucket: String,
     pub endpoint: String,
+    pub profile: String,
+    pub automatic: bool,
 }

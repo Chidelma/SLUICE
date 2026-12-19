@@ -56,6 +56,7 @@ impl WebApp {
                 get(BucketRoutes::list).post(BucketRoutes::add),
             )
             .route("/api/buckets/settings", get(BucketRoutes::settings))
+            .route("/api/buckets/refresh", post(BucketRoutes::refresh))
             .route("/api/buckets/{id}", delete(BucketRoutes::remove))
             .route("/api/copy", post(CrossRoutes::copy))
             .route(

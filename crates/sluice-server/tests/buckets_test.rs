@@ -40,6 +40,14 @@ impl Fixture {
     }
 
     async fn with_admins(admin_from: Vec<AdminNetwork>) -> Self {
+        Self::build(admin_from, false).await
+    }
+
+    async fn with_account() -> Self {
+        Self::build(Vec::new(), true).await
+    }
+
+    async fn build(admin_from: Vec<AdminNetwork>, account: bool) -> Self {
         let drive = TempDir::new().unwrap();
         fs::create_dir_all(drive.path().join("Photos").join("Beach")).unwrap();
         fs::write(drive.path().join("Photos").join("a.jpg"), "aaa").unwrap();
@@ -69,6 +77,15 @@ impl Fixture {
             aws.path(),
             &[("default", TestServer::SECRET), ("wrong", "wrong-secret")],
         );
+        let endpoints = format!(
+            "[default]\nendpoint_url = {0}\n[profile wrong]\nendpoint_url = {0}\n",
+            server.endpoint
+        );
+        fs::write(
+            aws.path().join("config"),
+            [String::new(), endpoints][usize::from(account)].clone(),
+        )
+        .unwrap();
         let board = BucketBoard::new(
             Some(Self::config_path(&settings)),
             Vec::new(),
@@ -719,4 +736,136 @@ async fn a_listed_address_may_connect_a_bucket() {
     let form = fixture.bucket_form(TestServer::BUCKET);
     let answer = fixture.send_from(OTHER, "POST", "/api/buckets", form).await;
     assert_eq!(answer.status, StatusCode::CREATED);
+}
+
+async fn refreshed() -> (Fixture, Vec<Value>) {
+    let fixture = Fixture::with_account().await;
+    let answer = fixture
+        .send("POST", "/api/buckets/refresh", Value::Null)
+        .await;
+    let views = json_of(&answer).as_array().unwrap().clone();
+    (fixture, views)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn account_buckets_show_after_a_refresh() {
+    let (_fixture, views) = refreshed().await;
+    assert_eq!(views[0]["bucket"], json!(TestServer::BUCKET));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_account_bucket_is_marked_automatic() {
+    let (_fixture, views) = refreshed().await;
+    assert_eq!(views[0]["automatic"], json!(true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_account_bucket_names_its_profile() {
+    let (_fixture, views) = refreshed().await;
+    assert_eq!(views[0]["profile"], json!("default"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_whose_keys_fail_shows_no_bucket() {
+    let (_fixture, views) = refreshed().await;
+    assert_eq!(views.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_refresh_is_kept_for_the_list() {
+    let (fixture, _views) = refreshed().await;
+    let answer = fixture.send("GET", "/api/buckets", Value::Null).await;
+    assert_eq!(json_of(&answer).as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_that_fails_is_named_in_the_settings() {
+    let (fixture, _views) = refreshed().await;
+    let answer = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)["problems"][0]["profile"], json!("wrong"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_problem_explains_the_keys() {
+    let (fixture, _views) = refreshed().await;
+    let answer = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    let message = json_of(&answer)["problems"][0]["message"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(message.contains("keys"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn before_a_refresh_there_are_no_problems() {
+    let fixture = Fixture::with_account().await;
+    let answer = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)["problems"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_account_bucket_can_be_opened() {
+    let (fixture, views) = refreshed().await;
+    let id = views[0]["id"].as_str().unwrap();
+    let answer = fixture
+        .send("GET", &format!("/api/drives/{id}/items?path="), Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::OK);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_account_bucket_cannot_be_disconnected() {
+    let (fixture, views) = refreshed().await;
+    let id = views[0]["id"].as_str().unwrap();
+    let answer = fixture
+        .send("DELETE", &format!("/api/buckets/{id}"), Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_refusal_names_the_profile() {
+    let (fixture, views) = refreshed().await;
+    let id = views[0]["id"].as_str().unwrap();
+    let answer = fixture
+        .send("DELETE", &format!("/api/buckets/{id}"), Value::Null)
+        .await;
+    assert!(String::from_utf8_lossy(&answer.body).contains("AWS profile"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bucket_connected_by_hand_shows_once() {
+    let fixture = Fixture::with_account().await;
+    let form = fixture.bucket_form(TestServer::BUCKET);
+    fixture.send("POST", "/api/buckets", form).await;
+    let answer = fixture
+        .send("POST", "/api/buckets/refresh", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer).as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_bucket_connected_by_hand_wins() {
+    let fixture = Fixture::with_account().await;
+    let form = fixture.bucket_form(TestServer::BUCKET);
+    fixture.send("POST", "/api/buckets", form).await;
+    let answer = fixture
+        .send("POST", "/api/buckets/refresh", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)[0]["automatic"], json!(false));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn anyone_may_refresh_the_list() {
+    let fixture = Fixture::with_account().await;
+    let answer = fixture
+        .send_from(OTHER, "POST", "/api/buckets/refresh", Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::OK);
 }

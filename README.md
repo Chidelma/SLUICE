@@ -89,10 +89,28 @@ names in capitals, then `kubectl apply -f deploy/k3s/sluice.yaml`.
 
 ## Connected buckets in the web page
 
-The web page can also show buckets from other S3 services (AWS S3, MinIO,
-RustFS, Backblaze B2 and others) next to the drives. Sluice never asks for
+The web page also shows S3 buckets next to the drives. Sluice never asks for
 an access key or a secret key: it uses the AWS profiles already set up on
 the server, as the AWS command line and the AWS SDKs do.
+
+Every bucket of every profile shows by itself under **Connected buckets**.
+Sluice asks each account for its buckets when it starts and then once a
+minute (**Check again** asks at once). A profile uses its `region` and, for
+a service other than AWS (MinIO, RustFS, Backblaze B2 and others), its
+`endpoint_url` from the AWS config file:
+
+```ini
+[profile home-lab]
+region = us-east-1
+endpoint_url = http://192.168.1.30:9000
+```
+
+When a profile's buckets cannot be listed (wrong keys, no network), the
+sidebar names the profile and the reason. These buckets cannot be
+disconnected; they show while the account has them. Everyone who can open
+Sluice sees them.
+
+To show a bucket that no profile's account lists, connect it by hand:
 
 1. On the server, put the keys in the AWS credentials file,
    `~/.aws/credentials` of the account that runs Sluice
@@ -122,8 +140,9 @@ the server, as the AWS command line and the AWS SDKs do.
 
 Notes:
 
-- `server.json` keeps each bucket in `connected_buckets` with the name of its
-  profile, never the keys. The page shows only profile names. Sluice reads
+- `server.json` keeps each bucket connected by hand in `connected_buckets`
+  with the name of its profile, never the keys. A bucket that is both
+  connected by hand and in a profile's account shows once. The page shows only profile names. Sluice reads
   the keys each time it connects, so a changed key works without a restart.
 - When a profile is removed from the credentials file, the bucket and its
   mirror show an error that names the profile to add back.

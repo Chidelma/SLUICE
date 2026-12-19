@@ -41,7 +41,13 @@ impl BucketRoutes {
             local: peer.local,
             profiles: state.buckets().profiles(),
             credentials_file: state.buckets().credentials_file(),
+            problems: state.buckets().problems(),
         })
+    }
+
+    pub async fn refresh(State(state): Shared) -> Json<Vec<BucketView>> {
+        state.buckets().refresh_account().await;
+        Json(state.buckets().views())
     }
 
     pub async fn add(

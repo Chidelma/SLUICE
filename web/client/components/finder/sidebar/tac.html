@@ -45,7 +45,7 @@
               <span class="finder-bucket-name">{row.name}</span>
               <span class="finder-drive-kind">{row.detailText}</span>
             </button>
-            <logic :if="bucket.local">
+            <logic :if="bucket.local && row.removable">
               <button type="button" class="finder-remove" :aria-label="'Disconnect ' + row.name" on:click="bucket.askRemove(row.id, row.name)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
             </logic>
           </li>
@@ -53,7 +53,15 @@
       </ul>
     </logic>
     <logic else>
-      <p>{bucket.local ? 'No buckets connected.' : 'No buckets connected. Buckets are added from the server or an address in admin_from.'}</p>
+      <p>{bucket.local ? 'No buckets yet. The buckets of the AWS profiles on the server show here, and + connects others.' : 'No buckets yet. The buckets of the AWS profiles on the server show here.'}</p>
+    </logic>
+    <logic :if="bucket.problems.length > 0">
+      <ul class="finder-problems" aria-label="AWS profiles that could not be read">
+        <loop :for="problem of bucket.problems">
+          <li class="finder-problem"><strong>{problem.profile}</strong>: {problem.message}.</li>
+        </loop>
+      </ul>
+      <button type="button" class="finder-chip" on:click="bucket.refresh()" :disabled="bucket.checking">{bucket.checking ? 'Checking…' : 'Check again'}</button>
     </logic>
     <div class="finder-section-head">
       <h2>Mirrors</h2>

@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 use clap::Parser;
 use tokio::net::TcpListener;
@@ -21,6 +22,7 @@ pub struct ServerProgram;
 
 impl ServerProgram {
     const CONTAINER_VARIABLE: &'static str = "SLUICE_IN_CONTAINER";
+    const BUCKET_REFRESH: Duration = Duration::from_secs(60);
 
     pub fn run() -> ExitCode {
         let line = CommandLine::parse();
@@ -92,6 +94,7 @@ impl ServerProgram {
     ) -> Result<(), ServerError> {
         let shared = Arc::new(state);
         tokio::spawn(Self::stop_on_signal(stop.clone()));
+        tokio::spawn(Self::refresh_buckets(Arc::clone(&shared)));
         let web = TcpListener::bind(options.listen).await?;
         let s3 = TcpListener::bind(options.s3_listen).await?;
         eprintln!("sluice-server: open http://{}", web.local_addr()?);
@@ -104,6 +107,14 @@ impl ServerProgram {
             axum::serve(s3, s3_app).with_graceful_shutdown(stop.wait())
         )?;
         Ok(())
+    }
+
+    async fn refresh_buckets(state: Arc<ServerState>) {
+        let mut ticks = tokio::time::interval(Self::BUCKET_REFRESH);
+        loop {
+            ticks.tick().await;
+            state.buckets().refresh_account().await;
+        }
     }
 
     fn open_mirrors(config_path: &Path, aws: AwsFiles, slot: &OnceLock<Arc<MirrorHost>>) {

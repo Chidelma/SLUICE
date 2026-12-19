@@ -13,15 +13,15 @@ use aws_sdk_s3::operation::get_object::{GetObjectError, GetObjectOutput};
 use aws_sdk_s3::operation::head_bucket::{HeadBucketError, HeadBucketOutput};
 use aws_sdk_s3::operation::head_object::{HeadObjectError, HeadObjectOutput};
 use aws_sdk_s3::primitives::ByteStream;
-use aws_sdk_s3::types::{BucketLocationConstraint, CreateBucketConfiguration, Object};
+use aws_sdk_s3::types::{Bucket, BucketLocationConstraint, CreateBucketConfiguration, Object};
 use sluice_core::{RelativePath, RemoteObject};
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
 use crate::{
-    AccessKey, AwsFiles, BucketBrowser, BucketState, CopySource, EtagText, ObjectPrefix,
-    RemoteError, RemoteListing, RemoteSettings, TransferSizes,
+    AccessKey, AccountBucket, AwsFiles, BucketBrowser, BucketState, CopySource, EtagText,
+    ObjectPrefix, RemoteError, RemoteListing, RemoteSettings, TransferSizes,
 };
 
 #[derive(Debug, Clone)]
@@ -39,6 +39,7 @@ impl RemoteStore {
     const CREATE: &'static str = "create the bucket";
     const REGIONS_WITHOUT_LOCATION: [&'static str; 2] = ["us-east-1", "auto"];
     const LIST: &'static str = "list the bucket";
+    const LIST_BUCKETS: &'static str = "list the account's buckets";
     const HEAD: &'static str = "describe an object";
     const UPLOAD: &'static str = "store an object";
     const DELETE: &'static str = "delete an object";
@@ -97,6 +98,28 @@ impl RemoteStore {
             .send()
             .await;
         Self::created_or_ours(result)
+    }
+
+    pub async fn account_buckets(&self) -> Result<Vec<AccountBucket>, RemoteError> {
+        let mut buckets = Vec::new();
+        self.read_bucket_pages(&mut buckets).await?;
+        Ok(buckets)
+    }
+
+    async fn read_bucket_pages(&self, buckets: &mut Vec<AccountBucket>) -> Result<(), RemoteError> {
+        let mut pages = self.client.list_buckets().into_paginator().send();
+        while let Some(page) = pages.next().await {
+            let page = page.map_err(|error| RemoteError::request(Self::LIST_BUCKETS, error))?;
+            buckets.extend(page.buckets().iter().filter_map(Self::account_bucket_of));
+        }
+        Ok(())
+    }
+
+    fn account_bucket_of(bucket: &Bucket) -> Option<AccountBucket> {
+        Some(AccountBucket {
+            name: bucket.name()?.to_string(),
+            region: bucket.bucket_region().map(String::from),
+        })
     }
 
     pub async fn list(&self) -> Result<RemoteListing, RemoteError> {

@@ -4,12 +4,14 @@ use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use sluice_s3::{AwsFiles, BucketState, RemoteSettings, RemoteStore};
 
 use crate::{
-    BrowseError, BucketName, BucketRequest, BucketView, ConfigFile, ConnectedBucket, RemoteProblem,
+    AccountBuckets, BrowseError, BucketName, BucketRequest, BucketView, ConfigFile,
+    ConnectedBucket, ProfileProblem, RemoteProblem,
 };
 
 pub struct BucketBoard {
     config: Option<PathBuf>,
     buckets: RwLock<Vec<ConnectedBucket>>,
+    account: AccountBuckets,
     aws: AwsFiles,
 }
 
@@ -24,8 +26,17 @@ impl BucketBoard {
         Self {
             config,
             buckets: RwLock::new(buckets),
+            account: AccountBuckets::new(aws.clone()),
             aws,
         }
+    }
+
+    pub async fn refresh_account(&self) {
+        self.account.refresh().await;
+    }
+
+    pub fn problems(&self) -> Vec<ProfileProblem> {
+        self.account.listing().problems
     }
 
     pub fn profiles(&self) -> Vec<String> {
@@ -41,7 +52,32 @@ impl BucketBoard {
     }
 
     pub fn views(&self) -> Vec<BucketView> {
-        self.read().iter().map(Self::view_of).collect()
+        let mut views: Vec<BucketView> = self.read().iter().map(Self::view_of).collect();
+        let account = self.account.listing().buckets;
+        views.extend(Self::account_views(&views, &account));
+        views
+    }
+
+    fn account_views(connected: &[BucketView], account: &[ConnectedBucket]) -> Vec<BucketView> {
+        account
+            .iter()
+            .filter(|bucket| !Self::already_connected(connected, bucket))
+            .map(Self::account_view_of)
+            .collect()
+    }
+
+    fn already_connected(connected: &[BucketView], bucket: &ConnectedBucket) -> bool {
+        let wanted = (Self::plain(&bucket.endpoint), bucket.bucket.clone());
+        connected
+            .iter()
+            .any(|view| (Self::plain(&view.endpoint), view.bucket.clone()) == wanted)
+    }
+
+    fn account_view_of(bucket: &ConnectedBucket) -> BucketView {
+        BucketView {
+            automatic: true,
+            ..Self::view_of(bucket)
+        }
     }
 
     pub fn matching(&self, endpoint: &str, bucket: &str) -> Option<BucketView> {
@@ -86,19 +122,43 @@ impl BucketBoard {
     }
 
     pub fn remove(&self, place: &str) -> Result<(), BrowseError> {
-        let bucket = self.find(place)?;
+        let bucket = self
+            .find_connected(place)
+            .ok_or_else(|| self.not_removable(place))?;
         let mut buckets = self.write();
         buckets.retain(|kept| kept.id != bucket.id);
         self.save(&buckets)
     }
 
     fn find(&self, place: &str) -> Result<ConnectedBucket, BrowseError> {
-        let id = place.strip_prefix(Self::PLACE_PREFIX).unwrap_or_default();
-        self.read()
-            .iter()
-            .find(|bucket| bucket.id == id)
-            .cloned()
+        self.find_connected(place)
+            .or_else(|| self.find_account(place))
             .ok_or(BrowseError::NotShared)
+    }
+
+    fn find_connected(&self, place: &str) -> Option<ConnectedBucket> {
+        Self::with_place(&self.read(), place)
+    }
+
+    fn find_account(&self, place: &str) -> Option<ConnectedBucket> {
+        Self::with_place(&self.account.listing().buckets, place)
+    }
+
+    fn with_place(buckets: &[ConnectedBucket], place: &str) -> Option<ConnectedBucket> {
+        let id = place.strip_prefix(Self::PLACE_PREFIX).unwrap_or_default();
+        buckets.iter().find(|bucket| bucket.id == id).cloned()
+    }
+
+    fn not_removable(&self, place: &str) -> BrowseError {
+        self.find_account(place)
+            .map_or(BrowseError::NotShared, Self::from_profile)
+    }
+
+    fn from_profile(bucket: ConnectedBucket) -> BrowseError {
+        BrowseError::BadSetting(format!(
+            "\"{}\" comes from the AWS profile \"{}\". It shows while that account has it, so it cannot be disconnected.",
+            bucket.name, bucket.profile
+        ))
     }
 
     fn save(&self, buckets: &[ConnectedBucket]) -> Result<(), BrowseError> {
@@ -199,6 +259,8 @@ impl BucketBoard {
             name: bucket.name.clone(),
             bucket: bucket.bucket.clone(),
             endpoint: bucket.endpoint.clone(),
+            profile: bucket.profile.clone(),
+            automatic: false,
         }
     }
 

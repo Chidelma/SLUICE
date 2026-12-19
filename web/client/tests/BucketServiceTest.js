@@ -8,15 +8,20 @@ export default class BucketServiceTest {
   /** @type {string[]} */
   profiles = ['home', 'default']
 
-  static BACKUP = { id: 'bucket-x1', name: 'Backup', bucket: 'my-files', endpoint: 'https://s3.example.com' }
+  static BACKUP = { id: 'bucket-x1', name: 'Backup', bucket: 'my-files', endpoint: 'https://s3.example.com', profile: 'default', automatic: false }
+  static PHOTOS = { id: 'bucket-aws-686f6d65-photos', name: 'photos', bucket: 'photos', endpoint: 'https://s3.eu-west-2.amazonaws.com', profile: 'home', automatic: true }
+  static PROBLEM = { profile: 'work', message: 'The storage service did not accept the keys' }
+  /** @type {BucketView[]} */
+  buckets = [BucketServiceTest.BACKUP, BucketServiceTest.PHOTOS]
   static REFUSED = { status: 502, body: { message: 'the bucket did not answer: access denied' } }
 
   /** @param {boolean} local */
   async loaded(local) {
     this.calls = []
     this.serverClient = {
-      getBuckets: async () => [BucketServiceTest.BACKUP],
-      getBucketSettings: async () => ({ local, profiles: this.profiles, credentials_file: '/home/sluice/.aws/credentials' }),
+      getBuckets: async () => this.buckets,
+      getBucketSettings: async () => ({ local, profiles: this.profiles, credentials_file: '/home/sluice/.aws/credentials', problems: [BucketServiceTest.PROBLEM] }),
+      refreshBuckets: async () => { this.calls.push('refresh') },
       addBucket: async (form) => { this.calls.push(`add ${JSON.stringify(form)}`) },
       removeBucket: async (id) => { this.calls.push(`remove ${id}`) },
     }
@@ -226,5 +231,53 @@ export default class BucketServiceTest {
     buckets.askRemove(null, 'bucket-x1', 'Backup')
     buckets.cancelRemove(null)
     Assert.equals(0, this.calls.length)
+  }
+
+  async testShowsTheProfileOfAnAccountBucket() {
+    Assert.equals('AWS profile home · s3.eu-west-2.amazonaws.com', (await this.loaded(true)).rows[1].detailText)
+  }
+
+  async testABucketConnectedByHandCanBeRemoved() {
+    Assert.equals(true, (await this.loaded(true)).rows[0].removable)
+  }
+
+  async testAnAccountBucketCannotBeRemoved() {
+    Assert.equals(false, (await this.loaded(true)).rows[1].removable)
+  }
+
+  async testListsTheProfileProblems() {
+    Assert.equals('work', (await this.loaded(true)).problems[0].profile)
+  }
+
+  async testNoAnswerMeansNoProblems() {
+    this.serverClient = { getBuckets: async () => undefined, getBucketSettings: async () => undefined }
+    const buckets = this.construct(BucketService)
+    await buckets.load()
+    Assert.equals(0, buckets.problems.length)
+  }
+
+  async testRefreshAsksTheServerToListAgain() {
+    const buckets = await this.loaded(true)
+    await buckets.refresh(null)
+    Assert.equals('refresh', this.calls[0])
+  }
+
+  async testRefreshShowsNewBuckets() {
+    const buckets = await this.loaded(true)
+    this.buckets = [BucketServiceTest.PHOTOS]
+    await buckets.refresh(null)
+    Assert.equals('photos', buckets.rows[0].name)
+  }
+
+  async testRefreshEndsChecking() {
+    const buckets = await this.loaded(true)
+    await buckets.refresh(null)
+    Assert.equals(false, buckets.checking)
+  }
+
+  async testCheckAgainAsksTheServerToListAgain() {
+    const buckets = await this.loaded(true)
+    await buckets.checkAgain(null)
+    Assert.equals('refresh', this.calls[0])
   }
 }

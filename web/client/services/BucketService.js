@@ -17,6 +17,9 @@ export default class BucketService {
   /** @type {string[]} */
   profiles = []
   credentialsFile = ''
+  /** @type {ProfileProblem[]} */
+  problems = []
+  checking = false
   adding = false
   busy = false
   notice = ''
@@ -32,11 +35,20 @@ export default class BucketService {
     this.local = this._localOf(settings)
     this.profiles = BucketService._ordered(this._profilesOf(settings))
     this.credentialsFile = this._fileOf(settings)
+    this.problems = this._problemsOf(settings)
+  }
+
+  /** @param {Event | null} event */
+  async refresh(event) {
+    this.checking = true
+    await ReplyUtils.of(() => this.serverClient.refreshBuckets())
+    await this.load()
+    this.checking = false
   }
 
   /** @param {Event | null} event */
   async checkAgain(event) {
-    await this.load()
+    await this.refresh(event)
     this._resetForm()
   }
 
@@ -134,7 +146,16 @@ export default class BucketService {
    * @returns {BucketRow}
    */
   _rowOf(bucket) {
-    return { id: bucket.id, name: bucket.name, detailText: `${bucket.bucket} · ${PlaceUtils.hostOf(bucket.endpoint)}` }
+    return { id: bucket.id, name: bucket.name, detailText: this._detailOf(bucket), removable: !bucket.automatic }
+  }
+
+  /**
+   * @param {BucketView} bucket
+   * @returns {string}
+   */
+  _detailOf(bucket) {
+    const host = PlaceUtils.hostOf(bucket.endpoint)
+    return bucket.automatic ? `AWS profile ${bucket.profile} · ${host}` : `${bucket.bucket} · ${host}`
   }
 
   /**
@@ -151,6 +172,14 @@ export default class BucketService {
    */
   _profilesOf(settings) {
     return settings?.profiles ?? []
+  }
+
+  /**
+   * @param {BucketSettings | void} settings
+   * @returns {ProfileProblem[]}
+   */
+  _problemsOf(settings) {
+    return settings?.problems ?? []
   }
 
   /**
