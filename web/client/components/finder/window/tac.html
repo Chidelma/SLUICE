@@ -1,4 +1,4 @@
-<div class="finder" data-tac-drop-zone="">
+<div :class="shell.showPlaces ? 'finder finder-on-places' : 'finder finder-on-folder'" data-tac-drop-zone="">
   <finder-sidebar hydrate="load" />
   <main class="finder-main">
     <finder-tabs hydrate="load" />

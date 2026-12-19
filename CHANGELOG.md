@@ -4,6 +4,10 @@
 
 ### Added
 
+- A phone layout for the web page: the drive list shows first, opening a
+  drive shows only its files, and **Places** goes back. The commands stay in
+  one row you can swipe, Sort and View open as sheets from the bottom, and
+  rows, buttons and menu items are at least 44 pixels high on touch screens.
 - Tabs in the web page. **Open in new tab** (a folder's right-click menu)
   and **New tab** (the empty area's menu) add a tab; the tab bar shows when
   there are two or more. Each tab keeps its own folder and its own Back and

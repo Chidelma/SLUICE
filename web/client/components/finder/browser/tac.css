@@ -125,3 +125,4 @@ tr[data-tac-drag-over] { background: color-mix(in srgb, var(--w-primary) 18%, tr
 .finder-context-item[aria-checked="true"]::before { content: "✓"; position: absolute; left: 0.6rem; }
 .finder-context-line { width: 100%; margin: 0.25rem 0; border: 0; border-top: 1px solid var(--w-border); }
 @media (pointer: coarse) { .finder-context-item { min-height: 44px; } }
+@media (pointer: coarse) { .finder-list td { height: 44px; padding-block: 0; } .finder-grid-list .finder-item, .finder-column .finder-item { min-height: 44px; } }
