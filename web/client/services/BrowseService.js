@@ -77,6 +77,17 @@ export default class BrowseService {
 
   /**
    * @param {Event | null} event
+   * @param {string} parent
+   * @param {string} name
+   * @param {boolean} folder
+   */
+  async openFound(event, parent, name, folder) {
+    await this.openPath(null, parent)
+    await this.openItem(null, name, folder)
+  }
+
+  /**
+   * @param {Event | null} event
    * @param {string} name
    * @param {boolean} folder
    */

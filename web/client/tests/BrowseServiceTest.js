@@ -118,6 +118,18 @@ export default class BrowseServiceTest {
     Assert.equals(0, browse.crumbs.length)
   }
 
+  async testOpenFoundFileSelectsItInItsFolder() {
+    const browse = await this.opened()
+    await browse.openFound(null, '', 'notes.txt', false)
+    Assert.equals('notes.txt', browse.selected.name)
+  }
+
+  async testOpenFoundFolderGoesInside() {
+    const browse = await this.opened()
+    await browse.openFound(null, '', 'Photos', true)
+    Assert.equals('Photos', browse.path)
+  }
+
   async testOpenSelectsItem() {
     const browse = await this.opened()
     await browse.openItem(null, 'notes.txt', false)

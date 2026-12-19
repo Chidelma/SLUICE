@@ -44,6 +44,13 @@
 - Folders download as a zip file, from the details pane or the toolbar. The
   zip is built while it downloads, keeps each file's date, and leaves out
   the drive's Trash and unfinished uploads.
+- Search. Type in the search box to find files and folders by name in the
+  open folder or the whole drive; every word must be part of the name.
+  Results arrive while the server looks, with how many items it has looked
+  at, and can be narrowed by kind, date modified and size. Double-click a
+  result to open its folder, or to see the file in Quick Look. A search
+  stops after 1,000 results, 500,000 items or 30 seconds and says so. It
+  never looks in the Trash and never follows links out of the drive.
 
 ### Fixed
 

@@ -10,8 +10,8 @@ use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::{
-    FileRoutes, HealthReport, HostRule, PreviewRoutes, RequestGuard, ServerOptions, ServerState,
-    UploadRoutes, ZipRoutes,
+    FileRoutes, HealthReport, HostRule, PreviewRoutes, RequestGuard, SearchRoutes, ServerOptions,
+    ServerState, UploadRoutes, ZipRoutes,
 };
 
 pub struct WebApp;
@@ -46,6 +46,7 @@ impl WebApp {
             )
             .route("/api/drives/{id}/uploads/check", post(UploadRoutes::check))
             .route("/api/drives/{id}/zip", get(ZipRoutes::folder))
+            .route("/api/drives/{id}/search", get(SearchRoutes::search))
             .route("/api/jobs", get(FileRoutes::jobs))
             .route("/api/jobs/watch", get(FileRoutes::watch_jobs))
             .route("/api/jobs/clear", post(FileRoutes::clear))

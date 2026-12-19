@@ -16,6 +16,28 @@ export class KindUtils {
     return KindUtils._paths()[icon]
   }
 
+  /**
+   * @param {string[]} icons
+   * @returns {string}
+   */
+  static extensionsOf(icons) {
+    return icons.flatMap(KindUtils._extensionsFor).join(',')
+  }
+
+  /**
+   * @param {string} icon
+   * @returns {string[]}
+   */
+  static _extensionsFor(icon) {
+    const space = KindUtils._space()
+    return Object.values(KindUtils._kindsByIcon()[icon]).join(space).split(space)
+  }
+
+  /** @returns {string} */
+  static _space() {
+    return ' '
+  }
+
   /** @returns {ItemKind} */
   static _folderKind() {
     return { text: 'Folder', icon: 'folder' }
@@ -61,7 +83,7 @@ export class KindUtils {
    * @returns {[string, ItemKind][]}
    */
   static _pairsOf(icon, kinds) {
-    return Object.entries(kinds).flatMap(([text, extensions]) => extensions.split(' ').map((extension) => [extension, { text, icon }]))
+    return Object.entries(kinds).flatMap(([text, extensions]) => extensions.split(KindUtils._space()).map((extension) => [extension, { text, icon }]))
   }
 
   /** @returns {Record<string, Record<string, string>>} */

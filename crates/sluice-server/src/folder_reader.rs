@@ -39,7 +39,7 @@ impl FolderReader {
         !ItemName::is_own(name)
     }
 
-    fn view(name: String, metadata: &Metadata) -> Option<ItemView> {
+    pub fn view(name: String, metadata: &Metadata) -> Option<ItemView> {
         Self::kind_of(metadata).map(|kind| ItemView {
             hidden: name.starts_with(Self::HIDDEN_START),
             name,

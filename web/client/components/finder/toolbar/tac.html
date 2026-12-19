@@ -16,7 +16,7 @@
     </nav>
     <label class="finder-search">
       <span class="finder-hidden">Search</span>
-      <input type="search" placeholder="Search" disabled="disabled" />
+      <input type="search" :placeholder="browse.driveId === '' ? 'Search' : 'Search ' + browse.driveName" :value="search.text" :disabled="browse.driveId === ''" on:input="search.typed()" on:keydown.escape="search.clear()" />
     </label>
   </div>
   <logic :if="browse.driveId !== ''">
