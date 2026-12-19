@@ -1,5 +1,19 @@
 <logic :if="view.showPane && browse.selected !== null">
   <aside class="finder-details" aria-label="Details">
+    <div class="finder-details-media">
+      <logic :if="browse.selected.preview === 'image'">
+        <img :src="browse.selected.fileUrl" alt="" aria-hidden="true" />
+      </logic>
+      <logic :if="browse.selected.preview === 'video'">
+        <video :src="browse.selected.fileUrl" controls="controls" playsinline="playsinline" preload="metadata" :aria-label="browse.selected.name"></video>
+      </logic>
+      <logic :if="browse.selected.preview !== 'image' && browse.selected.preview !== 'video'">
+        <w-svg-icon :class="'finder-details-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+      </logic>
+    </div>
+    <logic :if="browse.selected.preview === 'audio'">
+      <audio class="finder-details-audio" :src="browse.selected.fileUrl" controls="controls" preload="metadata" :aria-label="browse.selected.name"></audio>
+    </logic>
     <h2>{browse.selected.name}</h2>
     <dl>
       <dt>Kind</dt>
@@ -11,5 +25,11 @@
       <dt>Modified</dt>
       <dd>{browse.selected.modifiedText}</dd>
     </dl>
+    <logic :if="!browse.selected.folder">
+      <div class="finder-details-buttons">
+        <button type="button" class="finder-details-button" on:click="preview.show(browse.driveId, browse.selected)">Preview</button>
+        <a class="finder-details-button" :href="browse.selected.downloadUrl" download>Download</a>
+      </div>
+    </logic>
   </aside>
 </logic>

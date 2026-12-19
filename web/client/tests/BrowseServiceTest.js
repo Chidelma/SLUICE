@@ -124,6 +124,41 @@ export default class BrowseServiceTest {
     Assert.equals('Plain text', browse.selected.kindText)
   }
 
+  async testRowsLinkToTheirFile() {
+    Assert.equals('/api/drives/a1/file?path=Photos%2Fbeach.jpg', (await this.inPhotos()).rows[0].fileUrl)
+  }
+
+  async testDownloadLinkAsksToSave() {
+    Assert.equals(true, (await this.inPhotos()).rows[0].downloadUrl.endsWith('&download=true'))
+  }
+
+  async testSmallPicturesGetThumbnails() {
+    Assert.equals(true, (await this.inPhotos()).rows[0].thumbnail)
+  }
+
+  async testFoldersHaveNoPreview() {
+    Assert.equals('none', (await this.opened()).rows[0].preview)
+  }
+
+  async testTextFilesPreviewAsText() {
+    Assert.equals('text', (await this.opened()).rows[1].preview)
+  }
+
+  async testDoubleClickOnFileAsksForPreview() {
+    const browse = await this.opened()
+    this.watches = []
+    await browse.openItem(null, 'notes.txt', false)
+    Assert.equals('PreviewRequest undefined', this.watches[0])
+  }
+
+  async testSpaceAsksForPreview() {
+    const browse = await this.opened()
+    browse.select(null, 'notes.txt')
+    this.watches = []
+    await browse.keyOn({ key: ' ', preventDefault: () => true }, 'notes.txt', false)
+    Assert.equals('PreviewRequest undefined', this.watches[0])
+  }
+
   async testRowsKnowTheirPath() {
     Assert.equals('Photos/beach.jpg', (await this.inPhotos()).rows[0].path)
   }

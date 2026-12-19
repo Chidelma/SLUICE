@@ -8,24 +8,32 @@ export class ColumnUtils {
    */
   static ancestorsOf(path) {
     const parts = ColumnUtils._partsOf(path)
-    return parts.map((part, index) => parts.slice(0, index).join(ColumnUtils._separator()))
+    return parts.map((part, index) => ColumnUtils._joined(parts, index))
   }
 
   /**
    * @param {(FolderView | void)[]} folders
-   * @param {string} path
+   * @param {Place} place
    * @param {ViewChoice} choice
-   * @param {string} driveName
    * @returns {FolderColumn[]}
    */
-  static columnsOf(folders, path, choice, driveName) {
-    const parts = ColumnUtils._partsOf(path)
-    const titles = [driveName, ...parts]
+  static columnsOf(folders, place, choice) {
+    const parts = ColumnUtils._partsOf(place.path)
+    const titles = [place.driveName, ...parts]
     return folders.map((folder, index) => ({
-      path: parts.slice(0, index).join(ColumnUtils._separator()),
+      path: ColumnUtils._joined(parts, index),
       title: titles[index],
-      rows: ItemUtils.marked(RowUtils.arranged(ColumnUtils._itemsOf(folder), parts.slice(0, index).join(ColumnUtils._separator()), choice), [parts[index]]),
+      rows: ItemUtils.marked(RowUtils.arranged(ColumnUtils._itemsOf(folder), ColumnUtils._joined(parts, index), choice, place.drive), [parts[index]]),
     }))
+  }
+
+  /**
+   * @param {string[]} parts
+   * @param {number} count
+   * @returns {string}
+   */
+  static _joined(parts, count) {
+    return parts.slice(0, count).join(ColumnUtils._separator())
   }
 
   /**

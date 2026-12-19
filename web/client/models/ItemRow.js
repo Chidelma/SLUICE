@@ -7,6 +7,10 @@
  * @property {string} kindText
  * @property {string} icon
  * @property {string} iconPath
+ * @property {'image' | 'video' | 'audio' | 'pdf' | 'text' | 'none'} preview
+ * @property {boolean} thumbnail
+ * @property {string} fileUrl
+ * @property {string} downloadUrl
  * @property {number} sizeBytes
  * @property {number} modifiedSeconds
  * @property {string} sizeText

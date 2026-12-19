@@ -1,4 +1,5 @@
 import { KindUtils } from '/shared/utils/KindUtils.js'
+import { PreviewUtils } from '/shared/utils/PreviewUtils.js'
 import { SizeUtils } from '/shared/utils/SizeUtils.js'
 
 export class ItemUtils {
@@ -156,14 +157,21 @@ export class ItemUtils {
   /**
    * @param {ItemView} item
    * @param {string} parent
+   * @param {string} drive
    * @returns {ItemRow}
    */
-  static rowOf(item, parent) {
+  static rowOf(item, parent, drive) {
     const folder = item.kind === 'folder'
     const kind = KindUtils.of(item.name, folder)
+    const path = [parent, item.name].filter(Boolean).join(ItemUtils._separator())
+    const preview = PreviewUtils.kindOf(item.name, folder)
     return {
       name: item.name,
-      path: [parent, item.name].filter(Boolean).join(ItemUtils._separator()),
+      path,
+      preview,
+      thumbnail: PreviewUtils.hasThumbnail(preview, item.size_bytes),
+      fileUrl: PreviewUtils.fileUrl(drive, path),
+      downloadUrl: PreviewUtils.downloadUrl(drive, path),
       selected: false,
       folder,
       kindText: kind.text,

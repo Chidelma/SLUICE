@@ -1,0 +1,48 @@
+<logic :if="preview.open">
+  <div class="finder-look-backdrop" on:document:keydown.escape="preview.close()">
+    <section class="finder-look" role="dialog" aria-modal="false" aria-labelledby="finder-look-title">
+      <header class="finder-look-head">
+        <div class="finder-look-titles">
+          <h2 id="finder-look-title">{preview.row.name}</h2>
+          <span>{preview.row.kindText}<logic :if="preview.row.sizeText !== ''"> · {preview.row.sizeText}</logic></span>
+        </div>
+        <a class="finder-look-button" :href="preview.row.downloadUrl" download>Download</a>
+        <button type="button" class="finder-look-button" on:click="preview.close()">Close</button>
+      </header>
+      <div class="finder-look-body">
+        <logic :if="preview.row.preview === 'image'">
+          <img class="finder-look-media" :src="preview.row.fileUrl" :alt="preview.row.name" />
+        </logic>
+        <logic :if="preview.row.preview === 'video'">
+          <video class="finder-look-media" :src="preview.row.fileUrl" controls="controls" playsinline="playsinline" preload="metadata"></video>
+        </logic>
+        <logic :if="preview.row.preview === 'audio'">
+          <div class="finder-look-audio">
+            <w-svg-icon :class="'finder-look-icon finder-icon-' + preview.row.icon" :path="preview.row.iconPath"></w-svg-icon>
+            <audio :src="preview.row.fileUrl" controls="controls" preload="metadata"></audio>
+          </div>
+        </logic>
+        <logic :if="preview.row.preview === 'pdf'">
+          <iframe class="finder-look-frame" :src="preview.row.fileUrl" :title="preview.row.name"></iframe>
+        </logic>
+        <logic :if="preview.row.preview === 'text'">
+          <logic :if="preview.loading">
+            <p class="finder-look-note">Loading…</p>
+          </logic>
+          <logic else>
+            <pre class="finder-look-text" tabindex="0">{preview.text}</pre>
+            <logic :if="preview.textNote !== ''">
+              <p class="finder-look-note">{preview.textNote}</p>
+            </logic>
+          </logic>
+        </logic>
+        <logic :if="preview.row.preview === 'none'">
+          <div class="finder-look-audio">
+            <w-svg-icon :class="'finder-look-icon finder-icon-' + preview.row.icon" :path="preview.row.iconPath"></w-svg-icon>
+            <p class="finder-look-note">There is no preview for this kind of file. Use Download to open it.</p>
+          </div>
+        </logic>
+      </div>
+    </section>
+  </div>
+</logic>

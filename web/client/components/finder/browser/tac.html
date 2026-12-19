@@ -27,7 +27,10 @@
         <ul class="finder-grid-items" role="listbox" aria-multiselectable="true" :aria-label="group.title === '' ? 'Items' : group.title">
           <loop :for="row of group.rows">
             <li class="finder-item" role="option" tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
-              <w-svg-icon :class="'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>
+              <logic :if="row.thumbnail">
+                <img class="finder-thumb" :src="row.fileUrl" alt="" aria-hidden="true" loading="lazy" />
+              </logic>
+              <w-svg-icon :class="row.thumbnail ? 'finder-icon finder-has-thumb finder-icon-' + row.icon : 'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>
               <span class="finder-item-text">
                 <span class="finder-item-name">{row.name}</span>
                 <span class="finder-item-kind">{row.kindText}</span>
@@ -82,7 +85,12 @@
       </loop>
       <logic :if="browse.selected !== null && !browse.selected.folder">
         <section class="finder-column finder-column-preview" aria-label="Preview">
-          <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          <logic :if="browse.selected.thumbnail">
+            <img class="finder-column-media" :src="browse.selected.fileUrl" alt="" aria-hidden="true" />
+          </logic>
+          <logic else>
+            <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          </logic>
           <strong>{browse.selected.name}</strong>
           <span>{browse.selected.kindText} · {browse.selected.sizeText}</span>
           <span>{browse.selected.modifiedText}</span>
@@ -94,7 +102,18 @@
     <div class="finder-gallery">
       <div class="finder-stage">
         <logic :if="browse.selected !== null">
-          <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          <logic :if="browse.selected.preview === 'image'">
+            <img class="finder-stage-media" :src="browse.selected.fileUrl" :alt="browse.selected.name" />
+          </logic>
+          <logic :if="browse.selected.preview === 'video'">
+            <video class="finder-stage-media" :src="browse.selected.fileUrl" controls="controls" playsinline="playsinline" preload="metadata" :aria-label="browse.selected.name"></video>
+          </logic>
+          <logic :if="browse.selected.preview !== 'image' && browse.selected.preview !== 'video'">
+            <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          </logic>
+          <logic :if="browse.selected.preview === 'audio'">
+            <audio :src="browse.selected.fileUrl" controls="controls" preload="metadata" :aria-label="browse.selected.name"></audio>
+          </logic>
           <strong class="finder-stage-name">{browse.selected.name}</strong>
           <span class="finder-stage-meta">{browse.selected.kindText}<logic :if="browse.selected.sizeText !== ''"> · {browse.selected.sizeText}</logic></span>
         </logic>

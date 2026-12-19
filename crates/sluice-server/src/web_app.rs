@@ -8,7 +8,9 @@ use axum::routing::{delete, get, post};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
-use crate::{FileRoutes, HealthReport, HostRule, RequestGuard, ServerOptions, ServerState};
+use crate::{
+    FileRoutes, HealthReport, HostRule, PreviewRoutes, RequestGuard, ServerOptions, ServerState,
+};
 
 pub struct WebApp;
 
@@ -26,6 +28,8 @@ impl WebApp {
             .route("/api/drives", get(ServerState::drives))
             .route("/api/drives/{id}/items", get(ServerState::items))
             .route("/api/drives/{id}/watch", get(ServerState::watch))
+            .route("/api/drives/{id}/file", get(PreviewRoutes::file))
+            .route("/api/drives/{id}/text", get(PreviewRoutes::text))
             .route("/api/drives/{id}/folders", post(FileRoutes::new_folder))
             .route("/api/drives/{id}/rename", post(FileRoutes::rename))
             .route(
@@ -42,7 +46,10 @@ impl WebApp {
             .fallback_service(files)
             .layer(from_fn_with_state(guard, RequestGuard::check))
             .layer(Self::header(X_CONTENT_TYPE_OPTIONS, "nosniff"))
-            .layer(Self::header(X_FRAME_OPTIONS, "DENY"))
+            .layer(SetResponseHeaderLayer::if_not_present(
+                X_FRAME_OPTIONS,
+                HeaderValue::from_static("DENY"),
+            ))
             .layer(Self::header(REFERRER_POLICY, "no-referrer"))
     }
 

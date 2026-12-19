@@ -10,11 +10,15 @@ pub struct DriveFolder;
 
 impl DriveFolder {
     pub fn resolve(root: &Path, path: &str) -> Result<PathBuf, BrowseError> {
+        Self::folder(Self::item(root, path)?)
+    }
+
+    pub fn item(root: &Path, path: &str) -> Result<PathBuf, BrowseError> {
         let wanted = Self::joined(root, path)?;
         let real_root = Self::real(root)?;
         let real = Self::real(&wanted)?;
         Self::inside(&real, &real_root)?;
-        Self::folder(real)
+        Ok(real)
     }
 
     fn joined(root: &Path, path: &str) -> Result<PathBuf, BrowseError> {

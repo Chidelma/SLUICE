@@ -30,6 +30,8 @@ pub enum BrowseError {
     Cancelled,
     #[error("this job does not exist")]
     NoSuchJob,
+    #[error("this is not a file")]
+    NotAFile,
 }
 
 #[derive(Serialize)]
@@ -43,9 +45,11 @@ impl BrowseError {
     fn status(&self) -> StatusCode {
         match self {
             Self::NotShared | Self::NotFound | Self::NoSuchJob => StatusCode::NOT_FOUND,
-            Self::BadPath | Self::NotAFolder | Self::BadName | Self::IntoItself => {
-                StatusCode::BAD_REQUEST
-            }
+            Self::BadPath
+            | Self::NotAFolder
+            | Self::NotAFile
+            | Self::BadName
+            | Self::IntoItself => StatusCode::BAD_REQUEST,
             Self::OutsideDrive | Self::ReadOnly => StatusCode::FORBIDDEN,
             Self::Clash(_) | Self::Cancelled => StatusCode::CONFLICT,
             Self::Unreadable(_) => StatusCode::INTERNAL_SERVER_ERROR,

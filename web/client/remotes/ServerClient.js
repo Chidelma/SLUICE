@@ -18,6 +18,14 @@ export default class ServerClient {
 
   /**
    * @param {string} drive
+   * @param {string} path
+   * @returns {Promise<TextView | void>}
+   */
+  @GetRequest("/api/drives/{drive}/text")
+  async getText(@PathVariable("drive") drive, @RequestParam("path") path) {}
+
+  /**
+   * @param {string} drive
    * @param {NameRequest} body
    * @returns {Promise<PathsAnswer | void>}
    */

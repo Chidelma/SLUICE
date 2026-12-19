@@ -5,11 +5,12 @@ export class RowUtils {
    * @param {ItemView[]} items
    * @param {string} folder
    * @param {ViewChoice} choice
+   * @param {string} drive
    * @returns {ItemRow[]}
    */
-  static arranged(items, folder, choice) {
+  static arranged(items, folder, choice, drive) {
     const shown = RowUtils._shownItems(items, choice.showHidden)
-    const rows = shown.map((item) => ItemUtils.rowOf(item, folder))
+    const rows = shown.map((item) => ItemUtils.rowOf(item, folder, drive))
     return RowUtils._sorted(rows, choice.sortKey, RowUtils._directionOf(choice.sortUp))
   }
 

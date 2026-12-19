@@ -26,7 +26,7 @@ export class KindUtils {
    * @returns {ItemKind}
    */
   static _fileKind(name) {
-    const extension = KindUtils._extensionOf(name)
+    const extension = KindUtils.extensionOf(name)
     return KindUtils._known()[extension] ?? KindUtils._unknown(extension)
   }
 
@@ -34,7 +34,7 @@ export class KindUtils {
    * @param {string} name
    * @returns {string}
    */
-  static _extensionOf(name) {
+  static extensionOf(name) {
     const parts = `.${name}`.split('.').slice(2)
     return [''].concat(parts).at(-1).toLowerCase()
   }

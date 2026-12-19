@@ -20,6 +20,7 @@ sluice-files.workspace = true
 sluice-volumes.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["fs", "set-header"] }
 
 [dev-dependencies]

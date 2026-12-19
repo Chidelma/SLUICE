@@ -1,4 +1,15 @@
 :scope { display: flex; }
+.finder-details { box-sizing: border-box; overflow-y: auto; }
+.finder-details-media { display: flex; align-items: center; justify-content: center; height: 9rem; margin-bottom: 0.75rem; overflow: hidden; border-radius: 8px; background: var(--w-surface); }
+.finder-details-media img, .finder-details-media video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.finder-details-icon { display: inline-flex; font-size: 5rem; color: var(--w-text-muted); }
+.finder-details-audio { width: 100%; margin-bottom: 0.75rem; }
+.finder-details-buttons { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.finder-details-button { display: inline-flex; flex: 1; align-items: center; justify-content: center; min-height: 40px; border: 1px solid var(--w-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.8125rem; text-decoration: none; cursor: pointer; }
+.finder-details-button:hover { background: var(--w-hover); }
+.finder-details-button:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.w-svg-icon { width: 1em; height: 1em; fill: currentColor; fill-rule: evenodd; }
+.finder-icon-folder { color: #5b9bd5; } .finder-icon-image { color: #4caf7a; } .finder-icon-video { color: #9b72cf; } .finder-icon-audio { color: #e0648f; } .finder-icon-pdf { color: #e2574c; } .finder-icon-text { color: #6f8fb3; } .finder-icon-code { color: #3aa6a0; } .finder-icon-archive { color: #b08850; }
 .finder-details { width: 15rem; padding: 1rem; border-inline-start: 1px solid var(--w-border); background: var(--w-surface-container-low); overflow-wrap: anywhere; }
 .finder-details h2 { margin: 0 0 1rem; font-size: 1rem; }
 .finder-details dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.75rem; margin: 0; font-size: 0.8125rem; }

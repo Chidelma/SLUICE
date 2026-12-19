@@ -25,6 +25,14 @@
   show hidden items, from the Sort and View menus. Files show their kind
   (for example "PDF document") with a matching coloured icon. The details
   pane can be hidden.
+- Previews in the browser. Press Space or double-click a file to open Quick
+  Look: pictures, video, sound, PDF (in the browser's own viewer) and text
+  (the first 256 KB). The details pane, the gallery and the column view show
+  the chosen picture or video, and icon and tile views show small pictures
+  of image files up to 25 MB. Every file has a Download button. Files are
+  sent with byte ranges, so video can skip ahead, and web pages and pictures
+  from a drive open in a locked sandbox so they cannot run code as the
+  Sluice page.
 
 ### Fixed
 

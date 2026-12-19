@@ -78,6 +78,7 @@ export default class BrowseService {
    */
   async openItem(event, name, folder) {
     this._choose([name])
+    this._previewUnless(folder)
     await this._goWhenAny(ItemUtils.folderTarget(this._place, name, folder))
   }
 
@@ -87,7 +88,28 @@ export default class BrowseService {
    * @param {boolean} folder
    */
   async keyOn(event, name, folder) {
+    this._previewOnSpace(event)
     await this._goWhenAny(ItemUtils.enterTarget(event.key, this._place, name, folder))
+  }
+
+  /** @param {boolean} folder */
+  _previewUnless(folder) {
+    if (!folder) this._askPreview(false)
+  }
+
+  /** @param {KeyboardEvent} event */
+  _previewOnSpace(event) {
+    if (event.key === ' ') {
+      event.preventDefault()
+      this._askPreview(true)
+    }
+  }
+
+  /** @param {boolean} toggle */
+  _askPreview(toggle) {
+    /** @type {PreviewRequest} */
+    const request = { drive: this.driveId, row: this.selected, toggle }
+    this.applicationEventPublisher.publishEvent(request, false)
   }
 
   async back() {
@@ -202,7 +224,7 @@ export default class BrowseService {
   }
 
   _arrange() {
-    this.rows = RowUtils.arranged(this._itemsOf(this._folder), this.path, this._choice)
+    this.rows = RowUtils.arranged(this._itemsOf(this._folder), this.path, this._choice, this.driveId)
     this.countText = ItemUtils.countText(this.rows.length)
     this._choose(ItemUtils.present(this._selectedNames, this.rows))
   }
@@ -210,7 +232,7 @@ export default class BrowseService {
   async _loadColumns() {
     const paths = this._columnPaths()
     const folders = await Promise.all(paths.map((path) => this.serverClient.getItems(this.driveId, path)))
-    this._ancestors = ColumnUtils.columnsOf(folders, this.path, this._choice, this.driveName)
+    this._ancestors = ColumnUtils.columnsOf(folders, /** @type {Place} */ (this._place), this._choice)
     this._choose(this._selectedNames)
   }
 
