@@ -182,6 +182,7 @@ Each layer depends only on the layers below it.
 | Volumes | `crates/sluice-volumes` | Rust | Lists the drives of the computer with their kind and free space. |
 | Server | `crates/sluice-server` | Rust (axum) | The web API, the S3 API for shared drives, connected buckets, copies between drives and buckets, and mirrors (it runs the service in `server-mirrors/`). |
 | Web page | `web/` | KWYCKR, DuVay web components | The Finder-style page in the browser. |
+| Packages | `packaging/` | systemd, Windows service manager, launchd | Install the server as a service that starts at boot under its own account (`sluice`, `NT SERVICE\Sluice`, `_sluice`), built by `scripts/package-<system>`. On Windows the service manager starts `sluice-server --service` (`ServiceHost`); a `StopSignal` stops both listeners on every system. |
 
 Credentials live in `secrets.json` in the Sluice settings folder, next to
 `server.json` (`SecretFile`, written in one rename by `PrivateFile`: mode 600
