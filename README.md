@@ -14,8 +14,9 @@ controlled, visible channel between your files and your buckets.
 ## Status
 
 Sluice is a web server, `sluice-server`. The web page, the S3 API, connected
-buckets and mirrors are built. No release has been published yet, and there
-are no packages yet. The plan and its slices are in
+buckets and mirrors are built. No release has been published yet. Packages
+that install the server as a service can be built (see **Installing as a
+service**). The plan and its slices are in
 [docs/web-plan.md](docs/web-plan.md); the parts are described in
 [docs/architecture.md](docs/architecture.md).
 
@@ -32,6 +33,48 @@ are no packages yet. The plan and its slices are in
    a tab of its own.
 3. S3 apps and tools reach each shared drive as a bucket at the S3 address
    the server prints (see **Using the web server with S3 apps**).
+
+## Installing as a service
+
+Each system has a package that installs `sluice-server` as a service that
+starts when the computer starts, before anyone signs in. It runs under its
+own account, never as root or as a person's account. The settings are in
+`server.json` in the service's settings folder; edit it to list the drives to
+share and the address to listen on (see **Building**), then restart the
+service.
+
+| System | Build | Install | Account | Settings folder | Restart |
+|---|---|---|---|---|---|
+| Linux (Debian, Ubuntu) | `scripts/package-linux.sh` | `sudo apt install ./sluice_<version>_<arch>.deb` | `sluice` | `/var/lib/sluice` | `sudo systemctl restart sluice` |
+| Windows | `scripts/package-windows.ps1` | unzip, then run `install.ps1` in an administrator PowerShell | `NT SERVICE\Sluice` | `C:\ProgramData\Sluice` | `Restart-Service Sluice` |
+| macOS | `scripts/package-macos.sh` | open `sluice-<version>-macos-<arch>.pkg` | `_sluice` (hidden) | `/Library/Application Support/Sluice` | `sudo launchctl kickstart -k system/io.github.chidelma.sluice` |
+
+Each build script needs the web page first (`scripts/gates-web.sh` builds it
+in `web/dist/web`, or set `SLUICE_WEB`). The settings folder is readable only
+by the service's account and administrators.
+
+The service's account must be able to read each shared drive, and write to a
+read-write one:
+
+- Linux: give the `sluice` group access, for example
+  `sudo setfacl -R -m g:sluice:rwX /srv/photos` (and
+  `-d -m g:sluice:rwX` so new files get it too).
+- Windows: give `NT SERVICE\Sluice` access in the folder's Security tab, or
+  `icacls D:\ /grant "NT SERVICE\Sluice:(OI)(CI)M"`. Drives formatted exFAT
+  or FAT have no permissions, so they work as they are.
+- macOS: external drives ignore file owners by default, so they work as they
+  are. macOS still asks before a background program reads a removable
+  drive: allow `/usr/local/sluice/sluice-server` in System Settings >
+  Privacy & Security > Full Disk Access. The package is not signed yet, so
+  macOS asks again after each update, and opening the package needs
+  right-click > Open the first time.
+
+To remove it: `sudo apt remove sluice` (`purge` also removes the settings
+and the account), `uninstall.ps1` in the program folder (`-RemoveSettings`
+also removes the settings), or `sudo /usr/local/sluice/uninstall.sh`
+(`--remove-settings` also removes the settings and the account). Logs:
+`journalctl -u sluice`, `C:\ProgramData\Sluice\server.log` (failures only), or
+`/Library/Logs/Sluice/server.log`.
 
 ## Connected buckets in the web page
 

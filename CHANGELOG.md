@@ -4,6 +4,11 @@
 
 ### Added
 
+- Packages that install the server as a service that starts at boot under
+  its own account: a `.deb` with a systemd service (account `sluice`), a
+  Windows zip whose `install.ps1` registers the service `Sluice` (account
+  `NT SERVICE\Sluice`), and a macOS `.pkg` with a LaunchDaemon (account
+  `_sluice`). The packages are not signed yet.
 - `listen`, `s3_listen` and `hosts` in `server.json` choose where the server
   listens, so an installed service needs no command-line options. The
   command-line options still win.
