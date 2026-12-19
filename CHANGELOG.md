@@ -111,6 +111,13 @@
 
 ### Changed
 
+- The server keeps the secret keys of connected buckets and mirrors in
+  `secrets.json` next to `server.json`, readable only by the account the
+  server runs as, instead of the system secret store. A Mac no longer asks
+  for Keychain access after an update, and a Linux server without a desktop
+  can connect buckets. Buckets connected before this change must be
+  connected again.
+
 - Sluice is now a web server with a Finder-style web page. The native apps
   (the macOS menu bar app and the Windows and Linux tray apps), their
   updater and their packages are removed; mirrors in the web page replace

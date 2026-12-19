@@ -37,5 +37,7 @@
 - A lost or missing sync record never causes a delete.
 - Every path is a valid relative path before it touches the disk or the
   bucket.
-- Credentials live only in the system's secret store.
+- Credentials live only in `secrets.json` next to `server.json`, readable
+  only by the account the server runs as; never in `server.json`, a record
+  or a log.
 - An unknown record format is refused.

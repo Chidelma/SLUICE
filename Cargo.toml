@@ -24,7 +24,6 @@ uuid = { version = "1.29", features = ["v4"] }
 dirs = "7"
 futures-util = "0.3"
 md-5 = "0.11"
-keyring = { version = "3.6", features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
 notify = "9"
 libc = "0.2"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_WindowsProgramming"] }

@@ -57,7 +57,7 @@ Connection and bucket creation.
 | State | Where |
 |---|---|
 | Shared drives (read-only or read-write), bucket names, connected buckets, ports, allowed host names | `server.json` in the Sluice settings folder (`--config` names another file). |
-| Secrets of connected buckets | The system secret store (keyring service "Sluice"). |
+| Secrets of connected buckets and mirrors | `secrets.json` next to `server.json`, readable only by the server's account (owner's decision in W13, 2026-12-19). |
 | Drive identity | `.sluice-drive` at the drive's root (as today). |
 | S3 ETag and user metadata | Extended attributes of the file; the content type comes from the extension. |
 | Unfinished multipart uploads | `.sluice/multipart/` on the same drive, so the last step is a rename. |

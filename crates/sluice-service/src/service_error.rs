@@ -9,7 +9,7 @@ use thiserror::Error;
 pub enum ServiceError {
     #[error("could not read or write the Sluice settings: {0}")]
     Settings(String),
-    #[error("the system secret store refused the request: {0}")]
+    #[error("could not read or write the Sluice secrets file: {0}")]
     Secrets(String),
     #[error("the drive {0} is not connected")]
     MissingDrive(String),

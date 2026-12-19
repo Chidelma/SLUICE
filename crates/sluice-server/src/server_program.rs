@@ -7,11 +7,11 @@ use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
-use sluice_service::SystemSecrets;
+use sluice_service::{SecretFile, SecretStore};
 
 use crate::{
-    AddressRule, BucketBoard, ConfigFile, DriveCatalog, KeyringSecrets, MirrorHost,
-    PrefixedSecrets, S3App, ServerError, ServerOptions, ServerState, VolumeSource, WebApp,
+    AddressRule, BucketBoard, ConfigFile, DriveCatalog, MirrorHost, PrefixedSecrets, S3App,
+    ServerError, ServerOptions, ServerState, StoreSecrets, VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -30,16 +30,16 @@ impl ServerProgram {
             .clone()
             .unwrap_or_else(ConfigFile::usual_path);
         let config = ConfigFile::load(&config_path)?;
-        let secrets = Arc::new(KeyringSecrets);
+        let secrets = Self::secrets_for(&config_path);
         let buckets = BucketBoard::new(
             Some(config_path.clone()),
             config.connected_buckets.clone(),
-            secrets,
+            Arc::new(StoreSecrets::new(Arc::clone(&secrets))),
         );
         let state = ServerState::new(DriveCatalog::new(config), VolumeSource::system())
             .with_buckets(buckets);
         let slot = state.mirror_slot();
-        std::thread::spawn(move || Self::open_mirrors(&config_path, &slot));
+        std::thread::spawn(move || Self::open_mirrors(&config_path, secrets, &slot));
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         runtime.block_on(Self::serve_web(options, state))
     }
@@ -57,12 +57,18 @@ impl ServerProgram {
         Ok(())
     }
 
-    fn open_mirrors(config_path: &Path, slot: &OnceLock<Arc<MirrorHost>>) {
+    fn secrets_for(config_path: &Path) -> Arc<dyn SecretStore> {
+        let folder = config_path.parent().unwrap_or(Path::new("."));
+        Arc::new(SecretFile::in_folder(folder))
+    }
+
+    fn open_mirrors(
+        config_path: &Path,
+        secrets: Arc<dyn SecretStore>,
+        slot: &OnceLock<Arc<MirrorHost>>,
+    ) {
         let folder = MirrorHost::folder_for(config_path);
-        let secrets = Arc::new(PrefixedSecrets::new(
-            Arc::new(SystemSecrets::new()),
-            &folder,
-        ));
+        let secrets = Arc::new(PrefixedSecrets::new(secrets, &folder));
         match MirrorHost::open(config_path, secrets) {
             Ok(host) => drop(slot.set(Arc::new(host))),
             Err(error) => eprintln!("sluice-server: mirrors are off: {error}"),

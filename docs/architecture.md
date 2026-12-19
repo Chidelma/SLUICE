@@ -183,8 +183,14 @@ Each layer depends only on the layers below it.
 | Server | `crates/sluice-server` | Rust (axum) | The web API, the S3 API for shared drives, connected buckets, copies between drives and buckets, and mirrors (it runs the service in `server-mirrors/`). |
 | Web page | `web/` | KWYCKR, DuVay web components | The Finder-style page in the browser. |
 
-Credentials live in the system's secret store (Keychain, Windows Credential
-Manager, Secret Service), never in the record or in settings files.
+Credentials live in `secrets.json` in the Sluice settings folder, next to
+`server.json` (`SecretFile`, written in one rename by `PrivateFile`: mode 600
+for the file and 700 for a new folder on macOS and Linux; on Windows the
+folder is in the service account's own profile). They are never in the
+record, in `server.json` or in a log, and an error about the file never
+quotes its text. The system secret stores were dropped in W13: a background
+service on a Mac loses Keychain access after each unsigned update, and Linux
+servers often have no Secret Service (owner's decision, 2026-12-19).
 
 ## Slices
 
@@ -445,5 +451,5 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   bucket; a full drive shows up as failed files.
 - A file that Windows marks as temporary or system after it was uploaded is
   moved to the deleted area, because the bucket side cannot see that mark.
-- Signing the server packages, and how the server keeps bucket secret keys
-  on a Mac, where an unsigned update loses keychain access (decided in W13).
+- Signing the server packages (W13). Bucket secret keys are in a protected
+  file since W13, so an unsigned update no longer loses them.

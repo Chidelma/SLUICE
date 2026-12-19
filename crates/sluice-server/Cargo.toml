@@ -13,7 +13,6 @@ clap = { version = "4", features = ["derive"] }
 dirs.workspace = true
 futures-util.workspace = true
 hex = "0.4"
-keyring.workspace = true
 md-5.workspace = true
 mime_guess = "2.0"
 notify.workspace = true

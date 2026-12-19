@@ -50,11 +50,13 @@ RustFS, Backblaze B2 and others) next to the drives.
 
 Notes:
 
-- The secret key is kept in the system's secret store (Keychain, Credential
-  Manager or the Secret Service). `server.json` keeps the other settings in
-  `connected_buckets`. On a Linux server without a Secret Service (for
-  example a server with no desktop), connecting a bucket fails with "Sluice
-  could not use this computer's secret store".
+- The secret key is kept in `secrets.json`, next to `server.json`.
+  `server.json` keeps the other settings in `connected_buckets`. On macOS and
+  Linux, Sluice makes `secrets.json` readable only by the account the server
+  runs as (mode 600), and a new settings folder readable only by that account
+  (mode 700). On Windows the file is in that account's own profile folder,
+  which other users cannot read. An administrator of the server computer can
+  still read it.
 - Copy and Paste between a drive and a bucket always copy. **Cut** and
   **Paste** keep the originals too, and Sluice says so.
 - A replaced file on a drive goes to the drive's Trash. A replaced object in
@@ -104,13 +106,9 @@ Notes:
 - A bucket that holds a mirror cannot be disconnected, and Paste into it is
   refused: copy to the drive instead.
 - Only the server computer can start, pause, stop or restore a mirror.
-- The mirror keeps its own copy of the bucket's secret key in the system's
-  secret store. Mirror state lives in `server-mirrors/` next to
+- The mirror keeps its own copy of the bucket's secret key in
+  `secrets.json`. Mirror state lives in `server-mirrors/` next to
   `server.json`.
-- On a Mac, the secret store gives the secret only to the program that saved
-  it. A new, unsigned build of `sluice-server` makes macOS ask for keychain
-  access. Until that is answered, connected buckets and mirrors wait; the
-  rest of the page works.
 
 ## Using the web server with S3 apps
 
