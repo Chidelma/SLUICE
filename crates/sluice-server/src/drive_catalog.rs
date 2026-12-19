@@ -30,6 +30,18 @@ impl DriveCatalog {
         Ok(drive.path.clone())
     }
 
+    pub fn buckets(&self) -> &[SharedDrive] {
+        &self.config.shared_drives
+    }
+
+    pub fn bucket(&self, name: &str) -> Result<&SharedDrive, BrowseError> {
+        self.config
+            .shared_drives
+            .iter()
+            .find(|drive| drive.bucket == name)
+            .ok_or(BrowseError::NotShared)
+    }
+
     fn shared(&self, id: &str) -> Result<&SharedDrive, BrowseError> {
         self.config
             .shared_drives

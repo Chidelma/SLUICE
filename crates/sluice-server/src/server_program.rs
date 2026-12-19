@@ -1,12 +1,13 @@
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
 use crate::{
-    AddressRule, ConfigFile, DriveCatalog, ServerError, ServerOptions, ServerState, VolumeSource,
-    WebApp,
+    AddressRule, ConfigFile, DriveCatalog, S3App, ServerError, ServerOptions, ServerState,
+    VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -19,6 +20,7 @@ impl ServerProgram {
 
     fn serve(options: ServerOptions) -> Result<(), ServerError> {
         AddressRule::check(options.listen.ip())?;
+        AddressRule::check(options.s3_listen.ip())?;
         let config_path = options
             .config
             .clone()
@@ -32,9 +34,14 @@ impl ServerProgram {
     }
 
     async fn serve_web(options: ServerOptions, state: ServerState) -> Result<(), ServerError> {
-        let listener = TcpListener::bind(options.listen).await?;
-        eprintln!("sluice-server: open http://{}", listener.local_addr()?);
-        axum::serve(listener, WebApp::router(&options, state)).await?;
+        let shared = Arc::new(state);
+        let web = TcpListener::bind(options.listen).await?;
+        let s3 = TcpListener::bind(options.s3_listen).await?;
+        eprintln!("sluice-server: open http://{}", web.local_addr()?);
+        eprintln!("sluice-server: S3 at http://{}", s3.local_addr()?);
+        let web_app = WebApp::shared_router(&options, Arc::clone(&shared));
+        let s3_app = S3App::router(options.s3_listen, &options.hosts, shared);
+        tokio::try_join!(axum::serve(web, web_app), axum::serve(s3, s3_app))?;
         Ok(())
     }
 

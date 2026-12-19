@@ -44,6 +44,11 @@
 - Folders download as a zip file, from the details pane or the toolbar. The
   zip is built while it downloads, keeps each file's date, and leaves out
   the drive's Trash and unfinished uploads.
+- Read drives through the S3 API. `sluice-server` answers S3 requests on a
+  second port (`--s3-listen`, default `127.0.0.1:9000`), one bucket per
+  shared drive: ListBuckets, HeadBucket, GetBucketLocation, ListObjects and
+  ListObjectsV2, HeadObject and GetObject with byte ranges. Tested with the
+  AWS CLI and rclone. Writes answer `NotImplemented` for now.
 - Search. Type in the search box to find files and folders by name in the
   open folder or the whole drive; every word must be part of the name.
   Results arrive while the server looks, with how many items it has looked

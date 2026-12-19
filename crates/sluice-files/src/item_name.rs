@@ -8,6 +8,16 @@ impl ItemName {
     const RESERVED: [&'static str; 5] = ["", ".", "..", ".sluice-trash", ".sluice"];
     const DRIVE_ID: &'static str = ".sluice-drive";
     const WORK_ENDINGS: [&'static str; 2] = [".sluice-part", ".sluice-upload"];
+    const SYSTEM: [&'static str; 8] = [
+        ".fseventsd",
+        ".Spotlight-V100",
+        ".Trashes",
+        ".TemporaryItems",
+        ".DocumentRevisions-V100",
+        ".DS_Store",
+        "$RECYCLE.BIN",
+        "System Volume Information",
+    ];
 
     pub fn check(name: &str) -> Result<&str, FileError> {
         Self::fits(name).then_some(name).ok_or(FileError::BadName)
@@ -21,6 +31,14 @@ impl ItemName {
         Self::WORK_ENDINGS
             .iter()
             .any(|ending| name.ends_with(ending))
+    }
+
+    pub fn is_system(name: &str) -> bool {
+        Self::SYSTEM.contains(&name)
+    }
+
+    pub fn is_hidden_from_apps(name: &str) -> bool {
+        Self::is_own(name) || Self::is_system(name)
     }
 
     fn fits(name: &str) -> bool {

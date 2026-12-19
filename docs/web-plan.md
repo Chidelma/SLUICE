@@ -133,7 +133,7 @@ minutes, so a very large file on a slow link may not finish. A dropped
 folder fails in the page with a clear message, because KWYCKR gives the
 page files only.
 | W8 Search | Name search in a folder tree with filters, streamed results. |
-| W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |
+| W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. Done: also ListObjects (version 1), HeadBucket and GetBucketLocation; only `/` as delimiter; the ETag is a hash of size and change time with a `-1` ending, so no tool takes it for an MD5. |
 | W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |
 | W11 Connected buckets | Add, browse and copy between a drive and a connected bucket. |
 | W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |

@@ -49,3 +49,21 @@ fn own_names_are_known() {
 fn user_dot_file_is_not_own() {
     assert!(!ItemName::is_own(".profile"));
 }
+
+#[test]
+fn volume_system_folders_are_system() {
+    assert!(ItemName::is_system(".fseventsd"));
+    assert!(ItemName::is_system("System Volume Information"));
+}
+
+#[test]
+fn normal_dot_files_are_not_system() {
+    assert!(!ItemName::is_system(".profile"));
+}
+
+#[test]
+fn apps_see_neither_own_nor_system_names() {
+    assert!(ItemName::is_hidden_from_apps(".sluice-trash"));
+    assert!(ItemName::is_hidden_from_apps("$RECYCLE.BIN"));
+    assert!(!ItemName::is_hidden_from_apps(".git"));
+}

@@ -19,6 +19,7 @@ fn web_folder() -> TempDir {
 fn options(web: PathBuf) -> ServerOptions {
     ServerOptions {
         listen: "127.0.0.1:8080".parse().unwrap(),
+        s3_listen: "127.0.0.1:9000".parse().unwrap(),
         web,
         hosts: vec![String::from("nas.local")],
         config: None,

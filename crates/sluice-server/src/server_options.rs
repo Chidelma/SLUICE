@@ -12,6 +12,8 @@ use clap::Parser;
 pub struct ServerOptions {
     #[arg(long, default_value = "127.0.0.1:8080")]
     pub listen: SocketAddr,
+    #[arg(long = "s3-listen", default_value = "127.0.0.1:9000")]
+    pub s3_listen: SocketAddr,
     #[arg(long)]
     pub web: PathBuf,
     #[arg(long = "host")]

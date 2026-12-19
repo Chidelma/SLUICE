@@ -18,6 +18,10 @@ pub struct WebApp;
 
 impl WebApp {
     pub fn router(options: &ServerOptions, state: ServerState) -> Router {
+        Self::shared_router(options, Arc::new(state))
+    }
+
+    pub fn shared_router(options: &ServerOptions, state: Arc<ServerState>) -> Router {
         let guard = Arc::new(RequestGuard::new(HostRule::new(
             options.listen,
             &options.hosts,
@@ -51,7 +55,7 @@ impl WebApp {
             .route("/api/jobs/watch", get(FileRoutes::watch_jobs))
             .route("/api/jobs/clear", post(FileRoutes::clear))
             .route("/api/jobs/{job}", delete(FileRoutes::cancel))
-            .with_state(Arc::new(state))
+            .with_state(state)
             .fallback_service(files)
             .layer(from_fn_with_state(guard, RequestGuard::check))
             .layer(Self::header(X_CONTENT_TYPE_OPTIONS, "nosniff"))

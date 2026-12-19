@@ -38,6 +38,7 @@ fn drive() -> TempDir {
 fn router(root: &Path) -> axum::Router {
     let options = ServerOptions {
         listen: "127.0.0.1:8080".parse().unwrap(),
+        s3_listen: "127.0.0.1:9000".parse().unwrap(),
         web: PathBuf::from("."),
         hosts: Vec::new(),
         config: None,

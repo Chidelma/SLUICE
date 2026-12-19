@@ -23,7 +23,7 @@ Sluice is becoming a web app: one server that shows the drives of its machine
 in the browser (like Finder and File Explorer) and serves each shared drive to
 S3 tools as one bucket. The plan and its slices are in
 [docs/web-plan.md](docs/web-plan.md). Slices W1 (the server and the empty page),
-W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews), W7 (uploads and downloads) and W8 (search) are built.
+W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews), W7 (uploads and downloads), W8 (search) and W9 (reading drives through the S3 API) are built.
 
 ## Using Sluice
 
@@ -54,6 +54,26 @@ stopped.
 
 The secret key is kept in the system's secret store (Keychain, Credential
 Manager or the Secret Service), never in a file.
+
+## Using the web server with S3 apps
+
+`sluice-server` also answers the S3 API, by default at `127.0.0.1:9000`
+(`--s3-listen` chooses another address). Each drive in `server.json` is one
+bucket, named by its `bucket` field; an object key is the file's path on the
+drive. People use the web page and never see the word bucket; apps use any
+S3 SDK or tool. Requests need no keys yet:
+
+```sh
+aws s3 ls s3://<bucket>/ --endpoint-url http://127.0.0.1:9000 --no-sign-request
+rclone lsf ":s3,provider=Other,endpoint='http://127.0.0.1:9000',env_auth=false:<bucket>"
+```
+
+Reading works now: list buckets, list objects (versions 1 and 2, with `/` as
+the only delimiter), head and get objects, with byte ranges. Writing answers
+`NotImplemented` until W10. The ETag is not an MD5 of the file, so tools
+cannot compare it with a local MD5. S3 apps never see Sluice's own files
+(the Trash, unfinished uploads, the drive id) or the drive's system folders
+such as `.fseventsd` or `System Volume Information`.
 
 ## Principles
 
