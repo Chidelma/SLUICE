@@ -202,6 +202,21 @@ export default class BrowseServiceTest {
     Assert.equals('Photos,notes.txt', browse.selectedPaths.join())
   }
 
+  async testMenuOnAChosenItemKeepsTheChoice() {
+    const browse = await this.opened()
+    browse.select(null, 'Photos')
+    browse.select({ metaKey: true }, 'notes.txt')
+    browse.menuOpened({ name: 'Photos' })
+    Assert.equals('Photos,notes.txt', browse.selectedPaths.join())
+  }
+
+  async testMenuOnAnotherItemChoosesOnlyIt() {
+    const browse = await this.opened()
+    browse.select(null, 'Photos')
+    browse.menuOpened({ name: 'notes.txt' })
+    Assert.equals('notes.txt', browse.selectedPaths.join())
+  }
+
   async testHeldKeyTakesAwayFromTheChoice() {
     const browse = await this.opened()
     browse.select(null, 'Photos')

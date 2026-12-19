@@ -25,6 +25,15 @@ export class ItemUtils {
 
   /**
    * @param {string[]} names
+   * @param {string} name
+   * @returns {string[]}
+   */
+  static menuNames(names, name) {
+    return [[name], names][Number(names.includes(name))]
+  }
+
+  /**
+   * @param {string[]} names
    * @param {ItemRow[]} rows
    * @returns {string[]}
    */

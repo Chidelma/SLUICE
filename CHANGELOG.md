@@ -4,6 +4,11 @@
 
 ### Added
 
+- Right-click menus in the web page. An item's menu has Open, Download, Cut,
+  Copy, Paste into folder, Rename and Move to Trash; the empty area's menu has
+  New folder, Paste, Download this folder as zip, Show hidden items and Open
+  Trash. Shift+F10 or the Menu key opens it from the keyboard, the arrow keys
+  move through it, and Escape closes it and returns to the item.
 - A first web version: `sluice-server` shows an empty Finder-style page in the
   browser. It listens only on loopback, private network or VPN addresses,
   answers only its own host names and refuses requests from other web sites.

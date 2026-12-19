@@ -180,6 +180,12 @@ export default class BrowseService {
     await this._loadColumns()
   }
 
+  /** @param {MenuTarget} target */
+  @OnEvent
+  menuOpened(target) {
+    this._choose(ItemUtils.menuNames(this._selectedNames, target.name))
+  }
+
   /** @param {FolderChange} change */
   @OnEvent
   async changed(change) {
