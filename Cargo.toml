@@ -10,6 +10,7 @@ members = [
     "crates/sluice-service",
     "crates/sluice-test-server",
     "crates/sluice-update",
+    "crates/sluice-volumes",
     "crates/uniffi-bindgen",
 ]
 exclude = ["tools/uniffi-bindgen-cs"]
@@ -51,6 +52,7 @@ sluice-server = { path = "crates/sluice-server" }
 sluice-service = { path = "crates/sluice-service" }
 sluice-test-server = { path = "crates/sluice-test-server" }
 sluice-update = { path = "crates/sluice-update" }
+sluice-volumes = { path = "crates/sluice-volumes" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

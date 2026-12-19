@@ -1,7 +1,12 @@
 :scope { display: flex; flex: 1 1 220px; }
-.finder-sidebar { display: block; flex: 1; padding: 1rem; background: var(--w-surface-container-low); border-right: 1px solid var(--w-border); }
+.finder-sidebar { display: block; flex: 1; min-width: 0; box-sizing: border-box; padding: 1rem; background: var(--w-surface-container-low); border-right: 1px solid var(--w-border); }
 .finder-brand { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
 .finder-brand h1 { margin: 0; font-size: 1.125rem; }
 .finder-sidebar h2 { margin: 1rem 0 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--w-text-muted); }
 .finder-sidebar p { margin: 0; font-size: 0.875rem; color: var(--w-text-muted); }
 @media (max-width: 47.99rem) { :scope { flex: none; } .finder-sidebar { border-right: 0; border-bottom: 1px solid var(--w-border); } }
+.finder-drives { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
+.finder-drive { display: flex; flex-direction: column; gap: 0.125rem; }
+.finder-drive [id^="w-storage-meter-label"] { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.finder-drive-kind { font-size: 0.75rem; color: var(--w-text-muted); }
+.finder-drive w-storage-meter { display: block; min-width: 0; }

@@ -8,12 +8,12 @@ use axum::routing::get;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
-use crate::{HealthReport, HostRule, RequestGuard, ServerOptions};
+use crate::{HealthReport, HostRule, RequestGuard, ServerOptions, ServerState};
 
 pub struct WebApp;
 
 impl WebApp {
-    pub fn router(options: &ServerOptions) -> Router {
+    pub fn router(options: &ServerOptions, state: ServerState) -> Router {
         let guard = Arc::new(RequestGuard::new(HostRule::new(
             options.listen,
             &options.hosts,
@@ -23,6 +23,8 @@ impl WebApp {
             .precompressed_gzip();
         Router::new()
             .route("/api/health", get(HealthReport::answer))
+            .route("/api/drives", get(ServerState::drives))
+            .with_state(Arc::new(state))
             .fallback_service(files)
             .layer(from_fn_with_state(guard, RequestGuard::check))
             .layer(Self::header(X_CONTENT_TYPE_OPTIONS, "nosniff"))

@@ -9,14 +9,18 @@ license.workspace = true
 [dependencies]
 axum = "0.8"
 clap = { version = "4", features = ["derive"] }
+dirs.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sluice-volumes.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
 tower-http = { version = "0.6", features = ["fs", "set-header"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
-serde_json.workspace = true
+sluice-volumes.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tower = { version = "0.5", features = ["util"] }

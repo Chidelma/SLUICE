@@ -7,7 +7,19 @@
     <h2>Favorites</h2>
     <p>Nothing pinned yet.</p>
     <h2>Drives</h2>
-    <p>No drives found yet.</p>
+    <logic :if="drive.rows.length > 0">
+      <ul class="finder-drives">
+        <loop :for="row of drive.rows">
+          <li class="finder-drive">
+            <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+            <span class="finder-drive-kind">{row.detailText}</span>
+          </li>
+        </loop>
+      </ul>
+    </logic>
+    <logic else>
+      <p>No drives found yet.</p>
+    </logic>
     <h2>Connected buckets</h2>
     <p>No buckets connected.</p>
   </nav>

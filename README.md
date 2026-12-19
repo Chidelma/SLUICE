@@ -22,8 +22,8 @@ packages are not signed. See
 Sluice is becoming a web app: one server that shows the drives of its machine
 in the browser (like Finder and File Explorer) and serves each shared drive to
 S3 tools as one bucket. The plan and its slices are in
-[docs/web-plan.md](docs/web-plan.md). Slice W1 (the server and the empty page)
-is built.
+[docs/web-plan.md](docs/web-plan.md). Slices W1 (the server and the empty page)
+and W2 (the drive list) are built.
 
 ## Using Sluice
 
@@ -94,6 +94,21 @@ rebuilds the DuVay files from the pinned commit. To try it:
 ```sh
 cargo run -p sluice-server -- --web web/dist/web --listen 127.0.0.1:8080
 ```
+
+The server lists every drive of its machine. Which drives are shared, and
+the bucket name each one has for S3 tools, is set in `server.json` in the
+Sluice settings folder (`--config` names another file):
+
+```json
+{
+  "shared_drives": [
+    { "path": "/Volumes/Photos", "bucket": "photos", "access": "read-write" }
+  ]
+}
+```
+
+`access` is `read-only` or `read-write`. The server refuses to start when
+the file is not valid or a bucket name breaks the S3 naming rules.
 
 ## License
 

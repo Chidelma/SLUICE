@@ -16,4 +16,6 @@ pub struct ServerOptions {
     pub web: PathBuf,
     #[arg(long = "host")]
     pub hosts: Vec<String>,
+    #[arg(long)]
+    pub config: Option<PathBuf>,
 }

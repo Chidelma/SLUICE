@@ -3643,9 +3643,12 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "clap",
+ "dirs",
  "http-body-util",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "sluice-volumes",
  "tempfile",
  "thiserror",
  "tokio",
@@ -3695,6 +3698,16 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "sluice-volumes"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde",
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

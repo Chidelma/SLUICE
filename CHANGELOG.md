@@ -7,6 +7,9 @@
 - A first web version: `sluice-server` shows an empty Finder-style page in the
   browser. It listens only on loopback, private network or VPN addresses,
   answers only its own host names and refuses requests from other web sites.
+- The web page lists every drive of the server's machine (internal, external
+  and network) with its free space. Shared drives come from the server's
+  settings file.
 
 ### Fixed
 
