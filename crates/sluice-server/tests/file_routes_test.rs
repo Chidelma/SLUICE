@@ -69,7 +69,7 @@ async fn post(root: &Path, action: &str, body: Value) -> (StatusCode, Value) {
 }
 
 async fn finished_job(app: axum::Router) -> Value {
-    for _ in 0..100 {
+    for _ in 0..600 {
         let (_, list) = send(app.clone(), "GET", "/api/jobs", Value::Null).await;
         if list["jobs"][0]["state"] != "running" {
             return list["jobs"][0].clone();

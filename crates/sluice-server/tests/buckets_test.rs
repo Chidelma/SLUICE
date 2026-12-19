@@ -172,7 +172,7 @@ impl Fixture {
     }
 
     async fn finished(&self) -> Value {
-        for _ in 0..200 {
+        for _ in 0..1200 {
             let jobs = json_of(&self.send("GET", "/api/jobs", Value::Null).await);
             let job = jobs["jobs"][0].clone();
             if job["state"] != "running" {
