@@ -1,3 +1,4 @@
+use std::net::SocketAddr;
 use std::process::ExitCode;
 use std::sync::Arc;
 
@@ -6,8 +7,8 @@ use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
 use crate::{
-    AddressRule, ConfigFile, DriveCatalog, S3App, ServerError, ServerOptions, ServerState,
-    VolumeSource, WebApp,
+    AddressRule, BucketBoard, ConfigFile, DriveCatalog, KeyringSecrets, S3App, ServerError,
+    ServerOptions, ServerState, VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -25,10 +26,12 @@ impl ServerProgram {
             .config
             .clone()
             .unwrap_or_else(ConfigFile::usual_path);
-        let state = ServerState::new(
-            DriveCatalog::new(ConfigFile::load(&config_path)?),
-            VolumeSource::system(),
-        );
+        let config = ConfigFile::load(&config_path)?;
+        let secrets = Arc::new(KeyringSecrets);
+        let buckets =
+            BucketBoard::new(Some(config_path), config.connected_buckets.clone(), secrets);
+        let state = ServerState::new(DriveCatalog::new(config), VolumeSource::system())
+            .with_buckets(buckets);
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         runtime.block_on(Self::serve_web(options, state))
     }
@@ -41,7 +44,8 @@ impl ServerProgram {
         eprintln!("sluice-server: S3 at http://{}", s3.local_addr()?);
         let web_app = WebApp::shared_router(&options, Arc::clone(&shared));
         let s3_app = S3App::router(options.s3_listen, &options.hosts, shared);
-        tokio::try_join!(axum::serve(web, web_app), axum::serve(s3, s3_app))?;
+        let web_service = web_app.into_make_service_with_connect_info::<SocketAddr>();
+        tokio::try_join!(axum::serve(web, web_service), axum::serve(s3, s3_app))?;
         Ok(())
     }
 

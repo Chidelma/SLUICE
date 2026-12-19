@@ -2,7 +2,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use crate::{BucketName, ServerConfig, ServerError};
+use crate::{BrowseError, BucketName, ConnectedBucket, ServerConfig, ServerError};
 
 pub struct ConfigFile;
 
@@ -25,6 +25,23 @@ impl ConfigFile {
             .iter()
             .try_for_each(|drive| BucketName::check(&drive.bucket))?;
         Ok(config)
+    }
+
+    pub fn save_buckets(path: &Path, buckets: &[ConnectedBucket]) -> Result<(), BrowseError> {
+        let mut config =
+            Self::load(path).map_err(|error| BrowseError::BadSetting(error.to_string()))?;
+        config.connected_buckets = buckets.to_vec();
+        let text = serde_json::to_string_pretty(&config)
+            .map_err(|error| BrowseError::Unreadable(error.to_string()))?;
+        Self::write_whole(path, &text).map_err(|error| BrowseError::Unreadable(error.to_string()))
+    }
+
+    fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
+        let folder = path.parent().unwrap_or(Path::new("."));
+        fs::create_dir_all(folder)?;
+        let work = folder.join(format!(".{}.{}", Self::NAME, uuid::Uuid::new_v4().simple()));
+        fs::write(&work, text)?;
+        fs::rename(&work, path)
     }
 
     fn text_of(path: &Path) -> Result<Option<String>, ServerError> {

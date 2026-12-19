@@ -40,6 +40,7 @@ fn drives() -> Drives {
 
 fn router(drives: &Drives) -> axum::Router {
     let config = ServerConfig {
+        connected_buckets: Vec::new(),
         shared_drives: vec![
             SharedDrive {
                 path: drives.writable.path().to_path_buf(),

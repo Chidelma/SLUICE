@@ -7,11 +7,14 @@ impl FreeName {
     const DOT: char = '.';
 
     pub fn in_folder(folder: &Path, name: &str) -> String {
-        let (stem, extension) = Self::parts(name);
-        (Self::FIRST_NUMBER..)
-            .map(|number| format!("{stem} {number}{extension}"))
+        Self::candidates(name)
             .find(|candidate| !Self::taken(folder, candidate))
             .unwrap_or_else(|| name.to_string())
+    }
+
+    pub fn candidates(name: &str) -> impl Iterator<Item = String> + '_ {
+        let (stem, extension) = Self::parts(name);
+        (Self::FIRST_NUMBER..).map(move |number| format!("{stem} {number}{extension}"))
     }
 
     fn taken(folder: &Path, name: &str) -> bool {

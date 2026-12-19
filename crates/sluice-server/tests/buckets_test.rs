@@ -1,0 +1,637 @@
+use std::fs;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::body::Body;
+use axum::extract::ConnectInfo;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use sluice_server::{
+    BucketBoard, ConfigFile, DriveAccess, DriveCatalog, DriveKey, MemorySecrets, ServerConfig,
+    ServerOptions, ServerState, SharedDrive, VolumeSource, WebApp,
+};
+use sluice_test_server::TestServer;
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+struct Answer {
+    status: StatusCode,
+    headers: axum::http::HeaderMap,
+    body: Vec<u8>,
+}
+
+struct Fixture {
+    router: axum::Router,
+    drive: TempDir,
+    settings: TempDir,
+    server: TestServer,
+}
+
+const LOCAL: &str = "127.0.0.1:50000";
+const OTHER: &str = "192.168.1.5:50000";
+
+impl Fixture {
+    async fn new() -> Self {
+        let drive = TempDir::new().unwrap();
+        fs::create_dir_all(drive.path().join("Photos").join("Beach")).unwrap();
+        fs::write(drive.path().join("Photos").join("a.jpg"), "aaa").unwrap();
+        fs::write(
+            drive.path().join("Photos").join("Beach").join("b.jpg"),
+            "bb",
+        )
+        .unwrap();
+        fs::write(drive.path().join("Photos").join(".DS_Store"), "x").unwrap();
+        fs::write(drive.path().join("notes.txt"), "hello world").unwrap();
+        let settings = TempDir::new().unwrap();
+        let server = TestServer::start().await;
+        let config = ServerConfig {
+            connected_buckets: Vec::new(),
+            shared_drives: vec![SharedDrive {
+                path: drive.path().to_path_buf(),
+                bucket: String::from("test"),
+                access: DriveAccess::ReadWrite,
+            }],
+        };
+        let board = BucketBoard::new(
+            Some(Self::config_path(&settings)),
+            Vec::new(),
+            Arc::new(MemorySecrets::default()),
+        );
+        let state = ServerState::new(DriveCatalog::new(config), VolumeSource::fixed(Vec::new()))
+            .with_buckets(board);
+        let options = ServerOptions {
+            listen: "127.0.0.1:8080".parse().unwrap(),
+            s3_listen: "127.0.0.1:9000".parse().unwrap(),
+            web: PathBuf::from("."),
+            hosts: Vec::new(),
+            config: None,
+        };
+        Self {
+            router: WebApp::router(&options, state),
+            drive,
+            settings,
+            server,
+        }
+    }
+
+    fn config_path(settings: &TempDir) -> PathBuf {
+        settings.path().join("server.json")
+    }
+
+    fn drive_id(&self) -> String {
+        DriveKey::of(self.drive.path())
+    }
+
+    async fn send_from(&self, peer: &str, method: &str, address: &str, body: Value) -> Answer {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(address)
+            .header("host", "localhost:8080")
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let peer: SocketAddr = peer.parse().unwrap();
+        request.extensions_mut().insert(ConnectInfo(peer));
+        let response = self.router.clone().oneshot(request).await.unwrap();
+        let status = response.status();
+        let headers = response.headers().clone();
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec();
+        Answer {
+            status,
+            headers,
+            body,
+        }
+    }
+
+    async fn send(&self, method: &str, address: &str, body: Value) -> Answer {
+        self.send_from(LOCAL, method, address, body).await
+    }
+
+    fn bucket_form(&self, bucket: &str) -> Value {
+        json!({
+            "name": "Backup",
+            "endpoint": self.server.endpoint,
+            "region": "us-east-1",
+            "bucket": bucket,
+            "access_key_id": TestServer::KEY_ID,
+            "secret_key": TestServer::SECRET,
+        })
+    }
+
+    async fn connect(&self) -> String {
+        let answer = self
+            .send("POST", "/api/buckets", self.bucket_form(TestServer::BUCKET))
+            .await;
+        assert_eq!(answer.status, StatusCode::CREATED);
+        json_of(&answer)["id"].as_str().unwrap().to_string()
+    }
+
+    async fn copy(&self, from: &str, paths: Value, to: &str, folder: &str, clash: &str) -> Answer {
+        let body =
+            json!({"from": from, "paths": paths, "to": to, "folder": folder, "clash": clash});
+        self.send("POST", "/api/copy", body).await
+    }
+
+    async fn finished(&self) -> Value {
+        for _ in 0..200 {
+            let jobs = json_of(&self.send("GET", "/api/jobs", Value::Null).await);
+            let job = jobs["jobs"][0].clone();
+            if job["state"] != "running" {
+                return job;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the job did not finish");
+    }
+
+    async fn upload_all(&self, bucket: &str) {
+        let answer = self
+            .copy(
+                &self.drive_id(),
+                json!(["Photos", "notes.txt"]),
+                bucket,
+                "",
+                "ask",
+            )
+            .await;
+        assert_eq!(answer.status, StatusCode::ACCEPTED);
+        assert_eq!(self.finished().await["state"], "done");
+        self.send("POST", "/api/jobs/clear", Value::Null).await;
+    }
+
+    async fn names_in(&self, bucket: &str, path: &str) -> Vec<String> {
+        let address = format!("/api/drives/{bucket}/items?path={path}");
+        let folder = json_of(&self.send("GET", &address, Value::Null).await);
+        let mut names: Vec<String> = folder["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["name"].as_str().unwrap().to_string())
+            .collect();
+        names.sort();
+        names
+    }
+}
+
+fn json_of(answer: &Answer) -> Value {
+    serde_json::from_slice(&answer.body).unwrap_or(Value::Null)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_buckets_at_the_start() {
+    let fixture = Fixture::new().await;
+    let answer = fixture.send("GET", "/api/buckets", Value::Null).await;
+    assert_eq!(json_of(&answer), json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_say_whether_the_browser_is_on_the_server() {
+    let fixture = Fixture::new().await;
+    let local = fixture
+        .send("GET", "/api/buckets/settings", Value::Null)
+        .await;
+    let other = fixture
+        .send_from(OTHER, "GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&local), json!({"local": true}));
+    assert_eq!(json_of(&other), json!({"local": false}));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_lists_the_bucket_and_saves_the_settings_without_the_secret() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let listed = json_of(&fixture.send("GET", "/api/buckets", Value::Null).await);
+    assert_eq!(listed[0]["id"], id);
+    assert_eq!(listed[0]["name"], "Backup");
+    assert_eq!(listed[0]["bucket"], TestServer::BUCKET);
+    let saved = fs::read_to_string(Fixture::config_path(&fixture.settings)).unwrap();
+    assert!(saved.contains(TestServer::KEY_ID));
+    assert!(!saved.contains(TestServer::SECRET));
+    let config = ConfigFile::load(&Fixture::config_path(&fixture.settings)).unwrap();
+    assert_eq!(config.connected_buckets.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_keeps_the_shared_drives_in_the_settings_file() {
+    let fixture = Fixture::new().await;
+    let path = Fixture::config_path(&fixture.settings);
+    fs::write(
+        &path,
+        r#"{"shared_drives":[{"path":"/tmp","bucket":"tmp","access":"read-only"}]}"#,
+    )
+    .unwrap();
+    fixture.connect().await;
+    let config = ConfigFile::load(&path).unwrap();
+    assert_eq!(config.shared_drives[0].bucket, "tmp");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_creates_a_missing_bucket() {
+    let fixture = Fixture::new().await;
+    let answer = fixture
+        .send("POST", "/api/buckets", fixture.bucket_form("brand-new"))
+        .await;
+    assert_eq!(answer.status, StatusCode::CREATED);
+    let id = json_of(&answer)["id"].as_str().unwrap().to_string();
+    assert_eq!(fixture.names_in(&id, "").await, Vec::<String>::new());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_from_another_computer_is_refused() {
+    let fixture = Fixture::new().await;
+    let form = fixture.bucket_form(TestServer::BUCKET);
+    let answer = fixture.send_from(OTHER, "POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_with_a_wrong_secret_is_refused_and_not_saved() {
+    let fixture = Fixture::new().await;
+    let mut form = fixture.bucket_form(TestServer::BUCKET);
+    form["secret_key"] = json!("wrong");
+    let answer = fixture.send("POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::BAD_GATEWAY);
+    let listed = json_of(&fixture.send("GET", "/api/buckets", Value::Null).await);
+    assert_eq!(listed, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_checks_the_endpoint() {
+    let fixture = Fixture::new().await;
+    let mut form = fixture.bucket_form(TestServer::BUCKET);
+    form["endpoint"] = json!("ftp://example.com");
+    let answer = fixture.send("POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    assert!(
+        json_of(&answer)["message"]
+            .as_str()
+            .unwrap()
+            .contains("https://")
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connect_checks_the_bucket_name() {
+    let fixture = Fixture::new().await;
+    let answer = fixture
+        .send("POST", "/api/buckets", fixture.bucket_form("Bad_Name"))
+        .await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remove_forgets_the_bucket() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let answer = fixture
+        .send("DELETE", &format!("/api/buckets/{id}"), Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::NO_CONTENT);
+    let listed = json_of(&fixture.send("GET", "/api/buckets", Value::Null).await);
+    assert_eq!(listed, json!([]));
+    let config = ConfigFile::load(&Fixture::config_path(&fixture.settings)).unwrap();
+    assert!(config.connected_buckets.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remove_from_another_computer_is_refused() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let answer = fixture
+        .send_from(OTHER, "DELETE", &format!("/api/buckets/{id}"), Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_bucket_place_is_not_found() {
+    let fixture = Fixture::new().await;
+    let answer = fixture
+        .send("GET", "/api/drives/bucket-nothing/items?path=", Value::Null)
+        .await;
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_to_a_bucket_sends_files_and_folders() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    assert_eq!(fixture.names_in(&id, "").await, vec!["Photos", "notes.txt"]);
+    assert_eq!(
+        fixture.names_in(&id, "Photos").await,
+        vec!["Beach", "a.jpg"]
+    );
+    assert_eq!(fixture.names_in(&id, "Photos/Beach").await, vec!["b.jpg"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_to_a_bucket_shows_the_total_size() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let answer = fixture
+        .copy(&fixture.drive_id(), json!(["Photos"]), &id, "", "ask")
+        .await;
+    assert_eq!(json_of(&answer)["title"], "Copy Photos to Backup");
+    let job = fixture.finished().await;
+    assert_eq!(job["total_bytes"], 5);
+    assert_eq!(job["done_bytes"], 5);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_to_a_bucket_asks_about_names_in_use() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let answer = fixture
+        .copy(
+            &fixture.drive_id(),
+            json!(["Photos", "notes.txt"]),
+            &id,
+            "",
+            "ask",
+        )
+        .await;
+    assert_eq!(answer.status, StatusCode::CONFLICT);
+    assert_eq!(json_of(&answer)["clashes"], json!(["Photos", "notes.txt"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_to_a_bucket_can_keep_both() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    fixture
+        .copy(
+            &fixture.drive_id(),
+            json!(["notes.txt"]),
+            &id,
+            "",
+            "keep_both",
+        )
+        .await;
+    fixture.finished().await;
+    assert_eq!(
+        fixture.names_in(&id, "").await,
+        vec!["Photos", "notes 2.txt", "notes.txt"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_to_a_bucket_can_skip() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    fixture
+        .copy(&fixture.drive_id(), json!(["notes.txt"]), &id, "", "skip")
+        .await;
+    assert_eq!(fixture.finished().await["total_bytes"], 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_into_a_bucket_folder() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture
+        .copy(
+            &fixture.drive_id(),
+            json!(["notes.txt"]),
+            &id,
+            "Inbox/Today",
+            "ask",
+        )
+        .await;
+    fixture.finished().await;
+    assert_eq!(
+        fixture.names_in(&id, "Inbox/Today").await,
+        vec!["notes.txt"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bucket_files_can_be_read_whole() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let address = format!("/api/drives/{id}/file?path=notes.txt");
+    let whole = fixture.send("GET", &address, Value::Null).await;
+    assert_eq!(whole.status, StatusCode::OK);
+    assert_eq!(whole.body, b"hello world");
+    assert_eq!(whole.headers["content-type"], "text/plain");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bucket_files_answer_ranges() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let request = Request::builder()
+        .uri(format!("/api/drives/{id}/file?path=notes.txt"))
+        .header("host", "localhost:8080")
+        .header("range", "bytes=6-10")
+        .body(Body::empty())
+        .unwrap();
+    let response = fixture.router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(response.headers()["content-range"], "bytes 6-10/11");
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(&body[..], b"world");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bucket_files_can_be_downloaded() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let address = format!("/api/drives/{id}/file?path=notes.txt&download=true");
+    let answer = fixture.send("GET", &address, Value::Null).await;
+    let disposition = answer.headers["content-disposition"].to_str().unwrap();
+    assert!(disposition.starts_with("attachment"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bucket_text_is_shown() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let address = format!("/api/drives/{id}/text?path=notes.txt");
+    let answer = json_of(&fixture.send("GET", &address, Value::Null).await);
+    assert_eq!(
+        answer,
+        json!({"text": "hello world", "truncated": false, "size_bytes": 11})
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_bucket_file_is_not_found() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let address = format!("/api/drives/{id}/file?path=none.txt");
+    let answer = fixture.send("GET", &address, Value::Null).await;
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bad_bucket_path_is_refused() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let address = format!("/api/drives/{id}/items?path=../x");
+    let answer = fixture.send("GET", &address, Value::Null).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bucket_places_are_read_only_for_other_actions() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let address = format!("/api/drives/{id}/folders");
+    let answer = fixture
+        .send("POST", &address, json!({"path": "", "name": "New"}))
+        .await;
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_from_a_bucket_brings_files_and_folders() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    fs::create_dir(fixture.drive.path().join("Restored")).unwrap();
+    let answer = fixture
+        .copy(
+            &id,
+            json!(["Photos", "notes.txt"]),
+            &fixture.drive_id(),
+            "Restored",
+            "ask",
+        )
+        .await;
+    assert_eq!(answer.status, StatusCode::ACCEPTED);
+    let job = fixture.finished().await;
+    assert_eq!(job["state"], "done");
+    let restored = fixture.drive.path().join("Restored");
+    assert_eq!(
+        fs::read_to_string(restored.join("notes.txt")).unwrap(),
+        "hello world"
+    );
+    assert_eq!(
+        fs::read_to_string(restored.join("Photos").join("Beach").join("b.jpg")).unwrap(),
+        "bb"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_from_a_bucket_into_a_missing_folder_is_refused() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let answer = fixture
+        .copy(
+            &id,
+            json!(["notes.txt"]),
+            &fixture.drive_id(),
+            "Nowhere",
+            "ask",
+        )
+        .await;
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_from_a_bucket_asks_about_names_in_use() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    let answer = fixture
+        .copy(&id, json!(["notes.txt"]), &fixture.drive_id(), "", "ask")
+        .await;
+    assert_eq!(answer.status, StatusCode::CONFLICT);
+    assert_eq!(json_of(&answer)["clashes"], json!(["notes.txt"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_from_a_bucket_can_replace_and_trash_the_old_file() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    fs::write(fixture.drive.path().join("notes.txt"), "old text").unwrap();
+    fixture
+        .copy(
+            &id,
+            json!(["notes.txt"]),
+            &fixture.drive_id(),
+            "",
+            "replace",
+        )
+        .await;
+    assert_eq!(fixture.finished().await["state"], "done");
+    assert_eq!(
+        fs::read_to_string(fixture.drive.path().join("notes.txt")).unwrap(),
+        "hello world"
+    );
+    let trash = json_of(
+        &fixture
+            .send(
+                "GET",
+                &format!("/api/drives/{}/trash", fixture.drive_id()),
+                Value::Null,
+            )
+            .await,
+    );
+    assert_eq!(trash[0]["path"], "notes.txt");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_from_a_bucket_can_keep_both() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    fixture.upload_all(&id).await;
+    fixture
+        .copy(
+            &id,
+            json!(["notes.txt"]),
+            &fixture.drive_id(),
+            "",
+            "keep_both",
+        )
+        .await;
+    fixture.finished().await;
+    assert_eq!(
+        fs::read_to_string(fixture.drive.path().join("notes 2.txt")).unwrap(),
+        "hello world"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn copy_between_two_drives_is_refused_here() {
+    let fixture = Fixture::new().await;
+    let drive = fixture.drive_id();
+    let answer = fixture
+        .copy(&drive, json!(["notes.txt"]), &drive, "Photos", "ask")
+        .await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bucket_place_watch_stays_open_quietly() {
+    let fixture = Fixture::new().await;
+    let id = fixture.connect().await;
+    let request = Request::builder()
+        .uri(format!("/api/drives/{id}/watch?path="))
+        .header("host", "localhost:8080")
+        .body(Body::empty())
+        .unwrap();
+    let response = fixture.router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["content-type"], "text/event-stream");
+}

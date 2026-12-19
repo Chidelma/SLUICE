@@ -30,6 +30,15 @@ impl DriveCatalog {
         Ok(drive.path.clone())
     }
 
+    pub fn name_of(&self, id: &str) -> Result<String, BrowseError> {
+        let drive = self.shared(id)?;
+        let name = drive
+            .path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned());
+        Ok(name.unwrap_or_else(|| drive.bucket.clone()))
+    }
+
     pub fn buckets(&self) -> &[SharedDrive] {
         &self.config.shared_drives
     }

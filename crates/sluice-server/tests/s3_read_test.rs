@@ -42,6 +42,7 @@ fn drive() -> TempDir {
 
 fn router(root: &Path) -> axum::Router {
     let config = ServerConfig {
+        connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: root.to_path_buf(),
             bucket: String::from("photos-drive"),

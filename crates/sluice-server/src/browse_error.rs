@@ -40,6 +40,12 @@ pub enum BrowseError {
     NotComplete,
     #[error("the uploaded bytes do not match the file")]
     WrongHash,
+    #[error("only the server machine itself can change connected buckets")]
+    NotLocal,
+    #[error("{0}")]
+    BadSetting(String),
+    #[error("the bucket did not answer: {0}")]
+    Remote(String),
 }
 
 #[derive(Serialize)]
@@ -61,7 +67,10 @@ impl BrowseError {
             | Self::TooLong
             | Self::WrongHash
             | Self::BadName
-            | Self::IntoItself => StatusCode::BAD_REQUEST,
+            | Self::IntoItself
+            | Self::BadSetting(_) => StatusCode::BAD_REQUEST,
+            Self::NotLocal => StatusCode::FORBIDDEN,
+            Self::Remote(_) => StatusCode::BAD_GATEWAY,
             Self::OutsideDrive | Self::ReadOnly => StatusCode::FORBIDDEN,
             Self::Clash(_) | Self::Cancelled | Self::WrongOffset(_) | Self::NotComplete => {
                 StatusCode::CONFLICT

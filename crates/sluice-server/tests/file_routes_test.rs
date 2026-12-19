@@ -31,6 +31,7 @@ fn router(root: &Path, access: DriveAccess) -> axum::Router {
         config: None,
     };
     let config = ServerConfig {
+        connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: root.to_path_buf(),
             bucket: String::from("test"),

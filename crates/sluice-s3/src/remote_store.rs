@@ -18,8 +18,8 @@ use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
 use crate::{
-    AccessKey, BucketState, CopySource, ObjectPrefix, RemoteError, RemoteListing, RemoteSettings,
-    TransferSizes,
+    AccessKey, BucketBrowser, BucketState, CopySource, ObjectPrefix, RemoteError, RemoteListing,
+    RemoteSettings, TransferSizes,
 };
 
 #[derive(Debug, Clone)]
@@ -119,11 +119,30 @@ impl RemoteStore {
         path: &RelativePath,
         destination: &Path,
     ) -> Result<RemoteObject, RemoteError> {
+        self.download_key(&self.prefix.key_for(path), destination)
+            .await
+    }
+
+    pub async fn upload_key(&self, key: &str, file: &Path) -> Result<RemoteObject, RemoteError> {
+        let size = Self::file_size(file).await?;
+        let etag = self.send_file(key, file, size).await?;
+        Ok(RemoteObject::new(size, &etag))
+    }
+
+    pub fn browser(&self) -> BucketBrowser {
+        BucketBrowser::new(self.client.clone(), &self.bucket)
+    }
+
+    pub async fn download_key(
+        &self,
+        key: &str,
+        destination: &Path,
+    ) -> Result<RemoteObject, RemoteError> {
         let output = self
             .client
             .get_object()
             .bucket(&self.bucket)
-            .key(self.prefix.key_for(path))
+            .key(key)
             .send()
             .await
             .map_err(|error| RemoteError::request(Self::DOWNLOAD, error))?;

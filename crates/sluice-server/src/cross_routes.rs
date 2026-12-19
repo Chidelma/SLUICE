@@ -1,0 +1,67 @@
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use sluice_files::DriveRoot;
+use tokio::runtime::Handle;
+
+use crate::{
+    BrowseError, BucketDownload, BucketUpload, CrossDirection, CrossNames, CrossRequest, JobView,
+    ServerState,
+};
+
+pub struct CrossRoutes;
+
+type Started = Result<(StatusCode, Json<JobView>), BrowseError>;
+
+impl CrossRoutes {
+    pub async fn copy(
+        State(state): State<Arc<ServerState>>,
+        Json(request): Json<CrossRequest>,
+    ) -> Started {
+        let direction = CrossDirection::of(&request)?;
+        Self::start(state, request, direction).await
+    }
+
+    async fn start(
+        state: Arc<ServerState>,
+        request: CrossRequest,
+        direction: CrossDirection,
+    ) -> Started {
+        match direction {
+            CrossDirection::Upload => Self::upload(state, request).await,
+            CrossDirection::Download => Self::download(state, request).await,
+        }
+    }
+
+    async fn upload(state: Arc<ServerState>, request: CrossRequest) -> Started {
+        let root = state.catalog().shared_root(&request.from)?;
+        let store = state.buckets().store(&request.to)?;
+        let title = CrossNames::title(&request.paths, &state.buckets().name_of(&request.to)?);
+        let upload = BucketUpload::new(root, store);
+        let steps = upload.plan(&request).await?;
+        let job = state.jobs().start(title);
+        let view = job.view();
+        let handle = Handle::current();
+        tokio::task::spawn_blocking(move || {
+            job.finish(handle.block_on(upload.run(&steps, &job.progress)))
+        });
+        Ok((StatusCode::ACCEPTED, Json(view)))
+    }
+
+    async fn download(state: Arc<ServerState>, request: CrossRequest) -> Started {
+        let root = DriveRoot::open(&state.catalog().writable_root(&request.to)?)?;
+        let store = state.buckets().store(&request.from)?;
+        let title = CrossNames::title(&request.paths, &state.catalog().name_of(&request.to)?);
+        let download = BucketDownload::new(root, store);
+        let steps = download.plan(&request).await?;
+        let job = state.jobs().start(title);
+        let view = job.view();
+        let handle = Handle::current();
+        tokio::task::spawn_blocking(move || {
+            job.finish(handle.block_on(download.run(&steps, &job.progress)))
+        });
+        Ok((StatusCode::ACCEPTED, Json(view)))
+    }
+}

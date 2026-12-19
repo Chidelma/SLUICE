@@ -39,6 +39,7 @@ fn volumes() -> Vec<Volume> {
 
 fn config() -> ServerConfig {
     ServerConfig {
+        connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: PathBuf::from("/Volumes/Photos"),
             bucket: String::from("photos"),
