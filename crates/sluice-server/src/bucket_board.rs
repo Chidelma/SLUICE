@@ -5,6 +5,7 @@ use sluice_s3::{AccessKey, BucketState, RemoteSettings, RemoteStore};
 
 use crate::{
     BrowseError, BucketName, BucketRequest, BucketSecrets, BucketView, ConfigFile, ConnectedBucket,
+    RemoteProblem,
 };
 
 pub struct BucketBoard {
@@ -45,7 +46,7 @@ impl BucketBoard {
         let secret = self
             .secrets
             .load(&Self::secret_id(&bucket.id))
-            .map_err(BrowseError::Remote)?;
+            .map_err(Self::secret_store)?;
         let secret = secret.ok_or_else(|| {
             BrowseError::BadSetting(String::from(
                 "The secret key of this bucket is missing. Connect it again.",
@@ -72,7 +73,7 @@ impl BucketBoard {
         Self::ready(&store).await?;
         self.secrets
             .save(&Self::secret_id(&bucket.id), &request.secret_key)
-            .map_err(BrowseError::Remote)?;
+            .map_err(Self::secret_store)?;
         let mut buckets = self.write();
         buckets.push(bucket.clone());
         self.save(&buckets)?;
@@ -86,7 +87,7 @@ impl BucketBoard {
         self.save(&buckets)?;
         self.secrets
             .delete(&Self::secret_id(&bucket.id))
-            .map_err(BrowseError::Remote)
+            .map_err(Self::secret_store)
     }
 
     fn find(&self, place: &str) -> Result<ConnectedBucket, BrowseError> {
@@ -191,7 +192,14 @@ impl BucketBoard {
     }
 
     fn remote(error: sluice_s3::RemoteError) -> BrowseError {
-        BrowseError::Remote(error.to_string())
+        BrowseError::Remote(RemoteProblem::sentence(&error))
+    }
+
+    fn secret_store(message: String) -> BrowseError {
+        eprintln!("sluice-server: secret store error: {message}");
+        BrowseError::Unreadable(String::from(
+            "Sluice could not use this computer's secret store",
+        ))
     }
 
     fn read(&self) -> RwLockReadGuard<'_, Vec<ConnectedBucket>> {

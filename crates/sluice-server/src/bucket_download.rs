@@ -4,7 +4,8 @@ use sluice_files::{ClashRule, DriveRoot, FileError, FreeName, TransferProgress};
 use sluice_s3::{BucketBrowser, RemoteStore};
 
 use crate::{
-    BrowseError, Clock, CrossNames, CrossRequest, CrossStep, ObjectWriter, PutDetails, S3Key,
+    BrowseError, Clock, CrossNames, CrossRequest, CrossStep, ObjectWriter, PutDetails,
+    RemoteProblem, S3Key,
 };
 
 pub struct BucketDownload {
@@ -52,7 +53,7 @@ impl BucketDownload {
         let mut writer = ObjectWriter::open(&self.root, &key).map_err(Self::failed)?;
         let opened = self.store.browser().open(&step.source, None).await;
         let mut body = opened
-            .map_err(|error| FileError::Io(error.to_string()))?
+            .map_err(|error| FileError::Io(RemoteProblem::sentence(&error)))?
             .body;
         loop {
             let chunk = body.try_next().await;
@@ -169,6 +170,6 @@ impl BucketDownload {
     }
 
     fn remote(error: sluice_s3::RemoteError) -> BrowseError {
-        BrowseError::Remote(error.to_string())
+        BrowseError::Remote(RemoteProblem::sentence(&error))
     }
 }

@@ -79,6 +79,35 @@ export default class ServerClient {
   @PostRequest("/api/drives/{drive}/transfer")
   async transfer(@PathVariable("drive") drive, @RequestBody body) {}
 
+  /** @returns {Promise<BucketView[] | void>} */
+  @GetRequest("/api/buckets")
+  async getBuckets() {}
+
+  /** @returns {Promise<BucketSettings | void>} */
+  @GetRequest("/api/buckets/settings")
+  async getBucketSettings() {}
+
+  /**
+   * @param {BucketForm} body
+   * @returns {Promise<BucketView | void>}
+   */
+  @PostRequest("/api/buckets")
+  async addBucket(@RequestBody body) {}
+
+  /**
+   * @param {string} bucket
+   * @returns {Promise<void>}
+   */
+  @DeleteRequest("/api/buckets/{bucket}")
+  async removeBucket(@PathVariable("bucket") bucket) {}
+
+  /**
+   * @param {CopyRequest} body
+   * @returns {Promise<JobView | void>}
+   */
+  @PostRequest("/api/copy")
+  async copy(@RequestBody body) {}
+
   /**
    * @param {number} job
    * @returns {Promise<JobView | void>}

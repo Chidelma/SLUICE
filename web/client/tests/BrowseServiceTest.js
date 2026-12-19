@@ -401,4 +401,40 @@ export default class BrowseServiceTest {
     await browse.openItem(null, 'Photos', true)
     Assert.equals(true, browse.message.startsWith('This folder cannot be opened'))
   }
+
+  async testDrivesAreNotBuckets() {
+    const browse = await this.opened()
+    Assert.equals(false, browse.isBucket)
+  }
+
+  async testBucketPlacesAreMarked() {
+    this.serverClient = { getItems: async () => BrowseServiceTest.TOP }
+    this.folderClient = {}
+    this.applicationEventPublisher = { publishEvent: () => true }
+    const browse = this.construct(BrowseService)
+    await browse.openDrive(null, 'bucket-x1', 'Backup', false)
+    Assert.equals(true, browse.isBucket)
+  }
+
+  async testSettledJobsReloadABucket() {
+    let loads = 0
+    this.serverClient = { getItems: async () => { loads += 1; return BrowseServiceTest.TOP } }
+    this.folderClient = {}
+    this.applicationEventPublisher = { publishEvent: () => true }
+    const browse = this.construct(BrowseService)
+    await browse.openDrive(null, 'bucket-x1', 'Backup', false)
+    await browse.settled({ finished: 1 })
+    Assert.equals(2, loads)
+  }
+
+  async testSettledJobsLeaveADriveAlone() {
+    let loads = 0
+    this.serverClient = { getItems: async () => { loads += 1; return BrowseServiceTest.TOP } }
+    this.folderClient = {}
+    this.applicationEventPublisher = { publishEvent: () => true }
+    const browse = this.construct(BrowseService)
+    await browse.openDrive(null, 'a1', 'Files', true)
+    await browse.settled({ finished: 1 })
+    Assert.equals(1, loads)
+  }
 }

@@ -6,8 +6,13 @@ export default class ActionServiceTest {
   /** @type {JobClient} */
   @Fake
   jobClient
+  /** @type {ApplicationEventPublisher} */
+  @Fake
+  applicationEventPublisher
   /** @type {string[]} */
   calls = []
+  /** @type {any[]} */
+  events = []
 
   static CLASH = { status: 409, body: { message: 'an item with this name is already there', clashes: ['beach.jpg'] } }
   static JOBS = {
@@ -33,12 +38,15 @@ export default class ActionServiceTest {
       rename: this.record('rename'),
       trash: this.record('trash'),
       transfer: this.record('transfer'),
+      copy: this.record('copy'),
       restore: this.record('restore'),
       cancelJob: this.record('cancelJob'),
       clearJobs: this.record('clearJobs'),
       getTrash: async () => ActionServiceTest.TRASHED,
     }
     this.jobClient = {}
+    this.events = []
+    this.applicationEventPublisher = { publishEvent: (name, model) => this.events.push(model) }
     return this.construct(ActionService)
   }
 
@@ -128,6 +136,82 @@ export default class ActionServiceTest {
     action.copy(null, 'a1', ['notes.txt'])
     await action.paste(null, 'b2', 'Backup')
     Assert.equals(0, this.calls.length)
+  }
+
+  async testPasteIntoABucketSendsACopy() {
+    const action = this.action()
+    action.copy(null, 'a1', ['notes.txt'])
+    await action.paste(null, 'bucket-x1', 'Inbox')
+    Assert.equals('copy [{"from":"a1","paths":["notes.txt"],"to":"bucket-x1","folder":"Inbox","clash":"ask"}]', this.calls[0])
+  }
+
+  async testPasteFromABucketSendsACopy() {
+    const action = this.action()
+    action.copy(null, 'bucket-x1', ['Photos'])
+    await action.paste(null, 'a1', '')
+    Assert.equals('copy [{"from":"bucket-x1","paths":["Photos"],"to":"a1","folder":"","clash":"ask"}]', this.calls[0])
+  }
+
+  async testPasteBetweenTwoBucketsDoesNothing() {
+    const action = this.action()
+    action.copy(null, 'bucket-x1', ['Photos'])
+    await action.paste(null, 'bucket-y2', '')
+    Assert.equals(0, this.calls.length)
+  }
+
+  async testCutIntoABucketKeepsTheOriginals() {
+    const action = this.action()
+    action.cut(null, 'a1', ['notes.txt'])
+    await action.paste(null, 'bucket-x1', '')
+    Assert.equals('Items were copied. Moving between a drive and a bucket keeps the originals.', action.notice)
+  }
+
+  async testCopyIntoABucketSaysNothingExtra() {
+    const action = this.action()
+    action.copy(null, 'a1', ['notes.txt'])
+    await action.paste(null, 'bucket-x1', '')
+    Assert.equals('', action.notice)
+  }
+
+  async testBucketClashWarnsAboutOverwriting() {
+    const action = this.action()
+    action.serverClient.copy = async () => { throw ActionServiceTest.CLASH }
+    action.copy(null, 'a1', ['beach.jpg'])
+    await action.paste(null, 'bucket-x1', '')
+    Assert.equals('Replaced items in a bucket are overwritten and cannot be restored.', action.clashHint)
+  }
+
+  async testDriveClashSaysTrash() {
+    const action = this.action()
+    action.serverClient.copy = async () => { throw ActionServiceTest.CLASH }
+    action.copy(null, 'bucket-x1', ['beach.jpg'])
+    await action.paste(null, 'a1', '')
+    Assert.equals("Replaced items go to the drive's Trash.", action.clashHint)
+  }
+
+  async testBucketClashChoiceIsSent() {
+    const action = this.action()
+    const copy = action.serverClient.copy
+    action.serverClient.copy = async () => { throw ActionServiceTest.CLASH }
+    action.copy(null, 'a1', ['beach.jpg'])
+    await action.paste(null, 'bucket-x1', '')
+    action.serverClient.copy = copy
+    await action.chooseClash(null, 'replace')
+    Assert.equals(true, this.calls[0].includes('"clash":"replace"'))
+  }
+
+  async testJobsSettlingIsAnnounced() {
+    const action = this.action()
+    action.listed(ActionServiceTest.JOBS)
+    action.listed({ jobs: [] })
+    Assert.equals(1, this.events[0].finished)
+  }
+
+  async testRunningJobsAreNotAnnounced() {
+    const action = this.action()
+    action.listed(ActionServiceTest.JOBS)
+    action.listed(ActionServiceTest.JOBS)
+    Assert.equals(0, this.events.length)
   }
 
   async testPasteShowsTransfers() {

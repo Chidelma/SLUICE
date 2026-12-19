@@ -44,7 +44,7 @@ pub enum BrowseError {
     NotLocal,
     #[error("{0}")]
     BadSetting(String),
-    #[error("the bucket did not answer: {0}")]
+    #[error("{0}")]
     Remote(String),
 }
 

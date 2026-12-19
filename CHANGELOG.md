@@ -44,6 +44,15 @@
 - Folders download as a zip file, from the details pane or the toolbar. The
   zip is built while it downloads, keeps each file's date, and leaves out
   the drive's Trash and unfinished uploads.
+- Connected buckets in the web page. On the server computer, choose **+**
+  next to Connected buckets and enter a name, the endpoint, the bucket, the
+  region and an access key. Sluice checks the keys and creates the bucket
+  when it does not exist. The secret key goes to the system's secret store;
+  `server.json` keeps only the other settings. Buckets open like drives
+  (list, icons, columns, preview and download), and Copy and Paste copy
+  files and folders between a drive and a bucket as transfers with progress
+  and Cancel. A name clash asks for Replace, Keep both or Skip. Only the
+  server computer itself can connect or disconnect a bucket.
 - Write to drives through the S3 API: PutObject (also `aws-chunked` bodies
   and `Content-MD5`), CopyObject (also between drives and with `REPLACE`
   metadata), DeleteObject, DeleteObjects, multipart uploads (also part

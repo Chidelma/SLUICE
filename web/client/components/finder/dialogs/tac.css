@@ -15,3 +15,6 @@
 .finder-button-main:hover { background: var(--w-primary); filter: brightness(1.08); }
 
 .finder-check { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0 0; font-size: 0.875rem; }
+.finder-bucket-form { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.finder-field-pair { display: grid; grid-template-columns: 2fr 1fr; column-gap: 0.75rem; row-gap: 0; }
+@media (max-width: 30rem) { .finder-field-pair { grid-template-columns: 1fr; } }

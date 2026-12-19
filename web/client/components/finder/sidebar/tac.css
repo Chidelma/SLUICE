@@ -17,3 +17,15 @@
 .finder-drive-open[aria-current="true"] { background: var(--w-surface-container-high, var(--w-hover)); }
 .finder-drive-open:disabled { cursor: default; opacity: 0.72; }
 .finder-drive-open:disabled:hover { background: transparent; }
+.finder-section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 1rem 0 0.25rem; }
+.finder-section-head h2 { margin: 0; }
+.finder-add, .finder-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--w-text-muted); cursor: pointer; }
+.finder-add:hover, .finder-remove:hover { background: var(--w-hover); color: inherit; }
+.finder-add:focus-visible, .finder-remove:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.finder-add w-svg-icon, .finder-remove w-svg-icon { width: 18px; height: 18px; }
+.finder-bucket { flex-direction: row; align-items: center; }
+.finder-bucket .finder-drive-open { flex: 1; }
+.finder-bucket .finder-remove { flex: none; opacity: 0; }
+.finder-bucket:hover .finder-remove, .finder-bucket .finder-remove:focus-visible { opacity: 1; }
+.finder-bucket-name { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
+@media (hover: none) { .finder-bucket .finder-remove { opacity: 1; width: 44px; height: 44px; } .finder-add { width: 44px; height: 44px; } }

@@ -1,6 +1,7 @@
 import { ColumnUtils } from '/shared/utils/ColumnUtils.js'
 import { GroupUtils } from '/shared/utils/GroupUtils.js'
 import { ItemUtils } from '/shared/utils/ItemUtils.js'
+import { PlaceUtils } from '/shared/utils/PlaceUtils.js'
 import { PreviewUtils } from '/shared/utils/PreviewUtils.js'
 import { RowUtils } from '/shared/utils/RowUtils.js'
 import { UploadUtils } from '/shared/utils/UploadUtils.js'
@@ -42,6 +43,7 @@ export default class BrowseService {
   selectedPaths = []
   hasSelection = false
   writable = false
+  isBucket = false
   path = ''
   dropZone = ''
   zipUrl = ''
@@ -184,6 +186,12 @@ export default class BrowseService {
     await this._reloadWhen(ItemUtils.isShowing(this._place, change.path))
   }
 
+  /** @param {JobsSettled} settled */
+  @OnEvent
+  async settled(settled) {
+    await this._reloadWhen(this.isBucket)
+  }
+
   /**
    * @param {Place | undefined} target
    * @returns {Place | null}
@@ -219,6 +227,7 @@ export default class BrowseService {
     this._place = target
     this.driveId = target.drive
     this.driveName = target.driveName
+    this.isBucket = PlaceUtils.isBucket(target.drive)
     this.crumbs = ItemUtils.crumbsOf(target.path)
     this.canGoBack = this._backStack.length > 0
     this.canGoForward = this._forwardStack.length > 0

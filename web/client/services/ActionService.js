@@ -1,4 +1,5 @@
 import { JobUtils } from '/shared/utils/JobUtils.js'
+import { PlaceUtils } from '/shared/utils/PlaceUtils.js'
 import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
 import { TrashUtils } from '/shared/utils/TrashUtils.js'
 
@@ -9,6 +10,11 @@ export default class ActionService {
   static _FOLDER_DIALOG = 'folder'
   static _COPY = 'copy'
   static _MOVE = 'move'
+  static _ROUTES = { 'true-false': '_sendSame', 'false-true': '_sendAcross', 'false-false': '_sendNowhere' }
+  static _DRIVE_HINT = "Replaced items go to the drive's Trash."
+  static _BUCKET_HINT = 'Replaced items in a bucket are overwritten and cannot be restored.'
+  static _HINTS = [ActionService._DRIVE_HINT, ActionService._BUCKET_HINT]
+  static _KEPT = 'Items were copied. Moving between a drive and a bucket keeps the originals.'
 
   /** @type {ServerClient} */
   @Needs
@@ -37,8 +43,10 @@ export default class ActionService {
   _held = null
   /** @type {HeldItems | null} */
   _dragged = null
-  /** @type {TransferRequest | null} */
-  _waiting = null
+  applicationEventPublisher
+  clashHint = ''
+  /** @type {(rule: 'replace' | 'keep_both' | 'skip') => Promise<void>} */
+  _retry = async () => {}
 
   /**
    * @param {Event | null} event
@@ -143,9 +151,8 @@ export default class ActionService {
    * @param {'replace' | 'keep_both' | 'skip'} rule
    */
   async chooseClash(event, rule) {
-    const waiting = /** @type {TransferRequest} */ (this._waiting)
     this.dialog = ActionService._CLOSED
-    await this._transfer(this._drive, { ...waiting, clash: rule })
+    await this._retry(rule)
   }
 
   /**
@@ -215,8 +222,18 @@ export default class ActionService {
   /** @param {JobList} list */
   @OnEvent
   listed(list) {
+    const before = this.runningCount
     this.jobRows = JobUtils.rowsOf(list.jobs)
     this.runningCount = JobUtils.runningCount(this.jobRows)
+    this._settleAfter(before)
+  }
+
+  /** @param {number} before */
+  _settleAfter(before) {
+    if (before === 0 || this.runningCount > 0) return
+    /** @type {JobsSettled} */
+    const settled = { finished: before }
+    this.applicationEventPublisher.publishEvent(settled, false)
   }
 
   /**
@@ -323,7 +340,53 @@ export default class ActionService {
    * @param {string} folder
    */
   async _transferWhen(held, drive, folder) {
-    if (held?.drive === drive) await this._transfer(drive, this._requestOf(held, folder))
+    if (held) await this._sendHeld(held, drive, folder)
+  }
+
+  /**
+   * @param {HeldItems} held
+   * @param {string} drive
+   * @param {string} folder
+   */
+  async _sendHeld(held, drive, folder) {
+    const route = ActionService._ROUTES[`${held.drive === drive}-${PlaceUtils.crosses(held.drive, drive)}`]
+    await this[route](held, drive, folder)
+  }
+
+  /**
+   * @param {HeldItems} held
+   * @param {string} drive
+   * @param {string} folder
+   */
+  async _sendSame(held, drive, folder) {
+    await this._transfer(drive, this._requestOf(held, folder))
+  }
+
+  async _sendNowhere() {}
+
+  /**
+   * @param {HeldItems} held
+   * @param {string} drive
+   * @param {string} folder
+   */
+  async _sendAcross(held, drive, folder) {
+    /** @type {CopyRequest} */
+    const request = { from: held.drive, paths: held.paths, to: drive, folder, clash: 'ask' }
+    await this._copy(request)
+    this._noteKept(held.action)
+  }
+
+  /** @param {CopyRequest} request */
+  async _copy(request) {
+    this._aim(request.to, request.folder)
+    const reply = await ReplyUtils.of(() => this.serverClient.copy(request))
+    this.clashHint = ActionService._HINTS[Number(PlaceUtils.isBucket(request.to))]
+    this._afterSend(reply, (rule) => this._copy({ ...request, clash: rule }))
+  }
+
+  /** @param {'move' | 'copy'} action */
+  _noteKept(action) {
+    if (action === ActionService._MOVE && this.notice === '' && this.dialog === ActionService._CLOSED) this.notice = ActionService._KEPT
   }
 
   /**
@@ -342,26 +405,27 @@ export default class ActionService {
   async _transfer(drive, request) {
     this._aim(drive, request.to)
     const reply = await ReplyUtils.of(() => this.serverClient.transfer(drive, request))
-    this._afterTransfer(reply, request)
+    this.clashHint = ActionService._DRIVE_HINT
+    this._afterSend(reply, (rule) => this._transfer(drive, { ...request, clash: rule }))
   }
 
   /**
    * @param {ServerReply} reply
-   * @param {TransferRequest} request
+   * @param {(rule: 'replace' | 'keep_both' | 'skip') => Promise<void>} retry
    */
-  _afterTransfer(reply, request) {
-    if (reply.clashes.length > 0) return this._askClash(reply.clashes, request)
+  _afterSend(reply, retry) {
+    if (reply.clashes.length > 0) return this._askClash(reply.clashes, retry)
     this._report(reply)
     this.showJobs = reply.ok
   }
 
   /**
    * @param {string[]} names
-   * @param {TransferRequest} request
+   * @param {(rule: 'replace' | 'keep_both' | 'skip') => Promise<void>} retry
    */
-  _askClash(names, request) {
+  _askClash(names, retry) {
     this.clashNames = names
-    this._waiting = request
+    this._retry = retry
     this.dialog = 'clash'
   }
 

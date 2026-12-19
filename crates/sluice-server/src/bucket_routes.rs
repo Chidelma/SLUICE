@@ -15,7 +15,7 @@ use sluice_s3::{ByteStream, RemoteEntry, RemoteStore};
 
 use crate::{
     BrowseError, BucketRequest, BucketView, FileQuery, FolderView, ItemKind, ItemView, PeerAddress,
-    PreviewHeaders, ServerState, SettingsView, TextReader, TextView,
+    PreviewHeaders, RemoteProblem, ServerState, SettingsView, TextReader, TextView,
 };
 
 pub struct BucketRoutes;
@@ -166,7 +166,7 @@ impl BucketRoutes {
             .body
             .collect()
             .await
-            .map_err(|error| BrowseError::Remote(error.to_string()))?;
+            .map_err(|error| BrowseError::Unreadable(error.to_string()))?;
         Ok(bytes.into_bytes().to_vec())
     }
 
@@ -244,6 +244,6 @@ impl BucketRoutes {
     }
 
     fn remote(error: sluice_s3::RemoteError) -> BrowseError {
-        BrowseError::Remote(error.to_string())
+        BrowseError::Remote(RemoteProblem::sentence(&error))
     }
 }

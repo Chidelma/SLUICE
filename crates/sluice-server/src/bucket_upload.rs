@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use sluice_files::{ClashRule, DriveRoot, FileError, FreeName, TransferProgress};
 use sluice_s3::{BucketBrowser, RemoteStore};
 
-use crate::{BlockingWork, BrowseError, CrossNames, CrossRequest, CrossStep, DriveWalk};
+use crate::{
+    BlockingWork, BrowseError, CrossNames, CrossRequest, CrossStep, DriveWalk, RemoteProblem,
+};
 
 pub struct BucketUpload {
     root: PathBuf,
@@ -40,7 +42,7 @@ impl BucketUpload {
                 .store
                 .upload_key(&step.target, Path::new(&step.source))
                 .await;
-            sent.map_err(|error| FileError::Io(error.to_string()))?;
+            sent.map_err(|error| FileError::Io(RemoteProblem::sentence(&error)))?;
             progress.add_done(step.size);
         }
         Ok(steps.len())
@@ -116,6 +118,6 @@ impl BucketUpload {
     }
 
     fn remote(error: sluice_s3::RemoteError) -> BrowseError {
-        BrowseError::Remote(error.to_string())
+        BrowseError::Remote(RemoteProblem::sentence(&error))
     }
 }

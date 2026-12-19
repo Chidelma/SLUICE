@@ -55,6 +55,38 @@ stopped.
 The secret key is kept in the system's secret store (Keychain, Credential
 Manager or the Secret Service), never in a file.
 
+## Connected buckets in the web page
+
+The web page can also show buckets from other S3 services (AWS S3, MinIO,
+RustFS, Backblaze B2 and others) next to the drives.
+
+1. Open the web page on the server computer itself (for example
+   `http://127.0.0.1:8080`). Only the server computer can connect or
+   disconnect buckets; other computers can open and copy.
+2. Choose **+** next to **Connected buckets**, enter a name, the endpoint,
+   the bucket, the region and an access key, and choose **Connect**. Sluice
+   checks the keys and creates the bucket if it does not exist.
+3. Open the bucket in the sidebar. Choose items on a drive and **Copy**, then
+   open the bucket (or a folder in it) and **Paste**. It works the other way
+   too. Each copy runs as a transfer, shown under **Transfers**.
+
+Notes:
+
+- The secret key is kept in the system's secret store (Keychain, Credential
+  Manager or the Secret Service). `server.json` keeps the other settings in
+  `connected_buckets`. On a Linux server without a Secret Service (for
+  example a server with no desktop), connecting a bucket fails with "Sluice
+  could not use this computer's secret store".
+- Copy and Paste between a drive and a bucket always copy. **Cut** and
+  **Paste** keep the originals too, and Sluice says so.
+- A replaced file on a drive goes to the drive's Trash. A replaced object in
+  a bucket is overwritten and cannot be restored by Sluice.
+- In a bucket you can open, preview, download and copy. Rename, delete, new
+  folder, upload, search and folder zips work on drives only for now.
+- "Only the server computer" means requests from a loopback address. If you
+  put a proxy on the server computer in front of Sluice, everyone who
+  reaches Sluice through that proxy counts as the server computer.
+
 ## Using the web server with S3 apps
 
 `sluice-server` also answers the S3 API, by default at `127.0.0.1:9000`

@@ -43,7 +43,60 @@
         <button type="button" class="finder-button" on:click="action.chooseClash('keep_both')">Keep both</button>
         <button type="button" class="finder-button finder-button-main" on:click="action.chooseClash('replace')">Replace</button>
       </div>
-      <p class="finder-hint">Replaced items go to the drive's Trash.</p>
+      <p class="finder-hint">{action.clashHint}</p>
+    </div>
+  </div>
+</logic>
+<logic :if="bucket.adding">
+  <div class="finder-backdrop">
+    <form class="finder-dialog finder-bucket-form" role="dialog" aria-modal="true" aria-labelledby="finder-bucket-title" aria-describedby="finder-bucket-text" on:submit.prevent="bucket.add()" on:keydown.escape="bucket.closeAdd()">
+      <h2 id="finder-bucket-title">Connect a bucket</h2>
+      <p id="finder-bucket-text">Sluice checks the bucket and creates it when it does not exist. The secret key is kept in this computer's secret store.</p>
+      <label class="finder-field">
+        <span>Name in Sluice</span>
+        <input type="text" :value="bucket.form.name" on:input="bucket.typeField('name')" autocomplete="off" spellcheck="false" required placeholder="Backup" />
+      </label>
+      <label class="finder-field">
+        <span>Endpoint</span>
+        <input type="url" :value="bucket.form.endpoint" on:input="bucket.typeField('endpoint')" autocomplete="off" spellcheck="false" required placeholder="https://s3.example.com" />
+      </label>
+      <div class="finder-field-pair">
+        <label class="finder-field">
+          <span>Bucket</span>
+          <input type="text" :value="bucket.form.bucket" on:input="bucket.typeField('bucket')" autocomplete="off" spellcheck="false" required placeholder="my-files" />
+        </label>
+        <label class="finder-field">
+          <span>Region</span>
+          <input type="text" :value="bucket.form.region" on:input="bucket.typeField('region')" autocomplete="off" spellcheck="false" placeholder="us-east-1" />
+        </label>
+      </div>
+      <label class="finder-field">
+        <span>Access key ID</span>
+        <input type="text" :value="bucket.form.access_key_id" on:input="bucket.typeField('access_key_id')" autocomplete="off" spellcheck="false" required />
+      </label>
+      <label class="finder-field">
+        <span>Secret access key</span>
+        <input type="password" :value="bucket.form.secret_key" on:input="bucket.typeField('secret_key')" autocomplete="new-password" required />
+      </label>
+      <logic :if="bucket.notice !== ''">
+        <p :class="bucket.busy ? 'finder-hint' : 'finder-error'" :role="bucket.busy ? 'status' : 'alert'">{bucket.notice}</p>
+      </logic>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="bucket.closeAdd()">Cancel</button>
+        <button type="submit" class="finder-button finder-button-main" :disabled="bucket.busy">{bucket.busy ? 'Connecting…' : 'Connect'}</button>
+      </div>
+    </form>
+  </div>
+</logic>
+<logic :if="bucket.removingId !== ''">
+  <div class="finder-backdrop">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-disconnect-title" aria-describedby="finder-disconnect-text" on:keydown.escape="bucket.cancelRemove()">
+      <h2 id="finder-disconnect-title">Disconnect {bucket.removingName}?</h2>
+      <p id="finder-disconnect-text">Sluice forgets this bucket and its secret key. The files in the bucket stay where they are.</p>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="bucket.cancelRemove()">Cancel</button>
+        <button type="button" class="finder-button finder-button-main" on:click="bucket.remove()">Disconnect</button>
+      </div>
     </div>
   </div>
 </logic>

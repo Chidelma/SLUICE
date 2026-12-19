@@ -22,7 +22,29 @@
     <logic else>
       <p>No drives found yet.</p>
     </logic>
-    <h2>Connected buckets</h2>
-    <p>No buckets connected.</p>
+    <div class="finder-section-head">
+      <h2>Connected buckets</h2>
+      <logic :if="bucket.local">
+        <button type="button" class="finder-add" aria-label="Connect a bucket" on:click="bucket.startAdd()"><w-svg-icon path="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"></w-svg-icon></button>
+      </logic>
+    </div>
+    <logic :if="bucket.rows.length > 0">
+      <ul class="finder-drives">
+        <loop :for="row of bucket.rows">
+          <li class="finder-drive finder-bucket">
+            <button type="button" class="finder-drive-open" on:click="browse.openDrive(row.id, row.name, false)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+              <span class="finder-bucket-name">{row.name}</span>
+              <span class="finder-drive-kind">{row.detailText}</span>
+            </button>
+            <logic :if="bucket.local">
+              <button type="button" class="finder-remove" :aria-label="'Disconnect ' + row.name" on:click="bucket.askRemove(row.id, row.name)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
+            </logic>
+          </li>
+        </loop>
+      </ul>
+    </logic>
+    <logic else>
+      <p>{bucket.local ? 'No buckets connected.' : 'No buckets connected. Buckets are added on the server computer.'}</p>
+    </logic>
   </nav>
 </aside>

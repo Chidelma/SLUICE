@@ -238,3 +238,5 @@ mod peer_address;
 pub use peer_address::PeerAddress;
 mod settings_view;
 pub use settings_view::SettingsView;
+mod remote_problem;
+pub use remote_problem::RemoteProblem;
