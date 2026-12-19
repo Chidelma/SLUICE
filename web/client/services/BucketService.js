@@ -1,9 +1,11 @@
+import { FocusUtils } from '/shared/utils/FocusUtils.js'
 import { PlaceUtils } from '/shared/utils/PlaceUtils.js'
 import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
 
 @Service
 export default class BucketService {
   static _CHECKING = 'Checking the bucket. This can take a few seconds.'
+  static _ADD_BUTTON = '.finder-add[aria-label="Connect a bucket"]'
 
   /** @type {ServerClient} */
   @Needs
@@ -30,12 +32,14 @@ export default class BucketService {
   startAdd(event) {
     this._resetForm()
     this.adding = true
+    FocusUtils.intoDialog(event)
   }
 
   /** @param {Event | null} event */
   closeAdd(event) {
     this._resetForm()
     this.adding = false
+    FocusUtils.into(event, BucketService._ADD_BUTTON)
   }
 
   /**
@@ -53,7 +57,7 @@ export default class BucketService {
     this.notice = BucketService._CHECKING
     const reply = await ReplyUtils.of(() => this.serverClient.addBucket(this.form))
     this.busy = false
-    await this._afterAdd(reply)
+    await this._afterAdd(reply, event)
   }
 
   /**
@@ -64,29 +68,34 @@ export default class BucketService {
   askRemove(event, id, name) {
     this.removingId = id
     this.removingName = name
+    FocusUtils.intoDialog(event)
   }
 
   /** @param {Event | null} event */
   cancelRemove(event) {
     this.removingId = ''
     this.removingName = ''
+    FocusUtils.into(event, BucketService._ADD_BUTTON)
   }
 
   /** @param {Event | null} event */
   async remove(event) {
     const id = this.removingId
-    this.cancelRemove(null)
+    this.cancelRemove(event)
     await ReplyUtils.of(() => this.serverClient.removeBucket(id))
     await this.load()
   }
 
-  /** @param {ServerReply} reply */
-  async _afterAdd(reply) {
+  /**
+   * @param {ServerReply} reply
+   * @param {Event | null} event
+   */
+  async _afterAdd(reply, event) {
     if (!reply.ok) {
       this.notice = reply.message
       return
     }
-    this.closeAdd(null)
+    this.closeAdd(event)
     await this.load()
   }
 

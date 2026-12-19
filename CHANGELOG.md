@@ -93,6 +93,10 @@
 
 ### Fixed
 
+- Keyboard use of the web page's dialogs: opening one moves the focus to its
+  first field (the name is selected in New folder and Rename), and closing
+  it gives the focus back to the item or button it came from. Escape closes
+  the name clash and upload warnings wherever the focus is.
 - Deleted files now leave the bucket on S3 services that send the ETag
   without quote marks in file lists (for example rclone's S3 server).
   Before, Sluice treated such files as changed and kept them.

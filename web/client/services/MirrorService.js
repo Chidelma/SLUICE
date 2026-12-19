@@ -1,9 +1,11 @@
+import { FocusUtils } from '/shared/utils/FocusUtils.js'
 import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
 
 @Service
 export default class MirrorService {
   static _STARTING = 'Checking the bucket. This can take a few seconds.'
   static _RESTORING = 'Starting the restore.'
+  static _ADD_BUTTON = '.finder-add[aria-label="Start a mirror"]'
   static _ARROW = ' → '
   static _RESTORE_STATE = 'restoring'
   static _STATE_TEXTS = {
@@ -75,12 +77,14 @@ export default class MirrorService {
     this.form = { drive: this._firstId(this.driveChoices), bucket: this._firstId(this.bucketChoices) }
     this.notice = ''
     this.starting = true
+    FocusUtils.intoDialog(event)
   }
 
   /** @param {Event | null} event */
   closeStart(event) {
     this.starting = false
     this.notice = ''
+    FocusUtils.into(event, MirrorService._ADD_BUTTON)
   }
 
   /**
@@ -98,7 +102,7 @@ export default class MirrorService {
     this.notice = MirrorService._STARTING
     const reply = await ReplyUtils.of(() => this.serverClient.addMirror(this.form))
     this.busy = false
-    this._afterStart(reply)
+    this._afterStart(reply, event)
     this._show(await this.serverClient.getMirrors())
   }
 
@@ -143,18 +147,20 @@ export default class MirrorService {
   askStop(event, id, title) {
     this.stoppingId = id
     this.stoppingTitle = title
+    FocusUtils.intoDialog(event)
   }
 
   /** @param {Event | null} event */
   cancelStop(event) {
     this.stoppingId = ''
     this.stoppingTitle = ''
+    FocusUtils.into(event, MirrorService._ADD_BUTTON)
   }
 
   /** @param {Event | null} event */
   async stop(event) {
     const id = this.stoppingId
-    this.cancelStop(null)
+    this.cancelStop(event)
     await this._act(() => this.serverClient.removeMirror(id))
   }
 
@@ -170,6 +176,7 @@ export default class MirrorService {
     this.restoringTitle = title
     this.notice = ''
     this.restoringId = id
+    FocusUtils.intoDialog(event)
   }
 
   /** @param {Event} event */
@@ -182,6 +189,7 @@ export default class MirrorService {
   closeRestore(event) {
     this.restoringId = ''
     this.notice = ''
+    FocusUtils.into(event, MirrorService._ADD_BUTTON)
   }
 
   /** @param {Event | null} event */
@@ -191,7 +199,7 @@ export default class MirrorService {
     const id = this.restoringId
     const reply = await ReplyUtils.of(() => this.serverClient.restoreMirror(id, { drive: this.restoreDrive }))
     this.busy = false
-    this._afterRestore(reply)
+    this._afterRestore(reply, event)
   }
 
   /** @param {() => Promise<MirrorList | void>} work */
@@ -201,22 +209,28 @@ export default class MirrorService {
     this._show(await this.serverClient.getMirrors())
   }
 
-  /** @param {ServerReply} reply */
-  _afterStart(reply) {
+  /**
+   * @param {ServerReply} reply
+   * @param {Event | null} event
+   */
+  _afterStart(reply, event) {
     if (!reply.ok) {
       this.notice = reply.message
       return
     }
-    this.closeStart(null)
+    this.closeStart(event)
   }
 
-  /** @param {ServerReply} reply */
-  _afterRestore(reply) {
+  /**
+   * @param {ServerReply} reply
+   * @param {Event | null} event
+   */
+  _afterRestore(reply, event) {
     if (!reply.ok) {
       this.notice = reply.message
       return
     }
-    this.closeRestore(null)
+    this.closeRestore(event)
   }
 
   /** @param {MirrorList | void} list */

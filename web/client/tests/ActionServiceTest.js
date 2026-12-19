@@ -50,6 +50,24 @@ export default class ActionServiceTest {
     return this.construct(ActionService)
   }
 
+  /** @param {string[]} focused */
+  clickIn(focused) {
+    const element = (place) => ({ focus: () => focused.push(place), select: () => focused.push(`select ${place}`) })
+    return { view: { setTimeout: (work) => work(), document: { querySelector: element } } }
+  }
+
+  async testNewFolderSelectsTheName() {
+    const focused = []
+    this.action().startNewFolder(this.clickIn(focused), 'a1', 'Photos')
+    Assert.equals('select .finder-dialog input', focused[0])
+  }
+
+  async testClosingGivesFocusBackToTheItem() {
+    const focused = []
+    this.action().closeDialog(this.clickIn(focused))
+    Assert.equals('.finder-browser [aria-selected="true"]', focused[0])
+  }
+
   async testNewFolderOpensTheDialog() {
     const action = this.action()
     action.startNewFolder(null, 'a1', 'Photos')

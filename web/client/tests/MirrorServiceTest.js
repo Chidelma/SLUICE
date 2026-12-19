@@ -226,6 +226,26 @@ export default class MirrorServiceTest {
     Assert.equals(true, mirrors.notice.startsWith('The bucket files'))
   }
 
+  /** @param {string[]} focused */
+  clickIn(focused) {
+    const element = (place) => ({ focus: () => focused.push(place) })
+    return { view: { setTimeout: (work) => work(), document: { querySelector: element } } }
+  }
+
+  async testAskStopFocusesTheDialog() {
+    const focused = []
+    const mirrors = await this.loaded([MirrorServiceTest.VIEW], true)
+    mirrors.askStop(this.clickIn(focused), 'pair-1', 'ANVIL → Backup')
+    Assert.equals(true, focused[0].startsWith('.finder-dialog input'))
+  }
+
+  async testCancelStopGivesFocusBack() {
+    const focused = []
+    const mirrors = await this.loaded([MirrorServiceTest.VIEW], true)
+    mirrors.cancelStop(this.clickIn(focused))
+    Assert.equals('.finder-add[aria-label="Start a mirror"]', focused[0])
+  }
+
   async testAskStopNamesTheMirror() {
     const mirrors = await this.loaded([MirrorServiceTest.VIEW], true)
     mirrors.askStop(null, 'pair-1', 'ANVIL → Backup')

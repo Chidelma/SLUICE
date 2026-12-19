@@ -1,3 +1,4 @@
+import { FocusUtils } from '/shared/utils/FocusUtils.js'
 import { JobUtils } from '/shared/utils/JobUtils.js'
 import { PlaceUtils } from '/shared/utils/PlaceUtils.js'
 import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
@@ -14,6 +15,8 @@ export default class ActionService {
   static _DRIVE_HINT = "Replaced items go to the drive's Trash."
   static _BUCKET_HINT = 'Replaced items in a bucket are overwritten and cannot be restored.'
   static _HINTS = [ActionService._DRIVE_HINT, ActionService._BUCKET_HINT]
+  static _NAME_FIELD = '.finder-dialog input'
+  static _CHOSEN = '.finder-browser [aria-selected="true"]'
   static _KEPT = 'Items were copied. Moving between a drive and a bucket keeps the originals.'
 
   /** @type {ServerClient} */
@@ -56,6 +59,7 @@ export default class ActionService {
   startNewFolder(event, drive, folder) {
     this._aim(drive, folder)
     this._openDialog(ActionService._FOLDER_DIALOG, ActionService._NEW_FOLDER_NAME)
+    FocusUtils.selectInto(event, ActionService._NAME_FIELD)
   }
 
   /**
@@ -67,6 +71,7 @@ export default class ActionService {
     this._aim(drive, '')
     this._renaming = this._firstOf(paths)
     this._openDialog(this._renameDialog(), this._lastPart(this._renaming))
+    FocusUtils.selectInto(event, ActionService._NAME_FIELD)
   }
 
   /** @param {Event} event */
@@ -77,13 +82,14 @@ export default class ActionService {
   /** @param {Event | null} event */
   async confirmName(event) {
     const reply = await ReplyUtils.of(() => this._sendName())
-    this._closeWhen(reply)
+    this._closeWhen(reply, event)
   }
 
   /** @param {Event | null} event */
   closeDialog(event) {
     this.dialog = ActionService._CLOSED
     this._waiting = null
+    FocusUtils.into(event, ActionService._CHOSEN)
   }
 
   /**
@@ -162,8 +168,7 @@ export default class ActionService {
    * @param {string[]} paths
    */
   async keyOn(event, drive, folder, paths) {
-    const command = this._commandOf(event)
-    await this._runCommand(command, drive, folder, paths)
+    await this._runCommand(event, drive, folder, paths)
   }
 
   /** @param {Event | null} event */
@@ -276,9 +281,13 @@ export default class ActionService {
   }
 
   /** @param {ServerReply} reply */
-  _closeWhen(reply) {
+  /**
+   * @param {ServerReply} reply
+   * @param {Event | null} event
+   */
+  _closeWhen(reply, event) {
     this.notice = reply.message
-    if (reply.ok) this.dialog = ActionService._CLOSED
+    if (reply.ok) this.closeDialog(event)
   }
 
   /** @param {ServerReply} reply */
@@ -446,21 +455,21 @@ export default class ActionService {
   }
 
   /**
-   * @param {string} command
+   * @param {KeyboardEvent} event
    * @param {string} drive
    * @param {string} folder
    * @param {string[]} paths
    */
-  async _runCommand(command, drive, folder, paths) {
+  async _runCommand(event, drive, folder, paths) {
     const commands = {
-      F2: () => this.startRename(null, drive, paths),
+      F2: () => this.startRename(event, drive, paths),
       Delete: () => this.trash(null, drive, paths),
       'held-backspace': () => this.trash(null, drive, paths),
       'held-c': () => this.copy(null, drive, paths),
       'held-x': () => this.cut(null, drive, paths),
       'held-v': () => this.paste(null, drive, folder),
     }
-    await commands[command]?.()
+    await commands[this._commandOf(event)]?.()
   }
 
   async _loadTrash() {

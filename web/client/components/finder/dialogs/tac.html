@@ -18,7 +18,7 @@
 </logic>
 <logic :if="upload.asking">
   <div class="finder-backdrop">
-    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-upload-title" aria-describedby="finder-upload-text" on:keydown.escape="upload.stopAll()">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-upload-title" aria-describedby="finder-upload-text" on:document:keydown.escape="upload.stopAll()">
       <h2 id="finder-upload-title">{upload.clashName} is already here</h2>
       <p id="finder-upload-text">Choose what to do with the file you are uploading.</p>
       <label class="finder-check"><input type="checkbox" :checked="upload.applyToAll" on:change="upload.toggleApplyToAll()"> Do this for the other files too</label>
@@ -34,7 +34,7 @@
 </logic>
 <logic :if="action.dialog === 'clash'">
   <div class="finder-backdrop">
-    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-clash-title" aria-describedby="finder-clash-text" on:keydown.escape="action.closeDialog()">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-clash-title" aria-describedby="finder-clash-text" on:document:keydown.escape="action.closeDialog()">
       <h2 id="finder-clash-title">Items with these names are already here</h2>
       <p id="finder-clash-text">Choose what to do with {action.clashNames.join(', ')}.</p>
       <div class="finder-dialog-buttons">

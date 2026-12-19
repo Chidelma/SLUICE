@@ -53,6 +53,26 @@ export default class BucketServiceTest {
     Assert.equals(false, buckets.local)
   }
 
+  /** @param {string[]} focused */
+  clickIn(focused) {
+    const element = (place) => ({ focus: () => focused.push(place), select: () => focused.push(`select ${place}`) })
+    return { view: { setTimeout: (work) => work(), document: { querySelector: element } } }
+  }
+
+  async testStartAddFocusesTheForm() {
+    const focused = []
+    const buckets = await this.loaded(true)
+    buckets.startAdd(this.clickIn(focused))
+    Assert.equals(true, focused[0].startsWith('.finder-dialog input'))
+  }
+
+  async testClosingTheFormGivesFocusBack() {
+    const focused = []
+    const buckets = await this.loaded(true)
+    buckets.closeAdd(this.clickIn(focused))
+    Assert.equals('.finder-add[aria-label="Connect a bucket"]', focused[0])
+  }
+
   async testStartAddOpensTheForm() {
     const buckets = await this.loaded(true)
     buckets.startAdd(null)
