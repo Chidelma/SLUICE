@@ -4,6 +4,11 @@
 
 ### Added
 
+- Each release publishes the container image for x86-64 and arm64 as
+  `ghcr.io/chidelma/sluice:<version>` and `:latest`, before the GitHub
+  release is made. The image builds the web page itself, so `docker build`
+  needs nothing but Docker. The K3s example uses the published image, and
+  release pull requests build and start the image on both processor types.
 - The right-click menu always lists every option (Open, Open in new tab,
   Download, New folder, Cut, Copy, Paste, Rename, Move to Trash, Show hidden
   items, Open Trash) and greys out the ones that do not apply. **Paste** is

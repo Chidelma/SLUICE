@@ -39,9 +39,18 @@ described in [docs/architecture.md](docs/architecture.md).
 ## Running in a container
 
 Sluice is made for a server on your own network, such as a home lab. It runs
-as a container image. Build it with `scripts/docker-build.sh` (it builds the
-web page, then the image `sluice:<version>`), or with
-`docker build -t sluice .` after the web page is built in `web/dist/web`.
+as a container image. Each release publishes the image for x86-64 and arm64
+servers as `ghcr.io/chidelma/sluice:<version>` and
+`ghcr.io/chidelma/sluice:latest`:
+
+```sh
+docker pull ghcr.io/chidelma/sluice:latest
+```
+
+To build it yourself, run `scripts/docker-build.sh` (image
+`sluice:<version>`) or `docker build -t sluice .`. The build needs only
+Docker and the network: it builds the pinned KWYCKR version from GitHub,
+then the web page, then the server.
 
 The image runs `sluice-server` as the user `sluice` (id 10001), never as
 root. It listens on port 8080 for the web page and port 9000 for S3 apps. It
@@ -53,7 +62,7 @@ docker run -d --name sluice \
   -v sluice-config:/config \
   -v ~/.aws:/home/sluice/.aws:ro \
   -v /mnt/photos:/drives/photos \
-  sluice:0.1.0
+  ghcr.io/chidelma/sluice:latest
 ```
 
 Then write `/config/server.json` (for example with `docker cp`) and restart
@@ -87,8 +96,11 @@ the container:
 K3s: [deploy/k3s/sluice.yaml](deploy/k3s/sluice.yaml) is an example. It runs
 one pod on the node that has the drives (`hostPath` volumes), keeps
 `server.json` on a small volume, mounts the AWS credentials from a Secret, and
-runs with a read-only root file system and no extra privileges. Replace the
-names in capitals, then `kubectl apply -f deploy/k3s/sluice.yaml`.
+runs with a read-only root file system and no extra privileges. It uses
+`ghcr.io/chidelma/sluice:latest` and fetches it again each time the pod
+starts, so restarting the pod updates Sluice; put a version in place of
+`latest` to stay on one release. Replace the names in capitals, then
+`kubectl apply -f deploy/k3s/sluice.yaml`.
 
 ## Connected buckets in the web page
 

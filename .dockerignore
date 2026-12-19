@@ -2,4 +2,8 @@
 !Cargo.toml
 !Cargo.lock
 !crates/
-!web/dist/web/
+!web/
+web/dist/
+web/node_modules/
+web/.tachyon/
+web/coverage/

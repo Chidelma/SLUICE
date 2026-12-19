@@ -69,8 +69,8 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: first-settings
-          image: sluice:0.1.0
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/chidelma/sluice:latest
+          imagePullPolicy: Always
           command: ["sh", "-c", "test -f /config/server.json || cp /first/server.json /config/server.json"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -82,8 +82,8 @@ spec:
             - { name: first-settings, mountPath: /first, readOnly: true }
       containers:
         - name: sluice
-          image: sluice:0.1.0
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/chidelma/sluice:latest
+          imagePullPolicy: Always
           env:
             - { name: AWS_SHARED_CREDENTIALS_FILE, value: /aws/credentials }
             - { name: AWS_CONFIG_FILE, value: /aws/config }

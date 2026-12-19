@@ -7,12 +7,15 @@ image_name() {
 }
 
 main() {
-  local root
-  root="$(repository_root)"
-  cd "${root}/web"
-  run_step web-bundle "$(kwyckr_bin)" bundle --target web
-  cd "${root}"
-  run_step docker-build docker build --tag "$(image_name):$(release_version)" --tag "$(image_name):latest" .
+  local version
+  version="$(release_version)"
+  cd "$(repository_root)"
+  run_step docker-build docker build \
+    --build-arg "SLUICE_VERSION=${version}" \
+    --build-arg "SLUICE_REVISION=$(git rev-parse HEAD)" \
+    --tag "$(image_name):${version}" \
+    --tag "$(image_name):latest" \
+    .
 }
 
 main "$@"
