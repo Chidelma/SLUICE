@@ -1,8 +1,12 @@
+import { ColumnUtils } from '/shared/utils/ColumnUtils.js'
+import { GroupUtils } from '/shared/utils/GroupUtils.js'
 import { ItemUtils } from '/shared/utils/ItemUtils.js'
+import { RowUtils } from '/shared/utils/RowUtils.js'
 
 @Service
 export default class BrowseService {
   static _CANNOT_OPEN = 'This folder cannot be opened. It may have been moved or deleted.'
+  static _COLUMNS = 'columns'
 
   /** @type {ServerClient} */
   @Needs
@@ -17,6 +21,16 @@ export default class BrowseService {
   driveName = ''
   /** @type {ItemRow[]} */
   rows = []
+  /** @type {ItemGroup[]} */
+  groups = []
+  /** @type {FolderColumn[]} */
+  columns = []
+  /** @type {FolderColumn[]} */
+  _ancestors = []
+  /** @type {FolderView | void} */
+  _folder = undefined
+  /** @type {ViewChoice} */
+  _choice = { mode: 'details', sortKey: 'name', sortUp: true, groupKey: 'none', showHidden: false }
   /** @type {Crumb[]} */
   crumbs = []
   /** @type {ItemRow | null} */
@@ -31,8 +45,6 @@ export default class BrowseService {
   _selectedNames = []
   message = ''
   countText = ''
-  listView = true
-  iconView = false
   canGoBack = false
   canGoForward = false
   /** @type {Place[]} */
@@ -106,16 +118,27 @@ export default class BrowseService {
     this.selectedPaths = ItemUtils.pathsOf(this.path, names)
     this.hasSelection = names.length > 0
     this.rows = ItemUtils.marked(this.rows, names)
+    this.groups = GroupUtils.groupsOf(this.rows, this._choice.groupKey, Date.now() / 1000)
+    this.columns = ColumnUtils.withCurrent(this._ancestors, this.path, this._columnTitle(), this.rows)
   }
 
-  showList() {
-    this.listView = true
-    this.iconView = false
+  /**
+   * @param {Event | null} event
+   * @param {string} columnPath
+   * @param {string} name
+   * @param {boolean} folder
+   */
+  async pickInColumn(event, columnPath, name, folder) {
+    await this._goUnlessHere(ColumnUtils.targetOf(columnPath, name, folder))
+    this._choose(ColumnUtils.filesOf(name, folder))
   }
 
-  showIcons() {
-    this.listView = false
-    this.iconView = true
+  /** @param {ViewChoice} choice */
+  @OnEvent
+  async viewChosen(choice) {
+    this._choice = choice
+    this._arrange()
+    await this._loadColumns()
   }
 
   /** @param {FolderChange} change */
@@ -172,19 +195,54 @@ export default class BrowseService {
 
   async _load() {
     const place = /** @type {Place} */ (this._place)
-    const folder = await this.serverClient.getItems(place.drive, place.path)
-    this.rows = ItemUtils.marked(this._rowsOf(folder), this._selectedNames)
-    this.message = this._messageOf(folder)
+    this._folder = await this.serverClient.getItems(place.drive, place.path)
+    this.message = this._messageOf(this._folder)
+    this._arrange()
+    await this._loadColumns()
+  }
+
+  _arrange() {
+    this.rows = RowUtils.arranged(this._itemsOf(this._folder), this.path, this._choice)
     this.countText = ItemUtils.countText(this.rows.length)
     this._choose(ItemUtils.present(this._selectedNames, this.rows))
   }
 
+  async _loadColumns() {
+    const paths = this._columnPaths()
+    const folders = await Promise.all(paths.map((path) => this.serverClient.getItems(this.driveId, path)))
+    this._ancestors = ColumnUtils.columnsOf(folders, this.path, this._choice, this.driveName)
+    this._choose(this._selectedNames)
+  }
+
+  /** @returns {string[]} */
+  _columnPaths() {
+    return this._choice.mode === BrowseService._COLUMNS ? ColumnUtils.ancestorsOf(this.path) : []
+  }
+
+  /** @returns {string} */
+  _columnTitle() {
+    return [this.driveName, ...this.crumbs.map((crumb) => crumb.name)].at(-1)
+  }
+
+  /** @param {string} target */
+  async _goUnlessHere(target) {
+    await this._goWhenAny(this._placeUnlessHere(target))
+  }
+
+  /**
+   * @param {string} target
+   * @returns {Place | null}
+   */
+  _placeUnlessHere(target) {
+    return target === this.path ? null : ItemUtils.at(this._place, target)
+  }
+
   /**
    * @param {FolderView | void} folder
-   * @returns {ItemRow[]}
+   * @returns {ItemView[]}
    */
-  _rowsOf(folder) {
-    return folder ? ItemUtils.visibleRows(folder.items, folder.path) : []
+  _itemsOf(folder) {
+    return folder ? folder.items : []
   }
 
   /**

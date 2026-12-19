@@ -1,15 +1,7 @@
+import { KindUtils } from '/shared/utils/KindUtils.js'
 import { SizeUtils } from '/shared/utils/SizeUtils.js'
 
 export class ItemUtils {
-  /**
-   * @param {ItemView[]} items
-   * @param {string} folder
-   * @returns {ItemRow[]}
-   */
-  static visibleRows(items, folder) {
-    return items.filter(ItemUtils._shown).map((item) => ItemUtils._rowOf(item, folder))
-  }
-
   /**
    * @param {ItemRow[]} rows
    * @param {string[]} names
@@ -166,14 +158,19 @@ export class ItemUtils {
    * @param {string} parent
    * @returns {ItemRow}
    */
-  static _rowOf(item, parent) {
+  static rowOf(item, parent) {
     const folder = item.kind === 'folder'
+    const kind = KindUtils.of(item.name, folder)
     return {
       name: item.name,
       path: [parent, item.name].filter(Boolean).join(ItemUtils._separator()),
       selected: false,
       folder,
-      kindText: ItemUtils._kindText(folder),
+      kindText: kind.text,
+      icon: kind.icon,
+      iconPath: KindUtils.pathOf(kind.icon),
+      sizeBytes: item.size_bytes,
+      modifiedSeconds: ItemUtils._secondsOf(item),
       sizeText: ItemUtils._sizeText(item, folder),
       modifiedText: ItemUtils._dateText(item.modified_seconds),
     }
@@ -181,10 +178,10 @@ export class ItemUtils {
 
   /**
    * @param {ItemView} item
-   * @returns {boolean}
+   * @returns {number}
    */
-  static _shown(item) {
-    return !item.hidden
+  static _secondsOf(item) {
+    return item.modified_seconds ?? 0
   }
 
   /**
@@ -266,14 +263,6 @@ export class ItemUtils {
    */
   static _countWords(count) {
     return count === 1 ? '1 item' : `${count} items`
-  }
-
-  /**
-   * @param {boolean} folder
-   * @returns {string}
-   */
-  static _kindText(folder) {
-    return folder ? 'Folder' : 'File'
   }
 
   /**

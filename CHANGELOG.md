@@ -19,6 +19,12 @@
   folder for 30 days. A name clash asks for Replace, Keep both or Skip, and
   a replaced item goes to the Trash. Copies and moves run as transfers with
   progress and Cancel.
+- Every Finder and File Explorer view: icons in four sizes, list, details,
+  tiles, content, columns and gallery. Sort by name, date, kind or size
+  (click a column heading in details), group by date, kind or size, and
+  show hidden items, from the Sort and View menus. Files show their kind
+  (for example "PDF document") with a matching coloured icon. The details
+  pane can be hidden.
 
 ### Fixed
 

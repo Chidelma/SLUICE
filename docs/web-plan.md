@@ -118,8 +118,8 @@ Finder and File Explorer together, built from DuVay components:
 | W2 Drives | The sidebar lists the server's drives with kind and free space; shared drives and their bucket names come from the config. |
 | W3 Browse | List and icon views, path bar, back and forward, details panel, live refresh. |
 | W4 File actions | New folder, rename, move, copy, trash and restore, drag and drop, clashes, progress and cancel. |
-| W5 Views | Every Finder and File Explorer view: icons in four sizes, list, details, columns, gallery, tiles and content; sort and group by name, date, kind and size; show or hide hidden files; a preview pane. The toolbar uses icon buttons. |
-| W6 Preview | Preview in the browser: images, video, audio, PDF and text, as a Quick Look window (Space) and in the preview pane; thumbnails for icons and gallery. |
+| W5 Views | Every Finder and File Explorer view: icons in four sizes, list, details, columns, gallery, tiles and content; sort and group by name, date, kind and size; show or hide hidden files; a details pane. The toolbar uses icon buttons. |
+| W6 Preview | Preview in the browser: images, video, audio, PDF and text, as a Quick Look window (Space), in a preview pane and in the gallery and column views; thumbnails for icons. |
 | W7 Transfers | Resumable uploads (also dropped from the desktop), range downloads, folder as zip, Transfers panel. |
 | W8 Search | Name search in a folder tree with filters, streamed results. |
 | W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |

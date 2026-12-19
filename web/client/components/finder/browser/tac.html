@@ -11,47 +11,105 @@
       </div>
     </logic>
     <logic else>
-      <logic :if="browse.rows.length === 0">
+      <logic :if="browse.rows.length === 0 && view.mode !== 'columns'">
         <div class="finder-center">
           <w-empty-state title="This folder is empty" text="There are no files in this folder." icon="□"></w-empty-state>
         </div>
       </logic>
-      <logic else>
-        <logic :if="browse.listView">
-          <table class="finder-list">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col" class="finder-wide">Date modified</th>
-                <th scope="col" class="finder-wide">Kind</th>
-                <th scope="col" class="finder-size">Size</th>
-              </tr>
-            </thead>
-            <tbody>
-              <loop :for="row of browse.rows">
-                <tr tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
-                  <td><span :class="row.folder ? 'finder-glyph finder-glyph-folder' : 'finder-glyph finder-glyph-file'" aria-hidden="true"></span>{row.name}</td>
-                  <td class="finder-wide">{row.modifiedText}</td>
-                  <td class="finder-wide">{row.kindText}</td>
-                  <td class="finder-size">{row.sizeText}</td>
-                </tr>
-              </loop>
-            </tbody>
-          </table>
+    </logic>
+  </logic>
+  <logic :if="view.isGrid && browse.rows.length > 0">
+    <div :class="'finder-grid finder-grid-' + view.mode + ' finder-size-' + view.iconSize">
+      <loop :for="group of browse.groups">
+        <logic :if="group.title !== ''">
+          <h3 class="finder-group">{group.title}<span class="finder-group-count">{group.rows.length}</span></h3>
+        </logic>
+        <ul class="finder-grid-items" role="listbox" aria-multiselectable="true" :aria-label="group.title === '' ? 'Items' : group.title">
+          <loop :for="row of group.rows">
+            <li class="finder-item" role="option" tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+              <w-svg-icon :class="'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>
+              <span class="finder-item-text">
+                <span class="finder-item-name">{row.name}</span>
+                <span class="finder-item-kind">{row.kindText}</span>
+                <span class="finder-item-size">{row.sizeText}</span>
+                <span class="finder-item-date">{row.modifiedText}</span>
+              </span>
+            </li>
+          </loop>
+        </ul>
+      </loop>
+    </div>
+  </logic>
+  <logic :if="view.mode === 'details' && browse.rows.length > 0">
+    <table class="finder-list">
+      <thead>
+        <tr>
+          <th scope="col" :aria-sort="view.sortState.name"><button type="button" class="finder-sort" on:click="view.sortBy('name')">Name</button></th>
+          <th scope="col" class="finder-wide" :aria-sort="view.sortState.modified"><button type="button" class="finder-sort" on:click="view.sortBy('modified')">Date modified</button></th>
+          <th scope="col" class="finder-wide" :aria-sort="view.sortState.kind"><button type="button" class="finder-sort" on:click="view.sortBy('kind')">Kind</button></th>
+          <th scope="col" class="finder-size" :aria-sort="view.sortState.size"><button type="button" class="finder-sort" on:click="view.sortBy('size')">Size</button></th>
+        </tr>
+      </thead>
+      <loop :for="group of browse.groups">
+        <tbody>
+          <logic :if="group.title !== ''">
+            <tr class="finder-group-row"><th colspan="4" scope="rowgroup">{group.title}<span class="finder-group-count">{group.rows.length}</span></th></tr>
+          </logic>
+          <loop :for="row of group.rows">
+            <tr tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
+              <td><w-svg-icon :class="'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>{row.name}</td>
+              <td class="finder-wide">{row.modifiedText}</td>
+              <td class="finder-wide">{row.kindText}</td>
+              <td class="finder-size">{row.sizeText}</td>
+            </tr>
+          </loop>
+        </tbody>
+      </loop>
+    </table>
+  </logic>
+  <logic :if="view.mode === 'columns' && browse.driveId !== '' && browse.message === ''">
+    <div class="finder-columns">
+      <loop :for="column of browse.columns">
+        <ul class="finder-column" role="listbox" :aria-label="column.title">
+          <loop :for="row of column.rows">
+            <li class="finder-item" role="option" tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.pickInColumn(column.path, row.name, row.folder)" on:dblclick="browse.openItem(row.name, row.folder)">
+              <w-svg-icon :class="'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>
+              <span class="finder-column-name">{row.name}</span>
+              <logic :if="row.folder"><span class="finder-column-more" aria-hidden="true">›</span></logic>
+            </li>
+          </loop>
+        </ul>
+      </loop>
+      <logic :if="browse.selected !== null && !browse.selected.folder">
+        <section class="finder-column finder-column-preview" aria-label="Preview">
+          <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          <strong>{browse.selected.name}</strong>
+          <span>{browse.selected.kindText} · {browse.selected.sizeText}</span>
+          <span>{browse.selected.modifiedText}</span>
+        </section>
+      </logic>
+    </div>
+  </logic>
+  <logic :if="view.mode === 'gallery' && browse.rows.length > 0">
+    <div class="finder-gallery">
+      <div class="finder-stage">
+        <logic :if="browse.selected !== null">
+          <w-svg-icon :class="'finder-icon finder-icon-' + browse.selected.icon" :path="browse.selected.iconPath"></w-svg-icon>
+          <strong class="finder-stage-name">{browse.selected.name}</strong>
+          <span class="finder-stage-meta">{browse.selected.kindText}<logic :if="browse.selected.sizeText !== ''"> · {browse.selected.sizeText}</logic></span>
         </logic>
         <logic else>
-          <ul class="finder-icons">
-            <loop :for="row of browse.rows">
-              <li>
-                <button type="button" class="finder-tile" :aria-pressed="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)">
-                  <span :class="row.folder ? 'finder-big finder-glyph-folder' : 'finder-big finder-glyph-file'" aria-hidden="true"></span>
-                  <span class="finder-tile-name">{row.name}</span>
-                </button>
-              </li>
-            </loop>
-          </ul>
+          <p class="finder-stage-meta">Choose an item below to see it here.</p>
         </logic>
-      </logic>
-    </logic>
+      </div>
+      <ul class="finder-strip" role="listbox" aria-label="Items">
+        <loop :for="row of browse.rows">
+          <li class="finder-item" role="option" tabindex="0" :aria-selected="row.selected ? 'true' : 'false'" :draggable="browse.writable ? 'true' : 'false'" on:dragstart="action.dragStart(browse.driveId, browse.selectedPaths, row.path)" on:dragover.prevent="action.allowDrop()" on:drop.prevent="action.drop(browse.driveId, row.folder ? row.path : browse.path)" on:click="browse.select(row.name)" on:dblclick="browse.openItem(row.name, row.folder)" on:keydown="browse.keyOn(row.name, row.folder)" :title="row.name">
+            <w-svg-icon :class="'finder-icon finder-icon-' + row.icon" :path="row.iconPath"></w-svg-icon>
+            <span class="finder-strip-name">{row.name}</span>
+          </li>
+        </loop>
+      </ul>
+    </div>
   </logic>
 </section>

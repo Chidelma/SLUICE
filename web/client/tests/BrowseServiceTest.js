@@ -27,6 +27,32 @@ export default class BrowseServiceTest {
     items: [{ name: 'beach.jpg', kind: 'file', size_bytes: 2000000, modified_seconds: 0, hidden: false }],
   }
 
+  static FILES = {
+    path: '',
+    truncated: false,
+    items: [
+      { name: 'a.jpg', kind: 'file', size_bytes: 500000, modified_seconds: 0, hidden: false },
+      { name: 'b.txt', kind: 'file', size_bytes: 10, modified_seconds: 0, hidden: false },
+      { name: 'c.mov', kind: 'file', size_bytes: 5000000, modified_seconds: 0, hidden: false },
+    ],
+  }
+  static NUMBERED = {
+    path: '',
+    truncated: false,
+    items: [
+      { name: 'file 10', kind: 'file', size_bytes: 1, modified_seconds: 0, hidden: false },
+      { name: 'file 2', kind: 'file', size_bytes: 1, modified_seconds: 0, hidden: false },
+    ],
+  }
+  static DATED = {
+    path: '',
+    truncated: false,
+    items: [
+      { name: 'new.txt', kind: 'file', size_bytes: 1, modified_seconds: Math.floor(Date.now() / 1000), hidden: false },
+      { name: 'old.txt', kind: 'file', size_bytes: 1, modified_seconds: 0, hidden: false },
+    ],
+  }
+
   async opened() {
     this.serverClient = { getItems: async (drive, path) => (path === 'Photos' ? BrowseServiceTest.PHOTOS : BrowseServiceTest.TOP) }
     this.folderClient = {}
@@ -34,6 +60,16 @@ export default class BrowseServiceTest {
     this.applicationEventPublisher = { publishEvent: (name, watch) => this.watches.push(`${name} ${watch.path}`) }
     const browse = this.construct(BrowseService)
     await browse.openDrive(null, 'a1', 'Photos drive', true)
+    return browse
+  }
+
+  /** @param {FolderView} listing */
+  async openedWith(listing) {
+    this.serverClient = { getItems: async () => listing }
+    this.folderClient = {}
+    this.applicationEventPublisher = { publishEvent: () => true }
+    const browse = this.construct(BrowseService)
+    await browse.openDrive(null, 'a1', 'Files', true)
     return browse
   }
 
@@ -85,7 +121,7 @@ export default class BrowseServiceTest {
   async testOpenSelectsItem() {
     const browse = await this.opened()
     await browse.openItem(null, 'notes.txt', false)
-    Assert.equals('File', browse.selected.kindText)
+    Assert.equals('Plain text', browse.selected.kindText)
   }
 
   async testRowsKnowTheirPath() {
@@ -176,17 +212,106 @@ export default class BrowseServiceTest {
     Assert.equals(2, browse.rows.length)
   }
 
-  async testIconView() {
-    const browse = await this.opened()
-    browse.showIcons()
-    Assert.equals(false, browse.listView)
+  /**
+   * @param {Partial<ViewChoice>} change
+   * @returns {ViewChoice}
+   */
+  choice(change) {
+    return { mode: 'details', sortKey: 'name', sortUp: true, groupKey: 'none', showHidden: false, ...change }
   }
 
-  async testListViewAgain() {
+  async testHiddenItemsCanBeShown() {
     const browse = await this.opened()
-    browse.showIcons()
-    browse.showList()
-    Assert.equals(true, browse.listView)
+    await browse.viewChosen(this.choice({ showHidden: true }))
+    Assert.equals(3, browse.rows.length)
+  }
+
+  async testFoldersStayFirstWhenSortedDown() {
+    const browse = await this.opened()
+    await browse.viewChosen(this.choice({ sortUp: false }))
+    Assert.equals('Photos', browse.rows[0].name)
+  }
+
+  async testSortsBySize() {
+    const browse = await this.openedWith(BrowseServiceTest.FILES)
+    await browse.viewChosen(this.choice({ sortKey: 'size' }))
+    Assert.equals('b.txt,a.jpg,c.mov', browse.rows.map((row) => row.name).join())
+  }
+
+  async testSortsBySizeDown() {
+    const browse = await this.openedWith(BrowseServiceTest.FILES)
+    await browse.viewChosen(this.choice({ sortKey: 'size', sortUp: false }))
+    Assert.equals('c.mov,a.jpg,b.txt', browse.rows.map((row) => row.name).join())
+  }
+
+  async testNamesSortLikeNumbers() {
+    const browse = await this.openedWith(BrowseServiceTest.NUMBERED)
+    Assert.equals('file 2,file 10', browse.rows.map((row) => row.name).join())
+  }
+
+  async testKnowsFileKinds() {
+    Assert.equals('JPEG image', (await this.inPhotos()).rows[0].kindText)
+  }
+
+  async testSortsByKind() {
+    const browse = await this.openedWith(BrowseServiceTest.FILES)
+    await browse.viewChosen(this.choice({ sortKey: 'kind' }))
+    Assert.equals('JPEG image,Plain text,QuickTime movie', browse.rows.map((row) => row.kindText).join())
+  }
+
+  async testNoGroupsGiveOneGroup() {
+    Assert.equals(1, (await this.opened()).groups.length)
+  }
+
+  async testGroupsByKind() {
+    const browse = await this.opened()
+    await browse.viewChosen(this.choice({ groupKey: 'kind' }))
+    Assert.equals('Folder,Plain text', browse.groups.map((group) => group.title).join())
+  }
+
+  async testGroupsBySize() {
+    const browse = await this.openedWith(BrowseServiceTest.FILES)
+    await browse.viewChosen(this.choice({ groupKey: 'size' }))
+    Assert.equals('Tiny (under 16 KB),Small (under 1 MB),Medium (under 128 MB)', browse.groups.map((group) => group.title).join())
+  }
+
+  async testGroupsByDate() {
+    const browse = await this.openedWith(BrowseServiceTest.DATED)
+    await browse.viewChosen(this.choice({ groupKey: 'modified' }))
+    Assert.equals('Today,Older', browse.groups.map((group) => group.title).join())
+  }
+
+  async testColumnsShowEveryFolderOnThePath() {
+    const browse = await this.inPhotos()
+    await browse.viewChosen(this.choice({ mode: 'columns' }))
+    Assert.equals('Photos drive,Photos', browse.columns.map((column) => column.title).join())
+  }
+
+  async testColumnsMarkTheOpenFolder() {
+    const browse = await this.inPhotos()
+    await browse.viewChosen(this.choice({ mode: 'columns' }))
+    Assert.equals(true, browse.columns[0].rows[0].selected)
+  }
+
+  async testColumnFolderOpens() {
+    const browse = await this.opened()
+    await browse.viewChosen(this.choice({ mode: 'columns' }))
+    await browse.pickInColumn(null, '', 'Photos', true)
+    Assert.equals('Photos', browse.path)
+  }
+
+  async testColumnFileIsChosen() {
+    const browse = await this.inPhotos()
+    await browse.viewChosen(this.choice({ mode: 'columns' }))
+    await browse.pickInColumn(null, 'Photos', 'beach.jpg', false)
+    Assert.equals('Photos/beach.jpg', browse.selectedPaths.join())
+  }
+
+  async testColumnFileInParentGoesBack() {
+    const browse = await this.inPhotos()
+    await browse.viewChosen(this.choice({ mode: 'columns' }))
+    await browse.pickInColumn(null, '', 'notes.txt', false)
+    Assert.equals('', browse.path)
   }
 
   async testChangeReloads() {
