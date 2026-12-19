@@ -14,11 +14,10 @@ controlled, visible channel between your files and your buckets.
 ## Status
 
 Sluice is a web server, `sluice-server`. The web page, the S3 API, connected
-buckets and mirrors are built. No release has been published yet. Packages
-that install the server as a service can be built (see **Installing as a
-service**). The plan and its slices are in
-[docs/web-plan.md](docs/web-plan.md); the parts are described in
-[docs/architecture.md](docs/architecture.md).
+buckets and mirrors are built. No release has been published yet. It runs in
+a container, on Docker or K3s (see **Running in a container**). The plan and
+its slices are in [docs/web-plan.md](docs/web-plan.md); the parts are
+described in [docs/architecture.md](docs/architecture.md).
 
 ## Using Sluice
 
@@ -34,89 +33,117 @@ service**). The plan and its slices are in
 3. S3 apps and tools reach each shared drive as a bucket at the S3 address
    the server prints (see **Using the web server with S3 apps**).
 
-## Installing as a service
+## Running in a container
 
-Each system has a package that installs `sluice-server` as a service that
-starts when the computer starts, before anyone signs in. It runs under its
-own account, never as root or as a person's account. The settings are in
-`server.json` in the service's settings folder; edit it to list the drives to
-share and the address to listen on (see **Building**), then restart the
-service.
+Sluice is made for a server on your own network, such as a home lab. It runs
+as a container image. Build it with `scripts/docker-build.sh` (it builds the
+web page, then the image `sluice:<version>`), or with
+`docker build -t sluice .` after the web page is built in `web/dist/web`.
 
-| System | Build | Install | Account | Settings folder | Restart |
-|---|---|---|---|---|---|
-| Linux (Debian, Ubuntu) | `scripts/package-linux.sh` | `sudo apt install ./sluice_<version>_<arch>.deb` | `sluice` | `/var/lib/sluice` | `sudo systemctl restart sluice` |
-| Windows | `scripts/package-windows.ps1` | unzip, then run `install.ps1` in an administrator PowerShell | `NT SERVICE\Sluice` | `C:\ProgramData\Sluice` | `Restart-Service Sluice` |
-| macOS | `scripts/package-macos.sh` | open `sluice-<version>-macos-<arch>.pkg` | `_sluice` (hidden) | `/Library/Application Support/Sluice` | `sudo launchctl kickstart -k system/io.github.chidelma.sluice` |
+The image runs `sluice-server` as the user `sluice` (id 10001), never as
+root. It listens on port 8080 for the web page and port 9000 for S3 apps. It
+reads its settings from `/config/server.json` and writes them there.
 
-Each build script needs the web page first (`scripts/gates-web.sh` builds it
-in `web/dist/web`, or set `SLUICE_WEB`). The settings folder is readable only
-by the service's account and administrators.
+```sh
+docker run -d --name sluice \
+  -p 8080:8080 -p 9000:9000 \
+  -v sluice-config:/config \
+  -v ~/.aws:/home/sluice/.aws:ro \
+  -v /mnt/photos:/drives/photos \
+  sluice:0.1.0
+```
 
-The service's account must be able to read each shared drive, and write to a
-read-write one:
+Then write `/config/server.json` (for example with `docker cp`) and restart
+the container:
 
-- Linux: give the `sluice` group access, for example
-  `sudo setfacl -R -m g:sluice:rwX /srv/photos` (and
-  `-d -m g:sluice:rwX` so new files get it too).
-- Windows: give `NT SERVICE\Sluice` access in the folder's Security tab, or
-  `icacls D:\ /grant "NT SERVICE\Sluice:(OI)(CI)M"`. Drives formatted exFAT
-  or FAT have no permissions, so they work as they are.
-- macOS: external drives ignore file owners by default, so they work as they
-  are. macOS still asks before a background program reads a removable
-  drive: allow `/usr/local/sluice/sluice-server` in System Settings >
-  Privacy & Security > Full Disk Access. The package is not signed yet, so
-  macOS asks again after each update, and opening the package needs
-  right-click > Open the first time.
+```json
+{
+  "shared_drives": [
+    { "path": "/drives/photos", "bucket": "photos", "access": "read-write" }
+  ],
+  "hosts": ["sluice.home.example", "192.168.1.10"],
+  "admin_from": ["192.168.1.20"]
+}
+```
 
-To remove it: `sudo apt remove sluice` (`purge` also removes the settings
-and the account), `uninstall.ps1` in the program folder (`-RemoveSettings`
-also removes the settings), or `sudo /usr/local/sluice/uninstall.sh`
-(`--remove-settings` also removes the settings and the account). Logs:
-`journalctl -u sluice`, `C:\ProgramData\Sluice\server.log` (failures only), or
-`/Library/Logs/Sluice/server.log`.
+- Mount each drive to share into the container, and list it in
+  `shared_drives` by its path inside the container. The user `sluice` (id
+  10001) must be able to read it, and write to a read-write drive.
+- `hosts` lists the names and addresses you type in the browser to reach
+  Sluice. Sluice refuses other names, which protects it from DNS rebinding.
+- `admin_from` lists the addresses or networks (such as `192.168.1.0/24`)
+  whose browsers may change settings: connect and disconnect buckets, and
+  start, pause, stop or restore mirrors. Everyone else can still browse and
+  copy. A browser on the server itself always may. Sluice does not start when
+  an entry is not an address or a network.
+- Inside the container, Sluice listens on every address (`0.0.0.0`). Outside
+  a container it still refuses a public address. Keep Sluice on your own
+  network or VPN: it has no sign-in page.
+- The container stops cleanly on `docker stop`.
+
+K3s: [deploy/k3s/sluice.yaml](deploy/k3s/sluice.yaml) is an example. It runs
+one pod on the node that has the drives (`hostPath` volumes), keeps
+`server.json` on a small volume, mounts the AWS credentials from a Secret, and
+runs with a read-only root file system and no extra privileges. Replace the
+names in capitals, then `kubectl apply -f deploy/k3s/sluice.yaml`.
 
 ## Connected buckets in the web page
 
 The web page can also show buckets from other S3 services (AWS S3, MinIO,
-RustFS, Backblaze B2 and others) next to the drives.
+RustFS, Backblaze B2 and others) next to the drives. Sluice never asks for
+an access key or a secret key: it uses the AWS profiles already set up on
+the server, as the AWS command line and the AWS SDKs do.
 
-1. Open the web page on the server computer itself (for example
-   `http://127.0.0.1:8080`). Only the server computer can connect or
-   disconnect buckets; other computers can open and copy.
-2. Choose **+** next to **Connected buckets**, enter a name, the endpoint,
-   the bucket, the region and an access key, and choose **Connect**. Sluice
-   checks the keys and creates the bucket if it does not exist.
+1. On the server, put the keys in the AWS credentials file,
+   `~/.aws/credentials` of the account that runs Sluice
+   (`/home/sluice/.aws/credentials` in the container). Another place can be
+   given with `AWS_SHARED_CREDENTIALS_FILE`; `AWS_CONFIG_FILE` names the
+   config file. Each profile is one section:
+
+   ```ini
+   [default]
+   aws_access_key_id = YOUR_ACCESS_KEY_ID
+   aws_secret_access_key = YOUR_SECRET_ACCESS_KEY
+
+   [backups]
+   aws_access_key_id = ...
+   aws_secret_access_key = ...
+   ```
+
+2. Open the web page from the server itself or from an address in
+   `admin_from`. Choose **+** next to **Connected buckets**, enter a name,
+   the endpoint, the bucket and the region, pick the AWS profile, and choose
+   **Connect**. Sluice checks the keys and creates the bucket if it does not
+   exist. When the server has no profiles yet, the form says what to add and
+   where; add them, then choose **Check again**.
 3. Open the bucket in the sidebar. Choose items on a drive and **Copy**, then
    open the bucket (or a folder in it) and **Paste**. It works the other way
    too. Each copy runs as a transfer, shown under **Transfers**.
 
 Notes:
 
-- The secret key is kept in `secrets.json`, next to `server.json`.
-  `server.json` keeps the other settings in `connected_buckets`. On macOS and
-  Linux, Sluice makes `secrets.json` readable only by the account the server
-  runs as (mode 600), and a new settings folder readable only by that account
-  (mode 700). On Windows the file is in that account's own profile folder,
-  which other users cannot read. An administrator of the server computer can
-  still read it.
+- `server.json` keeps each bucket in `connected_buckets` with the name of its
+  profile, never the keys. The page shows only profile names. Sluice reads
+  the keys each time it connects, so a changed key works without a restart.
+- When a profile is removed from the credentials file, the bucket and its
+  mirror show an error that names the profile to add back.
 - Copy and Paste between a drive and a bucket always copy. **Cut** and
   **Paste** keep the originals too, and Sluice says so.
 - A replaced file on a drive goes to the drive's Trash. A replaced object in
   a bucket is overwritten and cannot be restored by Sluice.
 - In a bucket you can open, preview, download and copy. Rename, delete, new
   folder, upload, search and folder zips work on drives only for now.
-- "Only the server computer" means requests from a loopback address. If you
-  put a proxy on the server computer in front of Sluice, everyone who
-  reaches Sluice through that proxy counts as the server computer.
+- "The server itself" means requests from a loopback address. If you put a
+  proxy on the server in front of Sluice, everyone who reaches Sluice through
+  that proxy counts as the server.
 
 ## Mirrors in the web page
 
 A mirror keeps a copy of a shared drive in a connected bucket. One drive goes
 to one bucket, and the bucket must be empty the first time.
 
-1. Open the web page on the server computer itself and connect an empty
-   bucket (see above).
+1. Open the web page from the server itself or from an address in
+   `admin_from`, and connect an empty bucket (see above).
 2. Choose **+** next to **Mirrors**, pick the drive and the bucket, and choose
    **Start mirror**. Sluice copies every file, then watches the drive and
    copies each change. It also checks the whole drive every few minutes.
@@ -148,10 +175,10 @@ Notes:
   restore that stops can be started again and goes on where it stopped.
 - A bucket that holds a mirror cannot be disconnected, and Paste into it is
   refused: copy to the drive instead.
-- Only the server computer can start, pause, stop or restore a mirror.
-- The mirror keeps its own copy of the bucket's secret key in
-  `secrets.json`. Mirror state lives in `server-mirrors/` next to
-  `server.json`.
+- Only the server itself, or an address in `admin_from`, can start, pause,
+  stop or restore a mirror.
+- The mirror uses the bucket's AWS profile. Mirror state lives in
+  `server-mirrors/` next to `server.json`.
 
 ## Using the web server with S3 apps
 
@@ -247,8 +274,8 @@ Sluice settings folder (`--config` names another file):
 `access` is `read-only` or `read-write`. The server refuses to start when
 the file is not valid or a bucket name breaks the S3 naming rules.
 
-Three more settings choose where the server listens, so an installed
-service needs no command-line options:
+Three more settings choose where the server listens, so it needs no
+command-line options:
 
 ```json
 {
@@ -261,7 +288,9 @@ service needs no command-line options:
 Without them the server listens on 127.0.0.1:8080 and 127.0.0.1:9000, so
 only this computer can open it. `--listen` and `--s3-listen` win over the
 file, and `--host` adds to `hosts`. The server refuses a public address: use
-a loopback, private network or VPN address.
+a loopback, private network or VPN address (in the container image,
+`SLUICE_IN_CONTAINER=1` also allows `0.0.0.0` and `[::]`). `admin_from` is
+described in **Running in a container**; it works the same outside one.
 
 ## License
 

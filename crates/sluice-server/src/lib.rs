@@ -1,4 +1,5 @@
 mod address_rule;
+mod admin_network;
 mod aws_chunked_reader;
 mod blocking_work;
 mod browse_error;
@@ -103,6 +104,7 @@ mod zip_routes;
 mod zip_time;
 
 pub use address_rule::AddressRule;
+pub use admin_network::AdminNetwork;
 pub use aws_chunked_reader::AwsChunkedReader;
 pub use blocking_work::BlockingWork;
 pub use browse_error::BrowseError;

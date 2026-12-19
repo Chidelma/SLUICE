@@ -4,14 +4,23 @@
 
 ### Added
 
-- Packages that install the server as a service that starts at boot under
-  its own account: a `.deb` with a systemd service (account `sluice`), a
-  Windows zip whose `install.ps1` registers the service `Sluice` (account
-  `NT SERVICE\Sluice`), and a macOS `.pkg` with a LaunchDaemon (account
-  `_sluice`). The packages are not signed yet.
+- A container image (`Dockerfile`, built by `scripts/docker-build.sh`) that
+  runs the server as the user `sluice`, and a K3s example in
+  `deploy/k3s/sluice.yaml`. Inside the image the server listens on every
+  address and stops cleanly on `docker stop`.
+- `admin_from` in `server.json`: the addresses or networks whose browsers may
+  connect buckets and start or stop mirrors, besides the server itself.
+- Connected buckets and mirrors use an AWS profile from the server's
+  `~/.aws/credentials`. The connect form lists the profiles, never the keys,
+  and says what to add when the server has none.
+- Clicking a drive that is not shared shows how to share it, with the lines
+  to add to `server.json`.
+- Every column of the list and search tables, the column view and the
+  sidebar can be made wider or narrower with the mouse, touch or the arrow
+  keys; a double-click on the edge resets it.
 - `listen`, `s3_listen` and `hosts` in `server.json` choose where the server
-  listens, so an installed service needs no command-line options. The
-  command-line options still win.
+  listens, so it needs no command-line options. The command-line options
+  still win.
 - A sidebar button at the start of the toolbar hides and shows the side menu,
   so the files can use the whole width.
 - A phone layout for the web page: the drive list shows first, opening a
@@ -119,12 +128,13 @@
 
 ### Changed
 
-- The server keeps the secret keys of connected buckets and mirrors in
-  `secrets.json` next to `server.json`, readable only by the account the
-  server runs as, instead of the system secret store. A Mac no longer asks
-  for Keychain access after an update, and a Linux server without a desktop
-  can connect buckets. Buckets connected before this change must be
+- Sluice no longer keeps any secret key. Connected buckets and mirrors
+  name an AWS profile from the server's AWS credentials file instead of the
+  system secret store. Buckets connected before this change must be
   connected again.
+- The server is shipped as a container image instead of a `.deb`, a Windows
+  zip and a macOS `.pkg`, and the `--service` option is gone. It is made to
+  run on a home server or in K3s.
 
 - Sluice is now a web server with a Finder-style web page. The native apps
   (the macOS menu bar app and the Windows and Linux tray apps), their

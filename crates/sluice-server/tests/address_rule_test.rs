@@ -76,3 +76,27 @@ fn refusal_names_the_address() {
     let error = AddressRule::check("8.8.4.4".parse().unwrap()).unwrap_err();
     assert!(error.to_string().contains("8.8.4.4"));
 }
+
+fn allowed_in_container(address: &str) -> bool {
+    AddressRule::check_in_container(address.parse::<IpAddr>().unwrap()).is_ok()
+}
+
+#[test]
+fn a_container_may_listen_on_every_version_four_address() {
+    assert!(allowed_in_container("0.0.0.0"));
+}
+
+#[test]
+fn a_container_may_listen_on_every_version_six_address() {
+    assert!(allowed_in_container("::"));
+}
+
+#[test]
+fn a_container_may_still_use_a_private_address() {
+    assert!(allowed_in_container("192.168.1.10"));
+}
+
+#[test]
+fn a_container_may_not_use_a_public_address() {
+    assert!(!allowed_in_container("8.8.4.4"));
+}

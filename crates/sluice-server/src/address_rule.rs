@@ -16,6 +16,13 @@ impl AddressRule {
             .ok_or(ServerError::PublicAddress(address))
     }
 
+    pub fn check_in_container(address: IpAddr) -> Result<(), ServerError> {
+        [Self::is_allowed(address), address.is_unspecified()]
+            .contains(&true)
+            .then_some(())
+            .ok_or(ServerError::PublicAddress(address))
+    }
+
     fn is_allowed(address: IpAddr) -> bool {
         match address {
             IpAddr::V4(version_four) => Self::allows_version_four(version_four),

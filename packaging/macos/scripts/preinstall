@@ -1,3 +1,0 @@
-#!/bin/sh
-launchctl bootout system/io.github.chidelma.sluice 2> /dev/null || true
-exit 0

@@ -37,7 +37,7 @@
 - A lost or missing sync record never causes a delete.
 - Every path is a valid relative path before it touches the disk or the
   bucket.
-- Credentials live only in `secrets.json` next to `server.json`, readable
-  only by the account the server runs as; never in `server.json`, a record
-  or a log.
+- Credentials live only in the server's AWS credentials file
+  (`~/.aws/credentials` or `AWS_SHARED_CREDENTIALS_FILE`); Sluice stores
+  only profile names and never shows or logs a key.
 - An unknown record format is refused.

@@ -34,6 +34,7 @@ fn router(root: &Path, access: DriveAccess) -> axum::Router {
         listen: None,
         s3_listen: None,
         hosts: Vec::new(),
+        admin_from: Vec::new(),
         connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: root.to_path_buf(),

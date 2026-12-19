@@ -176,22 +176,28 @@ Each layer depends only on the layers below it.
 | Remote | `crates/sluice-s3` | Rust | Lists, reads, writes and deletes objects on any S3-compatible service. |
 | Local | `crates/sluice-local` | Rust | Scans a drive, applies ignore rules, watches for changes. |
 | Test server | `crates/sluice-test-server` | Rust | Runs `s3s-fs` as an S3 server on 127.0.0.1 for tests. Never shipped. |
-| Service | `crates/sluice-service` | Rust | Pair settings, secret keys, drive ids and bucket claims, drive watching, a worker per pair, and each pair's status. |
+| Service | `crates/sluice-service` | Rust | Pair settings with their AWS profile, drive ids and bucket claims, drive watching, a worker per pair, and each pair's status. |
 | Engine | `crates/sluice-engine` | Rust | Runs sync passes: scan, list, decide, upload or move to the deleted area with a limit on parallel work, update the record, empty old days. |
 | Files | `crates/sluice-files` | Rust | File actions on a shared drive: names, the drive's Trash, safe writes. |
 | Volumes | `crates/sluice-volumes` | Rust | Lists the drives of the computer with their kind and free space. |
 | Server | `crates/sluice-server` | Rust (axum) | The web API, the S3 API for shared drives, connected buckets, copies between drives and buckets, and mirrors (it runs the service in `server-mirrors/`). |
 | Web page | `web/` | KWYCKR, DuVay web components | The Finder-style page in the browser. |
-| Packages | `packaging/` | systemd, Windows service manager, launchd | Install the server as a service that starts at boot under its own account (`sluice`, `NT SERVICE\Sluice`, `_sluice`), built by `scripts/package-<system>`. On Windows the service manager starts `sluice-server --service` (`ServiceHost`); a `StopSignal` stops both listeners on every system. |
+| Container | `Dockerfile`, `deploy/k3s/` | Docker, K3s | The image runs `sluice-server` as the user `sluice` (10001) with `SLUICE_IN_CONTAINER=1`, which lets it listen on `0.0.0.0`; `deploy/k3s/sluice.yaml` is an example for one node. SIGTERM or Ctrl-C trips a `StopSignal` that stops both listeners. |
 
-Credentials live in `secrets.json` in the Sluice settings folder, next to
-`server.json` (`SecretFile`, written in one rename by `PrivateFile`: mode 600
-for the file and 700 for a new folder on macOS and Linux; on Windows the
-folder is in the service account's own profile). They are never in the
-record, in `server.json` or in a log, and an error about the file never
-quotes its text. The system secret stores were dropped in W13: a background
-service on a Mac loses Keychain access after each unsigned update, and Linux
-servers often have no Secret Service (owner's decision, 2026-12-19).
+Credentials are never stored by Sluice. Each connected bucket and each mirror
+names an AWS profile, and `AwsFiles` (in `sluice-s3`) reads the server's AWS
+credentials and config files (`~/.aws/credentials`, `~/.aws/config`, or
+`AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE`) each time it connects,
+through the AWS SDK's profile provider. The page sees profile names only. A
+missing profile is an error that names the section to add. W14 replaced the
+`secrets.json` of W13 (owner's request, 2026-12-19): apps that use the S3 SDK
+already keep their keys there.
+
+Who may change settings: a browser on the server itself (a loopback
+address), or one whose address is in `admin_from` in `server.json`
+(addresses or networks, `AdminNetwork`). In a container no browser is on the
+server, so `admin_from` is how the owner keeps settings to their own
+computers (owner's choice, 2026-12-19).
 
 ## Slices
 
@@ -452,5 +458,5 @@ Cloud Files on Windows), client-side encryption, Android and iOS.
   bucket; a full drive shows up as failed files.
 - A file that Windows marks as temporary or system after it was uploaded is
   moved to the deleted area, because the bucket side cannot see that mark.
-- Signing the server packages (W13). Bucket secret keys are in a protected
-  file since W13, so an unsigned update no longer loses them.
+- Signing the container image, and the first release (both need the owner's
+  yes).

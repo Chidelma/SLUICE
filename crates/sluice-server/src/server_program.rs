@@ -1,3 +1,5 @@
+use std::env;
+use std::net::IpAddr;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::ExitCode;
@@ -19,6 +21,8 @@ use crate::{
 pub struct ServerProgram;
 
 impl ServerProgram {
+    const CONTAINER_VARIABLE: &'static str = "SLUICE_IN_CONTAINER";
+
     pub fn run() -> ExitCode {
         let line = CommandLine::parse();
         Self::exit_code(Self::start(line))
@@ -28,8 +32,8 @@ impl ServerProgram {
         let config_path = line.config.clone().unwrap_or_else(ConfigFile::usual_path);
         let config = ConfigFile::load(&config_path)?;
         let options = ServerOptions::chosen(line, &config, config_path.clone());
-        AddressRule::check(options.listen.ip())?;
-        AddressRule::check(options.s3_listen.ip())?;
+        Self::check_address(options.listen.ip())?;
+        Self::check_address(options.s3_listen.ip())?;
         let aws = AwsFiles::usual();
         let buckets = BucketBoard::new(
             Some(config_path.clone()),
@@ -42,6 +46,13 @@ impl ServerProgram {
         std::thread::spawn(move || Self::open_mirrors(&config_path, aws, &slot));
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         runtime.block_on(Self::serve_web(options, state, stop))
+    }
+
+    fn check_address(address: IpAddr) -> Result<(), ServerError> {
+        match env::var_os(Self::CONTAINER_VARIABLE).is_some() {
+            true => AddressRule::check_in_container(address),
+            false => AddressRule::check(address),
+        }
     }
 
     fn start(line: CommandLine) -> Result<(), ServerError> {

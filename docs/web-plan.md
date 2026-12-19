@@ -57,7 +57,7 @@ Connection and bucket creation.
 | State | Where |
 |---|---|
 | Shared drives (read-only or read-write), bucket names, connected buckets, ports, allowed host names | `server.json` in the Sluice settings folder (`--config` names another file). |
-| Secrets of connected buckets and mirrors | `secrets.json` next to `server.json`, readable only by the server's account (owner's decision in W13, 2026-12-19). |
+| Keys of connected buckets and mirrors | Not stored by Sluice: the server's AWS credentials file; `server.json` keeps only the profile name (owner's request in W14, 2026-12-19). |
 | Drive identity | `.sluice-drive` at the drive's root (as today). |
 | S3 ETag and user metadata | Extended attributes of the file; the content type comes from the extension. |
 | Unfinished multipart uploads | `.sluice/multipart/` on the same drive, so the last step is a rename. |
@@ -138,6 +138,7 @@ page files only.
 | W11 Connected buckets | Add, browse and copy between a drive and a connected bucket. Done: connect and disconnect only from the server computer; the secret key in the system's secret store; copy and paste in both directions with clash choices; buckets are read-only otherwise; tested against rclone's S3 server. |
 | W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. Done in the web app: start, live state, Check now, pause, stop, allow deletes, use this drive, restore; tested against rclone's S3 server. The native apps, their bridge, updater, packages and CI jobs are removed (the owner's yes, 2026-12-19). |
 | W13 Polish and packaging | Right-click menus, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. Done: right-click menus (also Shift+F10 and the Menu key), tabs with their own history, keyboard focus in dialogs, a phone layout (one pane at a time, bottom-sheet menus, 44-pixel touch targets), a button that hides the sidebar; secret keys in a protected `secrets.json` (owner's choice, 2026-12-19); `listen`, `s3_listen` and `hosts` in `server.json`; packages that start the server at boot under its own account (owner's choice): `.deb` with systemd, Windows zip with `install.ps1` and the service `Sluice` (`--service`), macOS `.pkg` with a LaunchDaemon; the Linux and Windows packages are installed, run, stopped and removed in the lanes. Left: signing the packages and the first release, both need the owner's yes. |
+| W14 Server ready | AWS profiles instead of stored keys, a clear answer when an unshared drive is clicked, a container image instead of packages, resizable columns. Done: buckets and mirrors name an AWS profile from the server's `~/.aws/credentials` (the form lists profiles and explains what to add when there are none); clicking an unshared drive shows how to share it in `server.json`; the `.deb`, Windows zip and `.pkg` replaced by a `Dockerfile` and a K3s example; `admin_from` in `server.json` names the addresses that may change settings (owner's choice); every column of the list and search tables, the column view and the sidebar can be resized with the mouse, touch or arrow keys (double-click resets). Left: the first release, with the owner's yes. |
 
 Not in the first version: storage spread over several disks, object
 versions, policy files, `bucket.host` addresses, mounting new network

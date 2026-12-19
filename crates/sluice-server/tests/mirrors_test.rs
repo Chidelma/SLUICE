@@ -49,6 +49,7 @@ impl Fixture {
             listen: None,
             s3_listen: None,
             hosts: Vec::new(),
+            admin_from: Vec::new(),
             connected_buckets: Vec::new(),
             shared_drives: vec![SharedDrive {
                 path: drive.path().to_path_buf(),
@@ -367,6 +368,7 @@ async fn mirrors_that_are_still_opening_say_so() {
             listen: None,
             s3_listen: None,
             hosts: Vec::new(),
+            admin_from: Vec::new(),
             connected_buckets: Vec::new(),
             shared_drives: Vec::new(),
         }),

@@ -1,5 +1,5 @@
 ### Install
 
-Sluice is a web server, `sluice-server`. Build it from source as the README's **Building** section says, then open the web page it prints. Packages that install it as a service on macOS, Windows and Linux come in a later release.
+Sluice is a web server, `sluice-server`, made to run in a container on a home server or in K3s. Build the image with `scripts/docker-build.sh`, then run it as the README's **Running in a container** section says. `deploy/k3s/sluice.yaml` is an example for K3s.
 
-The server keeps bucket secret keys in the system's secret store: Keychain on macOS, Credential Manager on Windows, and the Secret Service (GNOME Keyring or KWallet) on Linux.
+Sluice stores no secret keys. Connected buckets and mirrors use an AWS profile from the server's `~/.aws/credentials` file, the same file the AWS command line and SDKs use.

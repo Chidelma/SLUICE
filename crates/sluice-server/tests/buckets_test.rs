@@ -10,8 +10,8 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sluice_s3::AwsFiles;
 use sluice_server::{
-    BucketBoard, ConfigFile, DriveAccess, DriveCatalog, DriveKey, ServerConfig, ServerOptions,
-    ServerState, SharedDrive, VolumeSource, WebApp,
+    AdminNetwork, BucketBoard, ConfigFile, DriveAccess, DriveCatalog, DriveKey, ServerConfig,
+    ServerOptions, ServerState, SharedDrive, VolumeSource, WebApp,
 };
 use sluice_test_server::TestServer;
 use tempfile::TempDir;
@@ -36,6 +36,10 @@ const OTHER: &str = "192.168.1.5:50000";
 
 impl Fixture {
     async fn new() -> Self {
+        Self::with_admins(Vec::new()).await
+    }
+
+    async fn with_admins(admin_from: Vec<AdminNetwork>) -> Self {
         let drive = TempDir::new().unwrap();
         fs::create_dir_all(drive.path().join("Photos").join("Beach")).unwrap();
         fs::write(drive.path().join("Photos").join("a.jpg"), "aaa").unwrap();
@@ -52,6 +56,7 @@ impl Fixture {
             listen: None,
             s3_listen: None,
             hosts: Vec::new(),
+            admin_from,
             connected_buckets: Vec::new(),
             shared_drives: vec![SharedDrive {
                 path: drive.path().to_path_buf(),
@@ -685,4 +690,33 @@ async fn a_bucket_place_watch_stays_open_quietly() {
     let response = fixture.router.clone().oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["content-type"], "text/event-stream");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_listed_network_may_change_settings() {
+    let networks = vec![AdminNetwork::parse("192.168.1.0/24").unwrap()];
+    let fixture = Fixture::with_admins(networks).await;
+    let answer = fixture
+        .send_from(OTHER, "GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)["local"], json!(true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unlisted_address_may_not_change_settings() {
+    let networks = vec![AdminNetwork::parse("10.0.0.0/8").unwrap()];
+    let fixture = Fixture::with_admins(networks).await;
+    let answer = fixture
+        .send_from(OTHER, "GET", "/api/buckets/settings", Value::Null)
+        .await;
+    assert_eq!(json_of(&answer)["local"], json!(false));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_listed_address_may_connect_a_bucket() {
+    let networks = vec![AdminNetwork::parse("192.168.1.5").unwrap()];
+    let fixture = Fixture::with_admins(networks).await;
+    let form = fixture.bucket_form(TestServer::BUCKET);
+    let answer = fixture.send_from(OTHER, "POST", "/api/buckets", form).await;
+    assert_eq!(answer.status, StatusCode::CREATED);
 }

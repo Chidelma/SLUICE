@@ -20,6 +20,6 @@ release_version() {
   echo "${SLUICE_VERSION:-$(workspace_version)}"
 }
 
-numeric_version() {
-  echo "${1%%-*}" | sed -E 's/(^|\.)0+([0-9])/\1\2/g'
+kwyckr_bin() {
+  echo "${KWYCKR_BIN:-$HOME/Developer/AnvilTargets/kwyckr-builds/1915353e003d0505c35222a37246be66de12de0b/macos-arm64/kwyckr}"
 }

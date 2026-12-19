@@ -1,4 +1,5 @@
 use std::fs;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use sluice_volumes::Volume;
@@ -12,6 +13,18 @@ pub struct DriveCatalog {
 impl DriveCatalog {
     pub fn new(config: ServerConfig) -> Self {
         Self { config }
+    }
+
+    pub fn may_change_settings(&self, address: IpAddr) -> bool {
+        let address = address.to_canonical();
+        [address.is_loopback(), self.listed_admin(address)].contains(&true)
+    }
+
+    fn listed_admin(&self, address: IpAddr) -> bool {
+        self.config
+            .admin_from
+            .iter()
+            .any(|network| network.contains(address))
     }
 
     pub fn views(&self, volumes: Vec<Volume>) -> Vec<DriveView> {

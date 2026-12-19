@@ -4,7 +4,9 @@ use std::path::PathBuf;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ServerError {
-    #[error("refusing to listen on {0}: use a loopback, private network or VPN address")]
+    #[error(
+        "refusing to listen on {0}: use a loopback, private network or VPN address (inside a container, SLUICE_IN_CONTAINER=1 also allows 0.0.0.0 and [::])"
+    )]
     PublicAddress(IpAddr),
     #[error("cannot read the settings file {path}: {source}")]
     ConfigRead { path: PathBuf, source: io::Error },

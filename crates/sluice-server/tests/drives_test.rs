@@ -42,6 +42,7 @@ fn config() -> ServerConfig {
         listen: None,
         s3_listen: None,
         hosts: Vec::new(),
+        admin_from: Vec::new(),
         connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: PathBuf::from("/Volumes/Photos"),

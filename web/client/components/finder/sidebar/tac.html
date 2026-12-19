@@ -53,7 +53,7 @@
       </ul>
     </logic>
     <logic else>
-      <p>{bucket.local ? 'No buckets connected.' : 'No buckets connected. Buckets are added on the server computer.'}</p>
+      <p>{bucket.local ? 'No buckets connected.' : 'No buckets connected. Buckets are added from the server or an address in admin_from.'}</p>
     </logic>
     <div class="finder-section-head">
       <h2>Mirrors</h2>
@@ -91,7 +91,7 @@
       </ul>
     </logic>
     <logic else>
-      <p>{mirror.local ? 'No mirrors. A mirror keeps a copy of a drive in a connected bucket.' : 'No mirrors. Mirrors are started on the server computer.'}</p>
+      <p>{mirror.local ? 'No mirrors. A mirror keeps a copy of a drive in a connected bucket.' : 'No mirrors. Mirrors are started from the server or an address in admin_from.'}</p>
     </logic>
     <logic :if="mirror.notice !== '' && !mirror.starting && mirror.restoringId === ''">
       <p class="finder-error" role="alert">{mirror.notice}</p>
