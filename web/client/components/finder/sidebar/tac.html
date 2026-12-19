@@ -5,8 +5,6 @@
     <h1>Sluice</h1>
   </div>
   <nav aria-label="Places">
-    <h2>Favorites</h2>
-    <p>Nothing pinned yet.</p>
     <logic :if="drive.groups.length > 0">
       <loop :for="group of drive.groups">
         <h2>{group.title}</h2>

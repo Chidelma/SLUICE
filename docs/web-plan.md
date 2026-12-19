@@ -94,8 +94,8 @@ harmful web pages in a VPN user's browser:
 
 Finder and File Explorer together, built from DuVay components:
 
-- Sidebar: Favorites, Drives (internal, external, network) with free space,
-  Connected buckets.
+- Sidebar: Internal, External and Network drives with free space, then
+  Buckets.
 - Toolbar: back, forward, path bar (breadcrumbs; click to type a path), view
   switch (every Finder and File Explorer view), search, new folder, upload.
 - Main area: virtual table (list), icon grid, columns (split panels), tabs.
@@ -140,7 +140,7 @@ page files only.
 | W13 Polish and packaging | Right-click menus, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. Done: right-click menus (also Shift+F10 and the Menu key), tabs with their own history, keyboard focus in dialogs, a phone layout (one pane at a time, bottom-sheet menus, 44-pixel touch targets), a button that hides the sidebar; secret keys in a protected `secrets.json` (owner's choice, 2026-12-19); `listen`, `s3_listen` and `hosts` in `server.json`; packages that start the server at boot under its own account (owner's choice): `.deb` with systemd, Windows zip with `install.ps1` and the service `Sluice` (`--service`), macOS `.pkg` with a LaunchDaemon; the Linux and Windows packages are installed, run, stopped and removed in the lanes. Left: signing the packages and the first release, both need the owner's yes. |
 | W14 Server ready | AWS profiles instead of stored keys, a clear answer when an unshared drive is clicked, a container image instead of packages, resizable columns. Done: buckets and mirrors name an AWS profile from the server's `~/.aws/credentials` (the form lists profiles and explains what to add when there are none); clicking an unshared drive shows how to share it in `server.json`; the `.deb`, Windows zip and `.pkg` replaced by a `Dockerfile` and a K3s example; `admin_from` in `server.json` names the addresses that may change settings (owner's choice); every column of the list and search tables, the column view and the sidebar can be resized with the mouse, touch or arrow keys (double-click resets). Left: the first release, with the owner's yes. |
 | W15 Account buckets | Show every bucket of every AWS profile without a connect step (owner's choice "Show all automatically", 2026-12-19). Done: the server lists each profile's buckets at start, every minute and on **Check again** (`POST /api/buckets/refresh`), with the profile's `region` and `endpoint_url`; these buckets open, copy and mirror like connected ones but cannot be disconnected; a bucket connected by hand wins over the same bucket from a profile; a profile that fails is shown with the reason. |
-| W16 Sidebar by kind | Sidebar sections Internal, External, Network and Buckets; no Mirrors section, the mirror shows on its drive and bucket (owner's request, 2026-12-19). Done: drives grouped by kind (empty kinds hidden); a mirrored drive reads `HAVEN (Mirrored - <bucket>)` with the mirror state and its buttons under it; the bucket reads `<bucket> (Mirror of HAVEN)` and carries **Restore…** when the drive is gone; **Mirror to a bucket** on each shared drive without a mirror starts one. |
+| W16 Sidebar by kind | Sidebar sections Internal, External, Network and Buckets; no Mirrors section, the mirror shows on its drive and bucket (owner's request, 2026-12-19). Done: drives grouped by kind (empty kinds hidden); a mirrored drive reads `HAVEN (Mirrored - <bucket>)` with the mirror state and its buttons under it; the bucket reads `<bucket> (Mirror of HAVEN)` and carries **Restore…** when the drive is gone; **Mirror to a bucket** on each shared drive without a mirror starts one.; the empty Favorites section is removed (owner's request, 2026-12-19) |
 
 Not in the first version: storage spread over several disks, object
 versions, policy files, `bucket.host` addresses, mounting new network

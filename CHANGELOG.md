@@ -5,7 +5,7 @@
 ### Added
 
 - The sidebar groups the drives under **Internal**, **External** and
-  **Network**, then **Buckets**. The **Mirrors** section is gone: a mirrored
+  **Network**, then **Buckets**. The empty **Favorites** section is gone. The **Mirrors** section is gone: a mirrored
   drive shows as `HAVEN (Mirrored - <bucket>)` with its state and buttons,
   and the bucket as `<bucket> (Mirror of HAVEN)`. A mirror starts from the
   drive's **Mirror to a bucket** button.
