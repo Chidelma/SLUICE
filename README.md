@@ -204,6 +204,22 @@ Sluice settings folder (`--config` names another file):
 `access` is `read-only` or `read-write`. The server refuses to start when
 the file is not valid or a bucket name breaks the S3 naming rules.
 
+Three more settings choose where the server listens, so an installed
+service needs no command-line options:
+
+```json
+{
+  "listen": "192.168.1.20:8080",
+  "s3_listen": "192.168.1.20:9000",
+  "hosts": ["files.home"]
+}
+```
+
+Without them the server listens on 127.0.0.1:8080 and 127.0.0.1:9000, so
+only this computer can open it. `--listen` and `--s3-listen` win over the
+file, and `--host` adds to `hosts`. The server refuses a public address: use
+a loopback, private network or VPN address.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

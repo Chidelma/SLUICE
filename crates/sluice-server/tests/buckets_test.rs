@@ -48,6 +48,9 @@ impl Fixture {
         let settings = TempDir::new().unwrap();
         let server = TestServer::start().await;
         let config = ServerConfig {
+            listen: None,
+            s3_listen: None,
+            hosts: Vec::new(),
             connected_buckets: Vec::new(),
             shared_drives: vec![SharedDrive {
                 path: drive.path().to_path_buf(),

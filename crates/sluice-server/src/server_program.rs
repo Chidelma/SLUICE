@@ -10,26 +10,24 @@ use tokio::runtime::Builder;
 use sluice_service::{SecretFile, SecretStore};
 
 use crate::{
-    AddressRule, BucketBoard, ConfigFile, DriveCatalog, MirrorHost, PrefixedSecrets, S3App,
-    ServerError, ServerOptions, ServerState, StoreSecrets, VolumeSource, WebApp,
+    AddressRule, BucketBoard, CommandLine, ConfigFile, DriveCatalog, MirrorHost, PrefixedSecrets,
+    S3App, ServerError, ServerOptions, ServerState, StoreSecrets, VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
 
 impl ServerProgram {
     pub fn run() -> ExitCode {
-        let options = ServerOptions::parse();
-        Self::exit_code(Self::serve(options))
+        let line = CommandLine::parse();
+        Self::exit_code(Self::serve(line))
     }
 
-    fn serve(options: ServerOptions) -> Result<(), ServerError> {
+    fn serve(line: CommandLine) -> Result<(), ServerError> {
+        let config_path = line.config.clone().unwrap_or_else(ConfigFile::usual_path);
+        let config = ConfigFile::load(&config_path)?;
+        let options = ServerOptions::chosen(line, &config, config_path.clone());
         AddressRule::check(options.listen.ip())?;
         AddressRule::check(options.s3_listen.ip())?;
-        let config_path = options
-            .config
-            .clone()
-            .unwrap_or_else(ConfigFile::usual_path);
-        let config = ConfigFile::load(&config_path)?;
         let secrets = Self::secrets_for(&config_path);
         let buckets = BucketBoard::new(
             Some(config_path.clone()),

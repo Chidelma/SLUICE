@@ -40,6 +40,9 @@ fn drives() -> Drives {
 
 fn router(drives: &Drives) -> axum::Router {
     let config = ServerConfig {
+        listen: None,
+        s3_listen: None,
+        hosts: Vec::new(),
         connected_buckets: Vec::new(),
         shared_drives: vec![
             SharedDrive {

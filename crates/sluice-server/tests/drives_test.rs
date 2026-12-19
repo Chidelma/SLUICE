@@ -39,6 +39,9 @@ fn volumes() -> Vec<Volume> {
 
 fn config() -> ServerConfig {
     ServerConfig {
+        listen: None,
+        s3_listen: None,
+        hosts: Vec::new(),
         connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: PathBuf::from("/Volumes/Photos"),

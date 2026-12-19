@@ -44,6 +44,9 @@ fn router(root: &Path) -> axum::Router {
         config: None,
     };
     let config = ServerConfig {
+        listen: None,
+        s3_listen: None,
+        hosts: Vec::new(),
         connected_buckets: Vec::new(),
         shared_drives: vec![SharedDrive {
             path: root.to_path_buf(),

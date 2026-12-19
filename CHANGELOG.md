@@ -4,6 +4,9 @@
 
 ### Added
 
+- `listen`, `s3_listen` and `hosts` in `server.json` choose where the server
+  listens, so an installed service needs no command-line options. The
+  command-line options still win.
 - A sidebar button at the start of the toolbar hides and shows the side menu,
   so the files can use the whole width.
 - A phone layout for the web page: the drive list shows first, opening a

@@ -1,3 +1,5 @@
+use std::net::SocketAddr;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{ConnectedBucket, SharedDrive};
@@ -9,4 +11,10 @@ pub struct ServerConfig {
     pub shared_drives: Vec<SharedDrive>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub connected_buckets: Vec<ConnectedBucket>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listen: Option<SocketAddr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub s3_listen: Option<SocketAddr>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
 }

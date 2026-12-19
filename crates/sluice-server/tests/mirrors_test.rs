@@ -45,6 +45,9 @@ impl Fixture {
         let config_path = settings.path().join("server.json");
         let server = TestServer::start().await;
         let config = ServerConfig {
+            listen: None,
+            s3_listen: None,
+            hosts: Vec::new(),
             connected_buckets: Vec::new(),
             shared_drives: vec![SharedDrive {
                 path: drive.path().to_path_buf(),
@@ -387,6 +390,9 @@ fn a_settings_folder_reads_its_own_secret() {
 async fn mirrors_that_are_still_opening_say_so() {
     let state = ServerState::new(
         DriveCatalog::new(ServerConfig {
+            listen: None,
+            s3_listen: None,
+            hosts: Vec::new(),
             connected_buckets: Vec::new(),
             shared_drives: Vec::new(),
         }),
