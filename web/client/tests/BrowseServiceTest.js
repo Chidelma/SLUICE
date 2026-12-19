@@ -105,7 +105,7 @@ export default class BrowseServiceTest {
 
   async testWatchesOpenFolder() {
     await this.inPhotos()
-    Assert.equals('FolderWatch Photos', this.watches[1])
+    Assert.equals(true, this.watches.includes('FolderWatch Photos'))
   }
 
   async testCountsOneItem() {
@@ -200,6 +200,25 @@ export default class BrowseServiceTest {
     browse.select(null, 'Photos')
     browse.select({ metaKey: true }, 'notes.txt')
     Assert.equals('Photos,notes.txt', browse.selectedPaths.join())
+  }
+
+  async testShowingAFolderTellsTheTabs() {
+    await this.inPhotos()
+    Assert.equals(true, this.watches.includes('PlaceShown undefined'))
+  }
+
+  async testOpeningATabShowsItsFolder() {
+    const browse = await this.inPhotos()
+    await browse.tabOpened({ place: { drive: 'a1', driveName: 'Photos drive', path: '' }, back: [], forward: [] })
+    Assert.equals(' false', `${browse.path} ${browse.canGoBack}`)
+  }
+
+  async testOpeningATabBringsBackItsHistory() {
+    const browse = await this.opened()
+    const top = { drive: 'a1', driveName: 'Photos drive', path: '' }
+    await browse.tabOpened({ place: { ...top, path: 'Photos' }, back: [top], forward: [] })
+    await browse.back()
+    Assert.equals('', browse.path)
   }
 
   async testMenuOnAChosenItemKeepsTheChoice() {

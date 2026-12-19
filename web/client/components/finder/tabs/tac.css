@@ -1,0 +1,13 @@
+.finder-tabs { display: flex; align-items: stretch; gap: 1px; box-sizing: border-box; width: 100%; min-height: 34px; padding: 0 0.5rem; border-bottom: 1px solid var(--w-border); background: var(--w-surface-container-low); overflow-x: auto; }
+.finder-tab { position: relative; display: flex; flex: 1 1 0; align-items: center; min-width: 7rem; max-width: 16rem; border-radius: 6px 6px 0 0; color: var(--w-text-muted); }
+.finder-tab-current { background: var(--w-surface); color: inherit; }
+.finder-tab:hover:not(.finder-tab-current) { background: var(--w-surface); opacity: 0.85; }
+.finder-tab-open { flex: 1; min-width: 0; min-height: 34px; padding: 0 0.5rem 0 2rem; overflow: hidden; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.8125rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.finder-tab-current .finder-tab-open { font-weight: 600; }
+.finder-tab-close, .finder-tab-add { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; min-height: 28px; margin: auto 0.25rem; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.finder-tab-close { position: absolute; left: 0.25rem; opacity: 0; }
+.finder-tab:hover .finder-tab-close, .finder-tab-current .finder-tab-close, .finder-tab-close:focus-visible { opacity: 1; }
+.finder-tab-close:hover, .finder-tab-add:hover { background: var(--w-border); }
+.finder-tab-open:focus-visible, .finder-tab-close:focus-visible, .finder-tab-add:focus-visible { outline: 2px solid var(--w-primary); outline-offset: -2px; }
+.w-svg-icon { width: 1em; height: 1em; fill: currentColor; fill-rule: evenodd; }
+@media (pointer: coarse) { .finder-tab-close, .finder-tab-add { width: 44px; min-height: 44px; } .finder-tab-close { position: static; opacity: 1; } .finder-tab-open { padding-left: 0.5rem; } }

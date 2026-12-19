@@ -1,0 +1,11 @@
+<logic :if="tab.showBar">
+  <div class="finder-tabs" role="tablist" aria-label="Tabs" on:keydown.right="tab.next()" on:keydown.left="tab.previous()">
+    <loop :for="row of tab.rows">
+      <div :class="row.current ? 'finder-tab finder-tab-current' : 'finder-tab'">
+        <button type="button" class="finder-tab-open" role="tab" :aria-selected="row.current ? 'true' : 'false'" :tabindex="row.current ? '0' : '-1'" :title="row.title" on:click="tab.choose(row.id)">{row.title}</button>
+        <button type="button" class="finder-tab-close" :aria-label="row.closeLabel" on:click="tab.close(row.id)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
+      </div>
+    </loop>
+    <button type="button" class="finder-tab-add" aria-label="New tab" on:click="tab.openFolder(browse.driveId, browse.driveName, browse.path)"><w-svg-icon path="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"></w-svg-icon></button>
+  </div>
+</logic>

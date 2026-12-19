@@ -4,6 +4,10 @@
 
 ### Added
 
+- Tabs in the web page. **Open in new tab** (a folder's right-click menu)
+  and **New tab** (the empty area's menu) add a tab; the tab bar shows when
+  there are two or more. Each tab keeps its own folder and its own Back and
+  Forward history. The arrow keys move between tabs.
 - Right-click menus in the web page. An item's menu has Open, Download, Cut,
   Copy, Paste into folder, Rename and Move to Trash; the empty area's menu has
   New folder, Paste, Download this folder as zip, Show hidden items and Open

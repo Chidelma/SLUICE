@@ -1,3 +1,5 @@
+import { FocusUtils } from '/shared/utils/FocusUtils.js'
+
 @Service
 export default class ItemMenuService {
   static _CLOSED = ''
@@ -44,7 +46,7 @@ export default class ItemMenuService {
   /** @param {KeyboardEvent} event */
   dismiss(event) {
     this.close(event)
-    ItemMenuService._focusChosen(/** @type {Window} */ (this._page))
+    FocusUtils.now(/** @type {Window} */ (this._page), ItemMenuService._CHOSEN)
   }
 
   /** @param {KeyboardEvent} event */
@@ -65,7 +67,7 @@ export default class ItemMenuService {
     this.kind = kind
     this._page = /** @type {Window} */ (event.view)
     this.place = ItemMenuService._placeOf(ItemMenuService._pointOf(event))
-    ItemMenuService._focusSoon(this._page)
+    FocusUtils.soon(/** @type {Window} */ (event.view), ItemMenuService._ITEMS)
   }
 
   /**
@@ -97,23 +99,6 @@ export default class ItemMenuService {
    */
   static _inside(value, room) {
     return Math.max(ItemMenuService._EDGE, Math.min(value, room - ItemMenuService._EDGE))
-  }
-
-  /** @param {Window} page */
-  static _focusSoon(page) {
-    page.setTimeout(() => ItemMenuService._focusFirst(page), 0)
-  }
-
-  /** @param {Window} page */
-  static _focusFirst(page) {
-    const first = /** @type {HTMLElement | null} */ (page.document.querySelector(ItemMenuService._ITEMS))
-    first?.focus()
-  }
-
-  /** @param {Window} page */
-  static _focusChosen(page) {
-    const chosen = /** @type {HTMLElement | null} */ (page.document.querySelector(ItemMenuService._CHOSEN))
-    chosen?.focus()
   }
 
   /**

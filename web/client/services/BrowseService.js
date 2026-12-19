@@ -180,6 +180,14 @@ export default class BrowseService {
     await this._loadColumns()
   }
 
+  /** @param {TabOpened} tab */
+  @OnEvent
+  async tabOpened(tab) {
+    this._backStack = tab.back
+    this._forwardStack = tab.forward
+    await this._show(tab.place)
+  }
+
   /** @param {MenuTarget} target */
   @OnEvent
   menuOpened(target) {
@@ -245,6 +253,9 @@ export default class BrowseService {
     /** @type {FolderWatch} */
     const watch = { drive: target.drive, path: target.path }
     this.applicationEventPublisher.publishEvent(watch, true)
+    /** @type {PlaceShown} */
+    const shown = { place: target, back: [...this._backStack], forward: [...this._forwardStack] }
+    this.applicationEventPublisher.publishEvent(shown, true)
   }
 
   async _load() {

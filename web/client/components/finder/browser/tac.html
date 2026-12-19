@@ -206,6 +206,9 @@
     <div class="finder-context" role="menu" :aria-label="itemMenu.kind === 'item' ? 'Actions for ' + itemMenu.row.name : 'Actions for this folder'" :style="itemMenu.place" on:click="itemMenu.close()" on:click.outside="itemMenu.close()" on:contextmenu.prevent.stop="itemMenu.close()" on:keydown.escape="itemMenu.dismiss()" on:keydown.down.prevent="itemMenu.next()" on:keydown.up.prevent="itemMenu.previous()" on:window:resize="itemMenu.close()" on:window:blur="itemMenu.close()" on:window:scroll="itemMenu.close()">
       <logic :if="itemMenu.kind === 'item'">
         <button type="button" class="finder-context-item" role="menuitem" on:click="browse.openItem(itemMenu.row.name, itemMenu.row.folder)">Open</button>
+        <logic :if="itemMenu.row.folder">
+          <button type="button" class="finder-context-item" role="menuitem" on:click="tab.openFolder(browse.driveId, browse.driveName, itemMenu.row.path)">Open in new tab</button>
+        </logic>
         <a class="finder-context-item" role="menuitem" :href="itemMenu.row.downloadUrl" download>{itemMenu.row.folder ? 'Download as zip' : 'Download'}</a>
         <hr class="finder-context-line" />
         <logic :if="browse.writable">
@@ -224,6 +227,8 @@
         </logic>
       </logic>
       <logic :if="itemMenu.kind === 'folder'">
+        <button type="button" class="finder-context-item" role="menuitem" on:click="tab.openFolder(browse.driveId, browse.driveName, browse.path)">New tab</button>
+        <hr class="finder-context-line" />
         <logic :if="browse.writable">
           <button type="button" class="finder-context-item" role="menuitem" on:click="action.startNewFolder(browse.driveId, browse.path)">New folder</button>
           <logic :if="action.canPaste">
