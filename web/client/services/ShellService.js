@@ -4,6 +4,7 @@ export default class ShellService {
   @Needs
   documentTitle
   showPlaces = true
+  sidebarOpen = true
 
   @OnStart
   initialize() {
@@ -19,5 +20,10 @@ export default class ShellService {
   /** @param {Event | null} event */
   openPlaces(event) {
     this.showPlaces = true
+  }
+
+  /** @param {Event | null} event */
+  toggleSidebar(event) {
+    this.sidebarOpen = !this.sidebarOpen
   }
 }

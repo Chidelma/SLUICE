@@ -4,6 +4,8 @@
 
 ### Added
 
+- A sidebar button at the start of the toolbar hides and shows the side menu,
+  so the files can use the whole width.
 - A phone layout for the web page: the drive list shows first, opening a
   drive shows only its files, and **Places** goes back. The commands stay in
   one row you can swipe, Sort and View open as sheets from the bottom, and

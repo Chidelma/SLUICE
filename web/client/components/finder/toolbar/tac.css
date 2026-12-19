@@ -38,8 +38,10 @@
 @media (max-width: 47.99rem) { .finder-path { order: 1; flex: 1 1 100%; } .finder-search { flex: 1 1 8rem; } .finder-spacer { display: none; } }
 .w-svg-icon { width: 1em; height: 1em; fill: currentColor; fill-rule: evenodd; }
 .finder-places-button { display: none; }
+.finder-sidebar-button { display: inline-flex; }
 @media (max-width: 47.99rem) {
   .finder-places-button { display: inline-flex; }
+  .finder-sidebar-button { display: none; }
   .finder-bar { padding-inline: 0.5rem; }
   .finder-commands { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-inline: 0.5rem; }
   .finder-commands > * { flex: none; }

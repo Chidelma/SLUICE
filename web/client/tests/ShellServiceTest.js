@@ -32,4 +32,21 @@ export default class ShellServiceTest {
     shell.openPlaces(null)
     Assert.equals(true, shell.showPlaces)
   }
+
+  async testSidebarShowsFirst() {
+    Assert.equals(true, this.shell().sidebarOpen)
+  }
+
+  async testSidebarButtonHidesTheSidebar() {
+    const shell = this.shell()
+    shell.toggleSidebar(null)
+    Assert.equals(false, shell.sidebarOpen)
+  }
+
+  async testSidebarButtonShowsItAgain() {
+    const shell = this.shell()
+    shell.toggleSidebar(null)
+    shell.toggleSidebar(null)
+    Assert.equals(true, shell.sidebarOpen)
+  }
 }
