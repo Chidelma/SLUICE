@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -6,7 +6,8 @@ use axum::response::{IntoResponse, Response};
 
 use crate::{
     BrowseError, BucketBoard, BucketRoutes, DriveCatalog, DriveFolder, DriveView, FolderEvents,
-    FolderQuery, FolderReader, FolderView, JobBoard, MemorySecrets, VolumeSource,
+    FolderQuery, FolderReader, FolderView, JobBoard, MemorySecrets, MirrorHost, MirrorView,
+    VolumeSource,
 };
 
 pub struct ServerState {
@@ -14,6 +15,7 @@ pub struct ServerState {
     volumes: VolumeSource,
     jobs: JobBoard,
     buckets: BucketBoard,
+    mirrors: Arc<OnceLock<Arc<MirrorHost>>>,
 }
 
 impl ServerState {
@@ -23,6 +25,67 @@ impl ServerState {
             volumes,
             jobs: JobBoard::default(),
             buckets: BucketBoard::new(None, Vec::new(), Arc::new(MemorySecrets::default())),
+            mirrors: Arc::new(OnceLock::new()),
+        }
+    }
+
+    pub fn with_mirrors(self, mirrors: MirrorHost) -> Self {
+        drop(self.mirrors.set(Arc::new(mirrors)));
+        self
+    }
+
+    pub fn mirror_slot(&self) -> Arc<OnceLock<Arc<MirrorHost>>> {
+        Arc::clone(&self.mirrors)
+    }
+
+    pub fn mirrors(&self) -> Option<&Arc<MirrorHost>> {
+        self.mirrors.get()
+    }
+
+    pub fn mirror_views(&self) -> Vec<MirrorView> {
+        let views = self
+            .mirrors
+            .get()
+            .map(|host| host.views())
+            .unwrap_or_default();
+        views
+            .into_iter()
+            .map(|view| self.with_names(view))
+            .collect()
+    }
+
+    fn with_names(&self, view: MirrorView) -> MirrorView {
+        let drive_id = self.catalog.id_of(std::path::Path::new(&view.drive_path));
+        let drive_name = self
+            .catalog
+            .name_of(&drive_id)
+            .unwrap_or_else(|_| view.drive_path.clone());
+        let bucket = self.buckets.matching(&view.endpoint, &view.bucket);
+        MirrorView {
+            drive_id,
+            drive_name,
+            bucket_id: bucket
+                .as_ref()
+                .map(|found| found.id.clone())
+                .unwrap_or_default(),
+            bucket_name: bucket.map_or_else(|| view.bucket.clone(), |found| found.name),
+            ..view
+        }
+    }
+
+    pub fn check_not_mirrored(&self, place: &str, message: &str) -> Result<(), BrowseError> {
+        let (bucket, _) = self.buckets.connected(place)?;
+        let used = self
+            .mirrors
+            .get()
+            .is_some_and(|host| host.uses_bucket(&bucket.endpoint, &bucket.bucket));
+        Self::refuse_when(used, message)
+    }
+
+    fn refuse_when(used: bool, message: &str) -> Result<(), BrowseError> {
+        match used {
+            true => Err(BrowseError::InUse(message.to_string())),
+            false => Ok(()),
         }
     }
 

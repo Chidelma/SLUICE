@@ -33,3 +33,5 @@ pub use remote_listing::RemoteListing;
 pub use remote_settings::RemoteSettings;
 pub use remote_store::RemoteStore;
 pub use transfer_sizes::TransferSizes;
+mod etag_text;
+pub use etag_text::EtagText;

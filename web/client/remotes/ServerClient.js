@@ -118,4 +118,59 @@ export default class ServerClient {
   /** @returns {Promise<JobList | void>} */
   @PostRequest("/api/jobs/clear")
   async clearJobs() {}
+
+  /** @returns {Promise<MirrorList | void>} */
+  @GetRequest("/api/mirrors")
+  async getMirrors() {}
+
+  /**
+   * @param {MirrorForm} body
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors")
+  async addMirror(@RequestBody body) {}
+
+  /**
+   * @param {string} mirror
+   * @returns {Promise<MirrorList | void>}
+   */
+  @DeleteRequest("/api/mirrors/{mirror}")
+  async removeMirror(@PathVariable("mirror") mirror) {}
+
+  /**
+   * @param {string} mirror
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors/{mirror}/sync")
+  async syncMirror(@PathVariable("mirror") mirror) {}
+
+  /**
+   * @param {string} mirror
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors/{mirror}/allow-deletes")
+  async allowMirrorDeletes(@PathVariable("mirror") mirror) {}
+
+  /**
+   * @param {string} mirror
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors/{mirror}/use-drive")
+  async useMirrorDrive(@PathVariable("mirror") mirror) {}
+
+  /**
+   * @param {string} mirror
+   * @param {PauseRequest} body
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors/{mirror}/pause")
+  async pauseMirror(@PathVariable("mirror") mirror, @RequestBody body) {}
+
+  /**
+   * @param {string} mirror
+   * @param {MirrorRestore} body
+   * @returns {Promise<MirrorList | void>}
+   */
+  @PostRequest("/api/mirrors/{mirror}/restore")
+  async restoreMirror(@PathVariable("mirror") mirror, @RequestBody body) {}
 }

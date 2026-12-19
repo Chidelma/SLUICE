@@ -39,11 +39,13 @@ impl SyncService {
     const SECONDS_PER_MINUTE: u64 = 60;
     const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
     const MISSING_SECRET: &'static str =
-        "the secret key for this folder is missing; remove the folder and add it again";
+        "the secret key for this sync is missing; stop it and set it up again";
     const NO_WATCH: &'static str =
         "Sluice cannot watch this drive for changes, so it checks it on a timer instead";
     const WHOLE_BUCKET: &'static str = "";
     const VERBATIM_PREFIX: &'static str = r"\\?\";
+    const WEB_NAMES: [&'static str; 2] = [".sluice-trash", ".sluice"];
+    const WEB_UPLOAD_ENDING: &'static str = ".sluice-upload";
 
     pub fn open(
         data_folder: &Path,
@@ -250,6 +252,8 @@ impl SyncService {
         let mut rules = IgnoreRules::default();
         rules.add_name(DriveMarker::FILE_NAME);
         rules.add_name(RestoreMark::FILE_NAME);
+        Self::WEB_NAMES.iter().for_each(|name| rules.add_name(name));
+        rules.add_suffix(Self::WEB_UPLOAD_ENDING);
         for name in &settings.extra_ignored {
             rules.add_name(name);
         }

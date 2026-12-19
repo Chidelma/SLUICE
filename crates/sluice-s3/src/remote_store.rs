@@ -18,8 +18,8 @@ use tokio::io::AsyncWriteExt;
 
 use crate::multipart_upload::MultipartUpload;
 use crate::{
-    AccessKey, BucketBrowser, BucketState, CopySource, ObjectPrefix, RemoteError, RemoteListing,
-    RemoteSettings, TransferSizes,
+    AccessKey, BucketBrowser, BucketState, CopySource, EtagText, ObjectPrefix, RemoteError,
+    RemoteListing, RemoteSettings, TransferSizes,
 };
 
 #[derive(Debug, Clone)]
@@ -147,7 +147,7 @@ impl RemoteStore {
             .await
             .map_err(|error| RemoteError::request(Self::DOWNLOAD, error))?;
         let size = Self::size_of(output.content_length());
-        let remote = RemoteObject::new(size, output.e_tag().unwrap_or_default());
+        let remote = RemoteObject::new(size, &EtagText::quoted(output.e_tag().unwrap_or_default()));
         let written = Self::write_body(output.body, destination).await?;
         Self::check_length(destination, written, size)?;
         Ok(remote)
@@ -256,7 +256,7 @@ impl RemoteStore {
             let key = object.key().unwrap_or_default();
             let remote = RemoteObject::new(
                 Self::size_of(object.size()),
-                object.e_tag().unwrap_or_default(),
+                &EtagText::quoted(object.e_tag().unwrap_or_default()),
             );
             listing.add(key, self.prefix.path_for(key), remote);
         }
@@ -268,7 +268,7 @@ impl RemoteStore {
         match result {
             Ok(output) => Ok(Some(RemoteObject::new(
                 Self::size_of(output.content_length()),
-                output.e_tag().unwrap_or_default(),
+                &EtagText::quoted(output.e_tag().unwrap_or_default()),
             ))),
             Err(error) if Self::is_not_found(&error) => Ok(None),
             Err(error) => Err(RemoteError::request(Self::HEAD, error)),
@@ -348,7 +348,7 @@ impl RemoteStore {
             .send()
             .await
             .map_err(|error| RemoteError::request(Self::UPLOAD, error))?;
-        Ok(output.e_tag().unwrap_or_default().to_string())
+        Ok(EtagText::quoted(output.e_tag().unwrap_or_default()))
     }
 
     async fn file_size(file: &Path) -> Result<u64, RemoteError> {

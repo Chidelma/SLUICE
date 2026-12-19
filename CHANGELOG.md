@@ -53,6 +53,14 @@
   files and folders between a drive and a bucket as transfers with progress
   and Cancel. A name clash asks for Replace, Keep both or Skip. Only the
   server computer itself can connect or disconnect a bucket.
+- Mirrors in the web page. On the server computer, choose **+** next to
+  Mirrors and pick a shared drive and an empty connected bucket. Sluice
+  copies every file, then copies each change. Files deleted from the drive
+  stay in the bucket's `.sluice-deleted` area for 30 days. Each mirror shows
+  its state live, with Check now, Pause, Resume and Stop, Allow the deletes
+  after a large delete, Use this drive for a drive without a Sluice mark,
+  and Restore to an empty drive when the drive is gone. A bucket that holds
+  a mirror cannot be disconnected or pasted into.
 - Write to drives through the S3 API: PutObject (also `aws-chunked` bodies
   and `Content-MD5`), CopyObject (also between drives and with `REPLACE`
   metadata), DeleteObject, DeleteObjects, multipart uploads (also part
@@ -75,6 +83,12 @@
   never looks in the Trash and never follows links out of the drive.
 
 ### Fixed
+
+- Deleted files now leave the bucket on S3 services that send the ETag
+  without quote marks in file lists (for example rclone's S3 server).
+  Before, Sluice treated such files as changed and kept them.
+- The web page sidebar scrolls by itself when it is taller than the window,
+  so the file list no longer moves with it.
 
 - On Windows, the **Refresh** button next to the drive list in **Add Drive**
   and **Copy to a New Drive** is no longer cut off: the list and the button

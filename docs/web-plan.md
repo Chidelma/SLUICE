@@ -136,7 +136,7 @@ page files only.
 | W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. Done: also ListObjects (version 1), HeadBucket and GetBucketLocation; only `/` as delimiter; the ETag is a hash of size and change time with a `-1` ending, so no tool takes it for an MD5. |
 | W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. Done: deletes and overwrites go to the Trash; signatures are not checked, so any SDK keys work; metadata in extended attributes (on a Mac only APFS and HFS+, to avoid `._` files). |
 | W11 Connected buckets | Add, browse and copy between a drive and a connected bucket. Done: connect and disconnect only from the server computer; the secret key in the system's secret store; copy and paste in both directions with clash choices; buckets are read-only otherwise; tested against rclone's S3 server. |
-| W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. |
+| W12 Mirror | Drive to connected bucket mirror in the web app; then the native apps are removed. Done in the web app: start, live state, Check now, pause, stop, allow deletes, use this drive, restore; tested against rclone's S3 server. Removing the native apps waits for the owner's yes. |
 | W13 Polish and packaging | Right-click menus, tabs, accessibility, small screens; one package per system that installs a service; first release with the owner's yes. |
 
 Not in the first version: storage spread over several disks, object

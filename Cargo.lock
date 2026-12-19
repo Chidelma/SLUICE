@@ -3695,6 +3695,7 @@ dependencies = [
  "sluice-core",
  "sluice-files",
  "sluice-s3",
+ "sluice-service",
  "sluice-test-server",
  "sluice-volumes",
  "tempfile",

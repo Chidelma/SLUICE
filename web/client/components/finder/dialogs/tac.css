@@ -18,3 +18,5 @@
 .finder-bucket-form { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .finder-field-pair { display: grid; grid-template-columns: 2fr 1fr; column-gap: 0.75rem; row-gap: 0; }
 @media (max-width: 30rem) { .finder-field-pair { grid-template-columns: 1fr; } }
+.finder-select { font: inherit; color: var(--w-text); background: var(--w-surface, transparent); border: 1px solid var(--w-border); border-radius: 0.375rem; padding: 0.375rem 0.5rem; min-height: 2.5rem; width: 100%; }
+.finder-select:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 1px; }

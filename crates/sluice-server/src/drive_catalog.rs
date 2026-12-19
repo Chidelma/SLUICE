@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use sluice_volumes::Volume;
@@ -55,6 +56,19 @@ impl DriveCatalog {
         let drive = self.bucket(name)?;
         Self::check_writable(drive)?;
         Ok(drive)
+    }
+
+    pub fn id_of(&self, path: &Path) -> String {
+        let real = Self::real(path);
+        self.config
+            .shared_drives
+            .iter()
+            .find(|drive| Self::real(&drive.path) == real)
+            .map_or_else(|| DriveKey::of(path), |drive| DriveKey::of(&drive.path))
+    }
+
+    fn real(path: &Path) -> PathBuf {
+        fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
     }
 
     fn shared(&self, id: &str) -> Result<&SharedDrive, BrowseError> {

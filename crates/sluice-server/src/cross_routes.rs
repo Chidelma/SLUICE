@@ -16,6 +16,9 @@ pub struct CrossRoutes;
 type Started = Result<(StatusCode, Json<JobView>), BrowseError>;
 
 impl CrossRoutes {
+    const MIRROR_TARGET: &'static str =
+        "This bucket is the mirror of a drive. Copy the files to that drive instead";
+
     pub async fn copy(
         State(state): State<Arc<ServerState>>,
         Json(request): Json<CrossRequest>,
@@ -36,6 +39,7 @@ impl CrossRoutes {
     }
 
     async fn upload(state: Arc<ServerState>, request: CrossRequest) -> Started {
+        state.check_not_mirrored(&request.to, Self::MIRROR_TARGET)?;
         let root = state.catalog().shared_root(&request.from)?;
         let store = state.buckets().store(&request.to)?;
         let title = CrossNames::title(&request.paths, &state.buckets().name_of(&request.to)?);

@@ -87,6 +87,50 @@ Notes:
   put a proxy on the server computer in front of Sluice, everyone who
   reaches Sluice through that proxy counts as the server computer.
 
+## Mirrors in the web page
+
+A mirror keeps a copy of a shared drive in a connected bucket. One drive goes
+to one bucket, and the bucket must be empty the first time.
+
+1. Open the web page on the server computer itself and connect an empty
+   bucket (see above).
+2. Choose **+** next to **Mirrors**, pick the drive and the bucket, and choose
+   **Start mirror**. Sluice copies every file, then watches the drive and
+   copies each change. It also checks the whole drive every few minutes.
+3. Each mirror in the sidebar shows its state: **Up to date**, **Copying
+   changes**, **Paused**, **Drive not connected**, **Waiting for your OK** or
+   **Stopped by a problem** with the reason.
+
+Buttons on a mirror:
+
+- **Check now** (the round arrow) runs a check at once. Anyone can use it.
+- **Pause** and **Resume**, and **Stop the mirror** (the cross). Stopping
+  keeps the files on the drive and in the bucket.
+- **Allow the deletes** shows when many files left the drive at once. Sluice
+  waits for this OK before it removes them from the bucket.
+- **Use this drive** shows when a drive at the mirror's place has no Sluice
+  mark yet, for example after the drive was formatted.
+- **Restore…** shows when the drive is gone. Pick an empty shared drive that
+  people can change; Sluice copies the bucket to it, and the mirror goes on
+  with the new drive.
+
+Notes:
+
+- Files deleted from the drive move to `.sluice-deleted/<date>/` in the
+  bucket and are removed from there after 30 days.
+- The drive's own Trash (`.sluice-trash`) and Sluice's work files are not
+  copied.
+- A bucket that holds a mirror cannot be disconnected, and Paste into it is
+  refused: copy to the drive instead.
+- Only the server computer can start, pause, stop or restore a mirror.
+- The mirror keeps its own copy of the bucket's secret key in the system's
+  secret store. Mirror state lives in `server-mirrors/` next to
+  `server.json`.
+- On a Mac, the secret store gives the secret only to the program that saved
+  it. A new, unsigned build of `sluice-server` makes macOS ask for keychain
+  access. Until that is answered, connected buckets and mirrors wait; the
+  rest of the page works.
+
 ## Using the web server with S3 apps
 
 `sluice-server` also answers the S3 API, by default at `127.0.0.1:9000`

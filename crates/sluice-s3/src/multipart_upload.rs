@@ -4,7 +4,7 @@ use aws_sdk_s3::Client;
 use aws_sdk_s3::primitives::{ByteStream, Length};
 use aws_sdk_s3::types::{CompletedMultipartUpload, CompletedPart};
 
-use crate::{FilePart, PartPlan, RemoteError};
+use crate::{EtagText, FilePart, PartPlan, RemoteError};
 
 pub struct MultipartUpload<'a> {
     client: &'a Client,
@@ -124,7 +124,7 @@ impl<'a> MultipartUpload<'a> {
             .send()
             .await
             .map_err(|error| RemoteError::request(Self::FINISH, error))?;
-        Ok(output.e_tag().unwrap_or_default().to_string())
+        Ok(EtagText::quoted(output.e_tag().unwrap_or_default()))
     }
 
     async fn abort_after_error(

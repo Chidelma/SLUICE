@@ -41,7 +41,27 @@ impl BucketBoard {
         self.read().iter().map(Self::view_of).collect()
     }
 
+    pub fn matching(&self, endpoint: &str, bucket: &str) -> Option<BucketView> {
+        let wanted = (Self::plain(endpoint), bucket.to_string());
+        self.views()
+            .into_iter()
+            .find(|view| (Self::plain(&view.endpoint), view.bucket.clone()) == wanted)
+    }
+
+    fn plain(endpoint: &str) -> String {
+        endpoint.trim().trim_end_matches('/').to_lowercase()
+    }
+
     pub fn store(&self, place: &str) -> Result<RemoteStore, BrowseError> {
+        let (bucket, secret) = self.connected(place)?;
+        let settings = Self::settings_of(&bucket)?;
+        Ok(RemoteStore::connect(
+            &settings,
+            &AccessKey::new(&bucket.access_key_id, &secret),
+        ))
+    }
+
+    pub fn connected(&self, place: &str) -> Result<(ConnectedBucket, String), BrowseError> {
         let bucket = self.find(place)?;
         let secret = self
             .secrets
@@ -52,11 +72,7 @@ impl BucketBoard {
                 "The secret key of this bucket is missing. Connect it again.",
             ))
         })?;
-        let settings = Self::settings_of(&bucket)?;
-        Ok(RemoteStore::connect(
-            &settings,
-            &AccessKey::new(&bucket.access_key_id, &secret),
-        ))
+        Ok((bucket, secret))
     }
 
     pub fn name_of(&self, place: &str) -> Result<String, BrowseError> {

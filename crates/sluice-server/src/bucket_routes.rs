@@ -14,8 +14,8 @@ use sluice_core::RelativePath;
 use sluice_s3::{ByteStream, RemoteEntry, RemoteStore};
 
 use crate::{
-    BrowseError, BucketRequest, BucketView, FileQuery, FolderView, ItemKind, ItemView, PeerAddress,
-    PreviewHeaders, RemoteProblem, ServerState, SettingsView, TextReader, TextView,
+    BrowseError, BucketRequest, BucketView, FileQuery, FolderView, ItemKind, ItemView, LocalOnly,
+    PeerAddress, PreviewHeaders, RemoteProblem, ServerState, SettingsView, TextReader, TextView,
 };
 
 pub struct BucketRoutes;
@@ -28,6 +28,8 @@ impl BucketRoutes {
     const HEARTBEAT: &'static str = "heartbeat";
     const HEARTBEAT_EVERY: Duration = Duration::from_secs(15);
     const BYTES: &'static str = "bytes";
+    const MIRROR_USES: &'static str =
+        "A mirror uses this bucket. Stop the mirror first, then disconnect the bucket";
     const UNKNOWN_TYPE: &'static str = "application/octet-stream";
 
     pub async fn list(State(state): Shared) -> Json<Vec<BucketView>> {
@@ -43,7 +45,7 @@ impl BucketRoutes {
         peer: PeerAddress,
         Json(request): Json<BucketRequest>,
     ) -> Result<(StatusCode, Json<BucketView>), BrowseError> {
-        Self::check_local(peer)?;
+        LocalOnly::check(peer)?;
         let view = state.buckets().add(request).await?;
         Ok((StatusCode::CREATED, Json(view)))
     }
@@ -53,7 +55,8 @@ impl BucketRoutes {
         peer: PeerAddress,
         Path(id): Path<String>,
     ) -> Result<StatusCode, BrowseError> {
-        Self::check_local(peer)?;
+        LocalOnly::check(peer)?;
+        state.check_not_mirrored(&id, Self::MIRROR_USES)?;
         state.buckets().remove(&id)?;
         Ok(StatusCode::NO_CONTENT)
     }
@@ -211,13 +214,6 @@ impl BucketRoutes {
             size_bytes: entry.size,
             modified_seconds: entry.modified_seconds,
             name: entry.name,
-        }
-    }
-
-    fn check_local(peer: PeerAddress) -> Result<(), BrowseError> {
-        match peer.local {
-            true => Ok(()),
-            false => Err(BrowseError::NotLocal),
         }
     }
 

@@ -10,8 +10,8 @@ use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::{
-    BucketRoutes, CrossRoutes, FileRoutes, HealthReport, HostRule, PreviewRoutes, RequestGuard,
-    SearchRoutes, ServerOptions, ServerState, UploadRoutes, ZipRoutes,
+    BucketRoutes, CrossRoutes, FileRoutes, HealthReport, HostRule, MirrorRoutes, PreviewRoutes,
+    RequestGuard, SearchRoutes, ServerOptions, ServerState, UploadRoutes, ZipRoutes,
 };
 
 pub struct WebApp;
@@ -58,6 +58,20 @@ impl WebApp {
             .route("/api/buckets/settings", get(BucketRoutes::settings))
             .route("/api/buckets/{id}", delete(BucketRoutes::remove))
             .route("/api/copy", post(CrossRoutes::copy))
+            .route(
+                "/api/mirrors",
+                get(MirrorRoutes::list).post(MirrorRoutes::add),
+            )
+            .route("/api/mirrors/watch", get(MirrorRoutes::watch))
+            .route("/api/mirrors/{id}", delete(MirrorRoutes::remove))
+            .route("/api/mirrors/{id}/sync", post(MirrorRoutes::sync))
+            .route(
+                "/api/mirrors/{id}/allow-deletes",
+                post(MirrorRoutes::allow_deletes),
+            )
+            .route("/api/mirrors/{id}/use-drive", post(MirrorRoutes::use_drive))
+            .route("/api/mirrors/{id}/pause", post(MirrorRoutes::pause))
+            .route("/api/mirrors/{id}/restore", post(MirrorRoutes::restore))
             .route("/api/jobs", get(FileRoutes::jobs))
             .route("/api/jobs/watch", get(FileRoutes::watch_jobs))
             .route("/api/jobs/clear", post(FileRoutes::clear))

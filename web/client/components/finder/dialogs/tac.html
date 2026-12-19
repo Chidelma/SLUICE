@@ -100,3 +100,79 @@
     </div>
   </div>
 </logic>
+<logic :if="mirror.starting">
+  <div class="finder-backdrop">
+    <form class="finder-dialog finder-bucket-form" role="dialog" aria-modal="true" aria-labelledby="finder-mirror-title" aria-describedby="finder-mirror-text" on:submit.prevent="mirror.start()" on:keydown.escape="mirror.closeStart()">
+      <h2 id="finder-mirror-title">Start a mirror</h2>
+      <p id="finder-mirror-text">Sluice copies every file on the drive to the bucket, then keeps the bucket up to date. The bucket must be empty. Files deleted from the drive stay in the bucket for 30 days.</p>
+      <logic :if="mirror.driveChoices.length > 0 && mirror.bucketChoices.length > 0">
+        <label class="finder-field">
+          <span>Drive</span>
+          <select class="finder-select" on:change="mirror.choose('drive')">
+            <loop :for="choice of mirror.driveChoices">
+              <option :value="choice.id" :selected="choice.id === mirror.form.drive">{choice.name}</option>
+            </loop>
+          </select>
+        </label>
+        <label class="finder-field">
+          <span>Bucket</span>
+          <select class="finder-select" on:change="mirror.choose('bucket')">
+            <loop :for="choice of mirror.bucketChoices">
+              <option :value="choice.id" :selected="choice.id === mirror.form.bucket">{choice.name}</option>
+            </loop>
+          </select>
+        </label>
+      </logic>
+      <logic else>
+        <p class="finder-hint">{mirror.bucketChoices.length === 0 ? 'Connect an empty bucket first. Each bucket can mirror one drive.' : 'Every shared drive already has a mirror.'}</p>
+      </logic>
+      <logic :if="mirror.notice !== ''">
+        <p :class="mirror.busy ? 'finder-hint' : 'finder-error'" :role="mirror.busy ? 'status' : 'alert'">{mirror.notice}</p>
+      </logic>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="mirror.closeStart()">Cancel</button>
+        <button type="submit" class="finder-button finder-button-main" :disabled="mirror.busy || mirror.form.drive === '' || mirror.form.bucket === ''">{mirror.busy ? 'Starting…' : 'Start mirror'}</button>
+      </div>
+    </form>
+  </div>
+</logic>
+<logic :if="mirror.stoppingId !== ''">
+  <div class="finder-backdrop">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-stop-title" aria-describedby="finder-stop-text" on:keydown.escape="mirror.cancelStop()">
+      <h2 id="finder-stop-title">Stop the mirror {mirror.stoppingTitle}?</h2>
+      <p id="finder-stop-text">Sluice stops copying this drive. The files on the drive and in the bucket stay where they are.</p>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="mirror.cancelStop()">Cancel</button>
+        <button type="button" class="finder-button finder-button-main" on:click="mirror.stop()">Stop mirror</button>
+      </div>
+    </div>
+  </div>
+</logic>
+<logic :if="mirror.restoringId !== ''">
+  <div class="finder-backdrop">
+    <form class="finder-dialog finder-bucket-form" role="dialog" aria-modal="true" aria-labelledby="finder-restore-title" aria-describedby="finder-restore-text" on:submit.prevent="mirror.restore()" on:keydown.escape="mirror.closeRestore()">
+      <h2 id="finder-restore-title">Restore {mirror.restoringTitle}</h2>
+      <p id="finder-restore-text">Sluice copies every file from the bucket to an empty drive. Then the mirror goes on with the new drive.</p>
+      <logic :if="mirror.driveChoices.length > 0">
+        <label class="finder-field">
+          <span>Empty drive</span>
+          <select class="finder-select" on:change="mirror.chooseRestoreDrive()">
+            <loop :for="choice of mirror.driveChoices">
+              <option :value="choice.id" :selected="choice.id === mirror.restoreDrive">{choice.name}</option>
+            </loop>
+          </select>
+        </label>
+      </logic>
+      <logic else>
+        <p class="finder-hint">No drive can take a restore. Share an empty drive that people can change, then try again.</p>
+      </logic>
+      <logic :if="mirror.notice !== ''">
+        <p :class="mirror.busy ? 'finder-hint' : 'finder-error'" :role="mirror.busy ? 'status' : 'alert'">{mirror.notice}</p>
+      </logic>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="mirror.closeRestore()">Cancel</button>
+        <button type="submit" class="finder-button finder-button-main" :disabled="mirror.busy || mirror.restoreDrive === ''">{mirror.busy ? 'Restoring…' : 'Restore'}</button>
+      </div>
+    </form>
+  </div>
+</logic>

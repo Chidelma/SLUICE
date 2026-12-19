@@ -25,6 +25,7 @@ sha2.workspace = true
 sluice-core.workspace = true
 sluice-files.workspace = true
 sluice-s3.workspace = true
+sluice-service.workspace = true
 sluice-volumes.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "net"] }

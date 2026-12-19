@@ -1,14 +1,17 @@
 use std::net::SocketAddr;
+use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 
+use sluice_service::SystemSecrets;
+
 use crate::{
-    AddressRule, BucketBoard, ConfigFile, DriveCatalog, KeyringSecrets, S3App, ServerError,
-    ServerOptions, ServerState, VolumeSource, WebApp,
+    AddressRule, BucketBoard, ConfigFile, DriveCatalog, KeyringSecrets, MirrorHost,
+    PrefixedSecrets, S3App, ServerError, ServerOptions, ServerState, VolumeSource, WebApp,
 };
 
 pub struct ServerProgram;
@@ -28,10 +31,15 @@ impl ServerProgram {
             .unwrap_or_else(ConfigFile::usual_path);
         let config = ConfigFile::load(&config_path)?;
         let secrets = Arc::new(KeyringSecrets);
-        let buckets =
-            BucketBoard::new(Some(config_path), config.connected_buckets.clone(), secrets);
+        let buckets = BucketBoard::new(
+            Some(config_path.clone()),
+            config.connected_buckets.clone(),
+            secrets,
+        );
         let state = ServerState::new(DriveCatalog::new(config), VolumeSource::system())
             .with_buckets(buckets);
+        let slot = state.mirror_slot();
+        std::thread::spawn(move || Self::open_mirrors(&config_path, &slot));
         let runtime = Builder::new_multi_thread().enable_all().build()?;
         runtime.block_on(Self::serve_web(options, state))
     }
@@ -47,6 +55,18 @@ impl ServerProgram {
         let web_service = web_app.into_make_service_with_connect_info::<SocketAddr>();
         tokio::try_join!(axum::serve(web, web_service), axum::serve(s3, s3_app))?;
         Ok(())
+    }
+
+    fn open_mirrors(config_path: &Path, slot: &OnceLock<Arc<MirrorHost>>) {
+        let folder = MirrorHost::folder_for(config_path);
+        let secrets = Arc::new(PrefixedSecrets::new(
+            Arc::new(SystemSecrets::new()),
+            &folder,
+        ));
+        match MirrorHost::open(config_path, secrets) {
+            Ok(host) => drop(slot.set(Arc::new(host))),
+            Err(error) => eprintln!("sluice-server: mirrors are off: {error}"),
+        }
     }
 
     fn exit_code(result: Result<(), ServerError>) -> ExitCode {

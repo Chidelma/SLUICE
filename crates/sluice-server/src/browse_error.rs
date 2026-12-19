@@ -46,6 +46,8 @@ pub enum BrowseError {
     BadSetting(String),
     #[error("{0}")]
     Remote(String),
+    #[error("{0}")]
+    InUse(String),
 }
 
 #[derive(Serialize)]
@@ -72,9 +74,11 @@ impl BrowseError {
             Self::NotLocal => StatusCode::FORBIDDEN,
             Self::Remote(_) => StatusCode::BAD_GATEWAY,
             Self::OutsideDrive | Self::ReadOnly => StatusCode::FORBIDDEN,
-            Self::Clash(_) | Self::Cancelled | Self::WrongOffset(_) | Self::NotComplete => {
-                StatusCode::CONFLICT
-            }
+            Self::InUse(_)
+            | Self::Clash(_)
+            | Self::Cancelled
+            | Self::WrongOffset(_)
+            | Self::NotComplete => StatusCode::CONFLICT,
             Self::Unreadable(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
