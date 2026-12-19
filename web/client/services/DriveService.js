@@ -2,9 +2,12 @@ import { SizeUtils } from '/shared/utils/SizeUtils.js'
 
 @Service
 export default class DriveService {
+  static _KINDS = ['internal', 'external', 'network']
   static _KIND_NAMES = { internal: 'Internal', external: 'External', network: 'Network' }
   static _UNKNOWN_SPACE = 'Space unknown'
-  static _NOT_SHARED = ' · Not shared'
+  static _NOT_SHARED = 'Not shared'
+  static _SHARED = ''
+  static _NO_MIRROR = /** @type {MirrorRow} */ ({ id: '', title: '', driveId: '', driveName: '', bucketId: '', bucketName: '', stateText: '', detailText: '', tone: '', paused: false, canApprove: false, canConfirm: false, canRestore: false })
   static _SHORTEST_BUCKET = 3
 
   /** @type {ServerClient} */
@@ -13,14 +16,27 @@ export default class DriveService {
   applicationEventPublisher
   /** @type {DriveRow[]} */
   rows = []
+  /** @type {DriveGroup[]} */
+  groups = []
+  /** @type {DriveView[]} */
+  _drives = []
+  /** @type {MirrorRow[]} */
+  _mirrors = []
   showHelp = false
   helpName = ''
   snippet = ''
 
   @OnStart
   async load() {
-    const drives = await this.serverClient.getDrives()
-    this.rows = this.#rowsOf(drives)
+    this._drives = this.#listOf(await this.serverClient.getDrives())
+    this.#build()
+  }
+
+  /** @param {MirrorMarks} marks */
+  @OnEvent
+  mirrorMarks(marks) {
+    this._mirrors = marks.rows
+    this.#build()
   }
 
   /**
@@ -48,12 +64,59 @@ export default class DriveService {
     this.showHelp = false
   }
 
+  #build() {
+    this.rows = this._drives.map((drive) => this.#rowOf(drive))
+    this.groups = DriveService._KINDS.map((kind) => this.#groupOf(kind)).filter(DriveService._filled)
+  }
+
   /**
    * @param {DriveView[] | void} drives
-   * @returns {DriveRow[]}
+   * @returns {DriveView[]}
    */
-  #rowsOf(drives) {
-    return drives ? drives.map((drive) => this.#rowOf(drive)) : []
+  #listOf(drives) {
+    return drives || []
+  }
+
+  /**
+   * @param {string} kind
+   * @returns {DriveGroup}
+   */
+  #groupOf(kind) {
+    return { title: DriveService._KIND_NAMES[kind], rows: this.rows.filter((row) => row.kind === kind) }
+  }
+
+  /**
+   * @param {DriveGroup} group
+   * @returns {boolean}
+   */
+  static _filled(group) {
+    return group.rows.length > 0
+  }
+
+  /**
+   * @param {string} driveId
+   * @returns {MirrorRow}
+   */
+  #mirrorOf(driveId) {
+    return this._mirrors.find((mirror) => mirror.driveId === driveId) ?? DriveService._NO_MIRROR
+  }
+
+  /**
+   * @param {DriveView} drive
+   * @param {MirrorRow} mirror
+   * @returns {boolean}
+   */
+  static _canMirror(drive, mirror) {
+    return drive.shared && mirror.id === ''
+  }
+
+  /**
+   * @param {string} name
+   * @param {MirrorRow} mirror
+   * @returns {string}
+   */
+  #labelOf(name, mirror) {
+    return mirror.id === '' ? name : `${name} (Mirrored - ${mirror.bucketName})`
   }
 
   /**
@@ -62,16 +125,22 @@ export default class DriveService {
    */
   #rowOf(drive) {
     const total = this.#bytesOf(drive.total_bytes)
+    const mirror = this.#mirrorOf(drive.id)
     return {
       id: drive.id,
       name: drive.name,
+      label: this.#labelOf(drive.name, mirror),
+      kind: drive.kind,
       path: drive.path,
       shared: drive.shared,
       writable: drive.writable,
-      detailText: DriveService._KIND_NAMES[drive.kind] + this.#noteOf(drive.shared),
+      detailText: this.#noteOf(drive.shared),
       spaceText: this.#spaceText(drive),
       usedBytes: total - this.#bytesOf(drive.free_bytes),
       totalBytes: total,
+      mirrored: mirror.id !== '',
+      canMirror: DriveService._canMirror(drive, mirror),
+      mirror,
     }
   }
 
@@ -88,7 +157,7 @@ export default class DriveService {
    * @returns {string}
    */
   #noteOf(shared) {
-    return shared ? '' : DriveService._NOT_SHARED
+    return shared ? DriveService._SHARED : DriveService._NOT_SHARED
   }
 
   /**

@@ -5,7 +5,6 @@ import { ReplyUtils } from '/shared/utils/ReplyUtils.js'
 export default class MirrorService {
   static _STARTING = 'Checking the bucket. This can take a few seconds.'
   static _RESTORING = 'Starting the restore.'
-  static _ADD_BUTTON = '.finder-add[aria-label="Start a mirror"]'
   static _ARROW = ' → '
   static _RESTORE_STATE = 'restoring'
   static _STATE_TEXTS = {
@@ -37,6 +36,8 @@ export default class MirrorService {
   /** @type {MirrorClient} */
   @Needs
   mirrorClient
+  applicationEventPublisher
+  _returnPlace = ''
   /** @type {MirrorRow[]} */
   rows = []
   local = false
@@ -68,13 +69,17 @@ export default class MirrorService {
     this._show(list)
   }
 
-  /** @param {Event | null} event */
-  async startMirror(event) {
+  /**
+   * @param {Event | null} event
+   * @param {string} driveId
+   */
+  async startMirror(event, driveId) {
     const [drives, buckets] = await Promise.all([this.serverClient.getDrives(), this.serverClient.getBuckets()])
     const sharedDrives = this._sharedOnly(this._listOf(drives))
     this.driveChoices = this._without(this._choicesOf(sharedDrives), this.rows.map((row) => row.driveId))
     this.bucketChoices = this._without(this._choicesOf(this._listOf(buckets)), this.rows.map((row) => row.bucketId))
-    this.form = { drive: this._firstId(this.driveChoices), bucket: this._firstId(this.bucketChoices) }
+    this.form = { drive: MirrorService._chosenDrive(driveId, this._firstId(this.driveChoices)), bucket: this._firstId(this.bucketChoices) }
+    this._returnPlace = MirrorService._placeOf(driveId)
     this.notice = ''
     this.starting = true
     FocusUtils.intoDialog(event)
@@ -84,7 +89,7 @@ export default class MirrorService {
   closeStart(event) {
     this.starting = false
     this.notice = ''
-    FocusUtils.into(event, MirrorService._ADD_BUTTON)
+    FocusUtils.into(event, this._returnPlace)
   }
 
   /**
@@ -143,10 +148,12 @@ export default class MirrorService {
    * @param {Event | null} event
    * @param {string} id
    * @param {string} title
+   * @param {string} place
    */
-  askStop(event, id, title) {
+  askStop(event, id, title, place) {
     this.stoppingId = id
     this.stoppingTitle = title
+    this._returnPlace = MirrorService._placeOf(place)
     FocusUtils.intoDialog(event)
   }
 
@@ -154,7 +161,7 @@ export default class MirrorService {
   cancelStop(event) {
     this.stoppingId = ''
     this.stoppingTitle = ''
-    FocusUtils.into(event, MirrorService._ADD_BUTTON)
+    FocusUtils.into(event, this._returnPlace)
   }
 
   /** @param {Event | null} event */
@@ -168,8 +175,10 @@ export default class MirrorService {
    * @param {Event | null} event
    * @param {string} id
    * @param {string} title
+   * @param {string} place
    */
-  async askRestore(event, id, title) {
+  async askRestore(event, id, title, place) {
+    this._returnPlace = MirrorService._placeOf(place)
     const drives = await this.serverClient.getDrives()
     this.driveChoices = this._choicesOf(this._writableOnly(this._listOf(drives)))
     this.restoreDrive = this._firstId(this.driveChoices)
@@ -189,7 +198,7 @@ export default class MirrorService {
   closeRestore(event) {
     this.restoringId = ''
     this.notice = ''
-    FocusUtils.into(event, MirrorService._ADD_BUTTON)
+    FocusUtils.into(event, this._returnPlace)
   }
 
   /** @param {Event | null} event */
@@ -236,6 +245,26 @@ export default class MirrorService {
   /** @param {MirrorList | void} list */
   _show(list) {
     this.rows = this._mirrorsOf(list).map((view) => this._rowOf(view))
+    /** @type {MirrorMarks} */
+    const marks = { rows: this.rows }
+    this.applicationEventPublisher.publishEvent(marks, true)
+  }
+
+  /**
+   * @param {string | undefined} driveId
+   * @param {string} first
+   * @returns {string}
+   */
+  static _chosenDrive(driveId, first) {
+    return driveId ?? first
+  }
+
+  /**
+   * @param {string | undefined} place
+   * @returns {string}
+   */
+  static _placeOf(place) {
+    return `[data-place="${place}"]`
   }
 
   /**
@@ -249,6 +278,7 @@ export default class MirrorService {
       driveId: view.drive_id,
       driveName: view.drive_name,
       bucketId: view.bucket_id,
+      bucketName: view.bucket_name,
       stateText: this._stateText(view),
       detailText: this._detailOf(view),
       tone: MirrorService._TONES[view.state],

@@ -7,12 +7,17 @@ export default class BucketService {
   static _CHECKING = 'Checking the bucket. This can take a few seconds.'
   static _ADD_BUTTON = '.finder-add[aria-label="Connect a bucket"]'
   static _DEFAULT_PROFILE = 'default'
+  static _NO_MIRROR = /** @type {MirrorRow} */ ({ id: '', title: '', driveId: '', driveName: '', bucketId: '', bucketName: '', stateText: '', detailText: '', tone: '', paused: false, canApprove: false, canConfirm: false, canRestore: false })
 
   /** @type {ServerClient} */
   @Needs
   serverClient
   /** @type {BucketRow[]} */
   rows = []
+  /** @type {BucketView[]} */
+  _buckets = []
+  /** @type {MirrorRow[]} */
+  _mirrors = []
   local = false
   /** @type {string[]} */
   profiles = []
@@ -31,11 +36,19 @@ export default class BucketService {
   @OnStart
   async load() {
     const [buckets, settings] = await Promise.all([this.serverClient.getBuckets(), this.serverClient.getBucketSettings()])
-    this.rows = this._rowsOf(buckets)
+    this._buckets = this._listOf(buckets)
+    this.rows = this._rowsOf(this._buckets)
     this.local = this._localOf(settings)
     this.profiles = BucketService._ordered(this._profilesOf(settings))
     this.credentialsFile = this._fileOf(settings)
     this.problems = this._problemsOf(settings)
+  }
+
+  /** @param {MirrorMarks} marks */
+  @OnEvent
+  mirrorMarks(marks) {
+    this._mirrors = marks.rows
+    this.rows = this._rowsOf(this._buckets)
   }
 
   /** @param {Event | null} event */
@@ -135,10 +148,35 @@ export default class BucketService {
 
   /**
    * @param {BucketView[] | void} buckets
+   * @returns {BucketView[]}
+   */
+  _listOf(buckets) {
+    return buckets || []
+  }
+
+  /**
+   * @param {BucketView[]} buckets
    * @returns {BucketRow[]}
    */
   _rowsOf(buckets) {
-    return (buckets || []).map((bucket) => this._rowOf(bucket))
+    return buckets.map((bucket) => this._rowOf(bucket))
+  }
+
+  /**
+   * @param {string} bucketId
+   * @returns {MirrorRow}
+   */
+  _mirrorOf(bucketId) {
+    return this._mirrors.find((mirror) => mirror.bucketId === bucketId) ?? BucketService._NO_MIRROR
+  }
+
+  /**
+   * @param {string} name
+   * @param {MirrorRow} mirror
+   * @returns {string}
+   */
+  _labelOf(name, mirror) {
+    return mirror.id === '' ? name : `${name} (Mirror of ${mirror.driveName})`
   }
 
   /**
@@ -146,7 +184,16 @@ export default class BucketService {
    * @returns {BucketRow}
    */
   _rowOf(bucket) {
-    return { id: bucket.id, name: bucket.name, detailText: this._detailOf(bucket), removable: !bucket.automatic }
+    const mirror = this._mirrorOf(bucket.id)
+    return {
+      id: bucket.id,
+      name: bucket.name,
+      label: this._labelOf(bucket.name, mirror),
+      detailText: this._detailOf(bucket),
+      removable: !bucket.automatic,
+      mirrored: mirror.id !== '',
+      mirror,
+    }
   }
 
   /**

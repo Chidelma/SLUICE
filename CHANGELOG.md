@@ -4,6 +4,11 @@
 
 ### Added
 
+- The sidebar groups the drives under **Internal**, **External** and
+  **Network**, then **Buckets**. The **Mirrors** section is gone: a mirrored
+  drive shows as `HAVEN (Mirrored - <bucket>)` with its state and buttons,
+  and the bucket as `<bucket> (Mirror of HAVEN)`. A mirror starts from the
+  drive's **Mirror to a bucket** button.
 - Every bucket of every AWS profile on the server shows in the web page by
   itself, with no connect step. Sluice lists them at start and once a
   minute, uses each profile's `region` and `endpoint_url`, and names a

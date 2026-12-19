@@ -7,32 +7,58 @@
   <nav aria-label="Places">
     <h2>Favorites</h2>
     <p>Nothing pinned yet.</p>
-    <h2>Drives</h2>
-    <logic :if="drive.rows.length > 0">
-      <ul class="finder-drives">
-        <loop :for="row of drive.rows">
-          <li class="finder-drive">
-            <logic :if="row.shared">
-              <button type="button" class="finder-drive-open" on:click="browse.openDrive(row.id, row.name, row.writable)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
-                <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
-                <span class="finder-drive-kind">{row.detailText}</span>
-              </button>
-            </logic>
-            <logic else>
-              <button type="button" class="finder-drive-open finder-drive-unshared" on:click="drive.explain(row.name, row.path)">
-                <w-storage-meter :label="row.name" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
-                <span class="finder-drive-kind">{row.detailText}</span>
-              </button>
-            </logic>
-          </li>
-        </loop>
-      </ul>
+    <logic :if="drive.groups.length > 0">
+      <loop :for="group of drive.groups">
+        <h2>{group.title}</h2>
+        <ul class="finder-drives">
+          <loop :for="row of group.rows">
+            <li class="finder-drive">
+              <logic :if="row.shared">
+                <button type="button" class="finder-drive-open" :data-place="row.id" on:click="browse.openDrive(row.id, row.name, row.writable)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+                  <w-storage-meter :label="row.label" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+                </button>
+              </logic>
+              <logic else>
+                <button type="button" class="finder-drive-open finder-drive-unshared" :data-place="row.id" on:click="drive.explain(row.name, row.path)">
+                  <w-storage-meter :label="row.label" :value="row.usedBytes" :max="row.totalBytes" :value-text="row.spaceText"></w-storage-meter>
+                  <span class="finder-drive-kind">{row.detailText}</span>
+                </button>
+              </logic>
+              <logic :if="mirror.local && row.canMirror">
+                <button type="button" class="finder-add finder-mirror-start" :aria-label="'Mirror ' + row.name + ' to a bucket'" title="Mirror to a bucket" on:click="mirror.startMirror(row.id)"><w-svg-icon path="M4 4h7v7H4zm9 9h7v7h-7zM6.5 13H9v3h4v2H7.5a1 1 0 0 1-1-1zm11-2H15V8h-4V6h5.5a1 1 0 0 1 1 1z"></w-svg-icon></button>
+              </logic>
+              <logic :if="row.mirrored">
+                <div class="finder-mirror" :data-tone="row.mirror.tone">
+                  <span class="finder-mirror-state"><span class="finder-mirror-dot" aria-hidden="true"></span>{row.mirror.stateText}</span>
+                  <logic :if="row.mirror.detailText !== ''">
+                    <span class="finder-drive-kind">{row.mirror.detailText}</span>
+                  </logic>
+                  <div class="finder-mirror-actions">
+                    <button type="button" class="finder-add" :aria-label="'Check ' + row.mirror.title + ' now'" title="Check now" on:click="mirror.syncNow(row.mirror.id)"><w-svg-icon path="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"></w-svg-icon></button>
+                    <logic :if="mirror.local">
+                      <button type="button" class="finder-add" :aria-label="(row.mirror.paused ? 'Resume ' : 'Pause ') + row.mirror.title" :title="row.mirror.paused ? 'Resume' : 'Pause'" on:click="mirror.setPaused(row.mirror.id, !row.mirror.paused)"><w-svg-icon :path="row.mirror.paused ? 'M8 5v14l11-7z' : 'M6 19h4V5H6zm8-14v14h4V5z'"></w-svg-icon></button>
+                      <logic :if="row.mirror.canApprove">
+                        <button type="button" class="finder-chip" on:click="mirror.allowDeletes(row.mirror.id)">Allow the deletes</button>
+                      </logic>
+                      <logic :if="row.mirror.canConfirm">
+                        <button type="button" class="finder-chip" on:click="mirror.useDrive(row.mirror.id)">Use this drive</button>
+                      </logic>
+                      <button type="button" class="finder-remove" :aria-label="'Stop the mirror ' + row.mirror.title" title="Stop the mirror" on:click="mirror.askStop(row.mirror.id, row.mirror.title, row.id)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
+                    </logic>
+                  </div>
+                </div>
+              </logic>
+            </li>
+          </loop>
+        </ul>
+      </loop>
     </logic>
     <logic else>
+      <h2>Drives</h2>
       <p>No drives found yet.</p>
     </logic>
     <div class="finder-section-head">
-      <h2>Connected buckets</h2>
+      <h2>Buckets</h2>
       <logic :if="bucket.local">
         <button type="button" class="finder-add" aria-label="Connect a bucket" on:click="bucket.startAdd()"><w-svg-icon path="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"></w-svg-icon></button>
       </logic>
@@ -41,12 +67,22 @@
       <ul class="finder-drives">
         <loop :for="row of bucket.rows">
           <li class="finder-drive finder-bucket">
-            <button type="button" class="finder-drive-open" on:click="browse.openDrive(row.id, row.name, false)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
-              <span class="finder-bucket-name">{row.name}</span>
+            <button type="button" class="finder-drive-open" :data-place="row.id" on:click="browse.openDrive(row.id, row.name, false)" :aria-current="browse.driveId === row.id ? 'true' : 'false'">
+              <span class="finder-bucket-name">{row.label}</span>
               <span class="finder-drive-kind">{row.detailText}</span>
             </button>
             <logic :if="bucket.local && row.removable">
               <button type="button" class="finder-remove" :aria-label="'Disconnect ' + row.name" on:click="bucket.askRemove(row.id, row.name)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
+            </logic>
+            <logic :if="row.mirrored">
+              <div class="finder-mirror finder-mirror-short" :data-tone="row.mirror.tone">
+                <span class="finder-mirror-state"><span class="finder-mirror-dot" aria-hidden="true"></span>{row.mirror.stateText}</span>
+                <logic :if="mirror.local && row.mirror.canRestore">
+                  <div class="finder-mirror-actions">
+                    <button type="button" class="finder-chip" on:click="mirror.askRestore(row.mirror.id, row.mirror.title, row.id)">Restore…</button>
+                  </div>
+                </logic>
+              </div>
             </logic>
           </li>
         </loop>
@@ -62,44 +98,6 @@
         </loop>
       </ul>
       <button type="button" class="finder-chip" on:click="bucket.refresh()" :disabled="bucket.checking">{bucket.checking ? 'Checking…' : 'Check again'}</button>
-    </logic>
-    <div class="finder-section-head">
-      <h2>Mirrors</h2>
-      <logic :if="mirror.local">
-        <button type="button" class="finder-add" aria-label="Start a mirror" on:click="mirror.startMirror()"><w-svg-icon path="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"></w-svg-icon></button>
-      </logic>
-    </div>
-    <logic :if="mirror.rows.length > 0">
-      <ul class="finder-mirrors">
-        <loop :for="row of mirror.rows">
-          <li class="finder-mirror" :data-tone="row.tone">
-            <span class="finder-mirror-title">{row.title}</span>
-            <span class="finder-mirror-state"><span class="finder-mirror-dot" aria-hidden="true"></span>{row.stateText}</span>
-            <logic :if="row.detailText !== ''">
-              <span class="finder-drive-kind">{row.detailText}</span>
-            </logic>
-            <div class="finder-mirror-actions">
-              <button type="button" class="finder-add" :aria-label="'Check ' + row.title + ' now'" title="Check now" on:click="mirror.syncNow(row.id)"><w-svg-icon path="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"></w-svg-icon></button>
-              <logic :if="mirror.local">
-                <button type="button" class="finder-add" :aria-label="(row.paused ? 'Resume ' : 'Pause ') + row.title" :title="row.paused ? 'Resume' : 'Pause'" on:click="mirror.setPaused(row.id, !row.paused)"><w-svg-icon :path="row.paused ? 'M8 5v14l11-7z' : 'M6 19h4V5H6zm8-14v14h4V5z'"></w-svg-icon></button>
-                <logic :if="row.canApprove">
-                  <button type="button" class="finder-chip" on:click="mirror.allowDeletes(row.id)">Allow the deletes</button>
-                </logic>
-                <logic :if="row.canConfirm">
-                  <button type="button" class="finder-chip" on:click="mirror.useDrive(row.id)">Use this drive</button>
-                </logic>
-                <logic :if="row.canRestore">
-                  <button type="button" class="finder-chip" on:click="mirror.askRestore(row.id, row.title)">Restore…</button>
-                </logic>
-                <button type="button" class="finder-remove" :aria-label="'Stop the mirror ' + row.title" title="Stop the mirror" on:click="mirror.askStop(row.id, row.title)"><w-svg-icon path="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"></w-svg-icon></button>
-              </logic>
-            </div>
-          </li>
-        </loop>
-      </ul>
-    </logic>
-    <logic else>
-      <p>{mirror.local ? 'No mirrors. A mirror keeps a copy of a drive in a connected bucket.' : 'No mirrors. Mirrors are started from the server or an address in admin_from.'}</p>
     </logic>
     <logic :if="mirror.notice !== '' && !mirror.starting && mirror.restoringId === ''">
       <p class="finder-error" role="alert">{mirror.notice}</p>

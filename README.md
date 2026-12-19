@@ -24,8 +24,9 @@ described in [docs/architecture.md](docs/architecture.md).
 1. List the drives to share in `server.json` (see **Building** below), and
    start `sluice-server`.
 2. Open the address it prints in a browser. The sidebar lists every drive of
-   the server's computer; shared drives open like folders in Finder or File
-   Explorer. Drag files in to upload them, and use the menus to copy, move,
+   the server's computer under **Internal**, **External** and **Network**,
+   and the buckets under **Buckets**; shared drives open like folders in
+   Finder or File Explorer. Drag files in to upload them, and use the menus to copy, move,
    rename, preview, search and download. Right-click an item, or the empty
    area, for a menu of what you can do there (Shift+F10 or the Menu key opens
    it from the keyboard). **Open in new tab** in a folder's menu opens it in
@@ -93,7 +94,7 @@ The web page also shows S3 buckets next to the drives. Sluice never asks for
 an access key or a secret key: it uses the AWS profiles already set up on
 the server, as the AWS command line and the AWS SDKs do.
 
-Every bucket of every profile shows by itself under **Connected buckets**.
+Every bucket of every profile shows by itself under **Buckets**.
 Sluice asks each account for its buckets when it starts and then once a
 minute (**Check again** asks at once). A profile uses its `region` and, for
 a service other than AWS (MinIO, RustFS, Backblaze B2 and others), its
@@ -129,7 +130,7 @@ To show a bucket that no profile's account lists, connect it by hand:
    ```
 
 2. Open the web page from the server itself or from an address in
-   `admin_from`. Choose **+** next to **Connected buckets**, enter a name,
+   `admin_from`. Choose **+** next to **Buckets**, enter a name,
    the endpoint, the bucket and the region, pick the AWS profile, and choose
    **Connect**. Sluice checks the keys and creates the bucket if it does not
    exist. When the server has no profiles yet, the form says what to add and
@@ -163,12 +164,15 @@ to one bucket, and the bucket must be empty the first time.
 
 1. Open the web page from the server itself or from an address in
    `admin_from`, and connect an empty bucket (see above).
-2. Choose **+** next to **Mirrors**, pick the drive and the bucket, and choose
+2. Point at a shared drive in the sidebar and choose its **Mirror to a
+   bucket** button (top right of the drive), pick the bucket, and choose
    **Start mirror**. Sluice copies every file, then watches the drive and
    copies each change. It also checks the whole drive every few minutes.
-3. Each mirror in the sidebar shows its state: **Up to date**, **Copying
-   changes**, **Paused**, **Drive not connected**, **Waiting for your OK** or
-   **Stopped by a problem** with the reason.
+3. The drive then shows as `HAVEN (Mirrored - <bucket>)`, and the bucket as
+   `<bucket> (Mirror of HAVEN)`. Under the drive, the mirror shows its
+   state: **Up to date**, **Copying changes**, **Paused**, **Drive not
+   connected**, **Waiting for your OK** or **Stopped by a problem** with the
+   reason.
 
 Buttons on a mirror:
 
@@ -179,7 +183,7 @@ Buttons on a mirror:
   waits for this OK before it removes them from the bucket.
 - **Use this drive** shows when a drive at the mirror's place has no Sluice
   mark yet, for example after the drive was formatted.
-- **Restore…** shows when the drive is gone. Pick an empty shared drive that
+- **Restore…** shows on the bucket when the drive is gone. Pick an empty shared drive that
   people can change; Sluice copies the bucket to it, and the mirror goes on
   with the new drive.
 

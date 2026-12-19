@@ -8,7 +8,7 @@
 @media (min-width: 48rem) { .finder-sidebar-off :scope { display: none; } [style*="--finder-sidebar-width"] :scope { flex: 0 0 var(--finder-sidebar-width); } }
 @media (max-width: 47.99rem) { :scope { flex: none; max-height: none; } .finder-resize { display: none; } .finder-on-folder :scope { display: none; } .finder-sidebar { overflow-y: visible; border-right: 0; border-bottom: 1px solid var(--w-border); } }
 .finder-drives { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
-.finder-drive { display: flex; flex-direction: column; gap: 0.125rem; }
+.finder-drive { position: relative; display: flex; flex-direction: column; gap: 0.125rem; }
 .finder-drive [id^="w-storage-meter-label"] { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
 .finder-drive-kind { font-size: 0.75rem; color: var(--w-text-muted); }
 .finder-drive w-storage-meter { display: block; min-width: 0; }
@@ -24,13 +24,12 @@
 .finder-add:hover, .finder-remove:hover { background: var(--w-hover); color: inherit; }
 .finder-add:focus-visible, .finder-remove:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
 .finder-add w-svg-icon, .finder-remove w-svg-icon { width: 18px; height: 18px; }
-.finder-bucket { flex-direction: row; align-items: center; }
-.finder-bucket .finder-drive-open { flex: 1; }
+.finder-bucket { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.finder-bucket .finder-drive-open { flex: 1; min-width: 0; }
 .finder-bucket .finder-remove { flex: none; opacity: 0; }
 .finder-bucket:hover .finder-remove, .finder-bucket .finder-remove:focus-visible { opacity: 1; }
 .finder-bucket-name { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
 @media (hover: none) { .finder-bucket .finder-remove { opacity: 1; width: 44px; height: 44px; } .finder-add { width: 44px; height: 44px; } }
-.finder-mirrors { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
 .finder-mirror { display: grid; gap: 0.125rem; padding: 0.5rem; border-radius: 8px; }
 .finder-mirror:hover { background: var(--w-hover); }
 .finder-mirror-title { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
@@ -55,3 +54,9 @@
 @media (prefers-reduced-motion: reduce) { .finder-resize::after { transition: none; } }
 .finder-problems { list-style: none; margin: 0.5rem 0; padding: 0.5rem 0.625rem; display: grid; gap: 0.375rem; border-left: 3px solid var(--w-warning, #b26a00); border-radius: 4px; background: var(--w-surface-container, transparent); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .finder-chip:disabled { opacity: 0.5; cursor: default; }
+.finder-drive .finder-mirror { padding: 0 0.5rem 0.25rem; }
+.finder-drive .finder-mirror:hover { background: transparent; }
+.finder-mirror-short { flex: 1 0 100%; }
+.finder-mirror-start { position: absolute; inset-block-start: 0.375rem; inset-inline-end: 0.25rem; opacity: 0; }
+.finder-drive:hover .finder-mirror-start, .finder-mirror-start:focus-visible { opacity: 1; }
+@media (hover: none) { .finder-mirror-start { opacity: 1; } }

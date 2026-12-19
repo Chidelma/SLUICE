@@ -5,6 +5,7 @@
  * @property {string} driveId
  * @property {string} driveName
  * @property {string} bucketId
+ * @property {string} bucketName
  * @property {string} stateText
  * @property {string} detailText
  * @property {string} tone

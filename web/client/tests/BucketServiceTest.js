@@ -280,4 +280,41 @@ export default class BucketServiceTest {
     await buckets.checkAgain(null)
     Assert.equals('refresh', this.calls[0])
   }
+
+  static MIRROR = { id: 'pair-1', title: 'ANVIL → Backup', driveId: 'd1', driveName: 'ANVIL', bucketId: 'bucket-x1', bucketName: 'Backup', stateText: 'Drive not connected', detailText: '', tone: 'warning', paused: false, canApprove: false, canConfirm: false, canRestore: true }
+
+  async mirrored() {
+    this.buckets = [BucketServiceTest.BACKUP, BucketServiceTest.PHOTOS]
+    const buckets = await this.loaded(true)
+    buckets.mirrorMarks({ rows: [BucketServiceTest.MIRROR] })
+    return buckets
+  }
+
+  async testAMirroredBucketNamesItsDrive() {
+    const buckets = await this.mirrored()
+    Assert.equals('Backup (Mirror of ANVIL)', buckets.rows[0].label)
+  }
+
+  async testABucketWithoutAMirrorKeepsItsName() {
+    const buckets = await this.mirrored()
+    Assert.equals('photos', buckets.rows[1].label)
+  }
+
+  async testAMirroredBucketCarriesItsMirror() {
+    const buckets = await this.mirrored()
+    Assert.equals(true, buckets.rows[0].mirror.canRestore)
+  }
+
+  async testAMirroredBucketIsMarked() {
+    const buckets = await this.mirrored()
+    Assert.equals(true, buckets.rows[0].mirrored)
+  }
+
+  async testMarksBeforeTheBucketsAreKept() {
+    this.serverClient = { getBuckets: async () => [BucketServiceTest.BACKUP], getBucketSettings: async () => undefined }
+    const buckets = this.construct(BucketService)
+    buckets.mirrorMarks({ rows: [BucketServiceTest.MIRROR] })
+    await buckets.load()
+    Assert.equals(true, buckets.rows[0].mirrored)
+  }
 }

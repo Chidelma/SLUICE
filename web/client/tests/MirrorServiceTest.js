@@ -6,8 +6,13 @@ export default class MirrorServiceTest {
   /** @type {MirrorClient} */
   @Fake
   mirrorClient
+  /** @type {ApplicationEventPublisher} */
+  @Fake
+  applicationEventPublisher
   /** @type {string[]} */
   calls = []
+  /** @type {MirrorMarks[]} */
+  marks = []
 
   static VIEW = {
     id: 'pair-1', drive_id: 'd1', drive_path: '/Volumes/ANVIL', drive_name: 'ANVIL', bucket_id: 'bucket-a1', bucket_name: 'Backup',
@@ -36,6 +41,8 @@ export default class MirrorServiceTest {
    */
   async loaded(views, local) {
     this.calls = []
+    this.marks = []
+    this.applicationEventPublisher = { publishEvent: (type, marks) => this.marks.push(marks) }
     this.mirrorClient = {}
     const list = { mirrors: views }
     this.serverClient = {
@@ -116,6 +123,7 @@ export default class MirrorServiceTest {
 
   async testNoAnswerMeansNoMirrors() {
     this.mirrorClient = {}
+    this.applicationEventPublisher = { publishEvent: () => {} }
     this.serverClient = { getMirrors: async () => undefined, getBucketSettings: async () => undefined }
     const mirrors = this.construct(MirrorService)
     await mirrors.load()
@@ -239,11 +247,49 @@ export default class MirrorServiceTest {
     Assert.equals(true, focused[0].startsWith('.finder-dialog input'))
   }
 
-  async testCancelStopGivesFocusBack() {
+  async testCancelStopGivesFocusBackToTheDrive() {
     const focused = []
     const mirrors = await this.loaded([MirrorServiceTest.VIEW], true)
+    mirrors.askStop(null, 'pair-1', 'ANVIL → Backup', 'd1')
     mirrors.cancelStop(this.clickIn(focused))
-    Assert.equals('.finder-add[aria-label="Start a mirror"]', focused[0])
+    Assert.equals('[data-place="d1"]', focused[0])
+  }
+
+  async testCloseRestoreGivesFocusBackToTheBucket() {
+    const focused = []
+    const mirrors = await this.loaded([this.view({ state: 'drive_missing' })], true)
+    await mirrors.askRestore(null, 'pair-1', 'ANVIL → Backup', 'bucket-a1')
+    mirrors.closeRestore(this.clickIn(focused))
+    Assert.equals('[data-place="bucket-a1"]', focused[0])
+  }
+
+  async testCloseStartGivesFocusBackToTheDrive() {
+    const focused = []
+    const mirrors = await this.loaded([], true)
+    await mirrors.startMirror(null, 'd2')
+    mirrors.closeStart(this.clickIn(focused))
+    Assert.equals('[data-place="d2"]', focused[0])
+  }
+
+  async testStartPresetsTheChosenDrive() {
+    const mirrors = await this.loaded([], true)
+    await mirrors.startMirror(null, 'd2')
+    Assert.equals('d2', mirrors.form.drive)
+  }
+
+  async testRowsAreSharedWithTheSidebar() {
+    await this.loaded([MirrorServiceTest.VIEW], true)
+    Assert.equals('pair-1', this.marks[0].rows[0].id)
+  }
+
+  async testStreamedRowsAreSharedWithTheSidebar() {
+    const mirrors = await this.loaded([], true)
+    mirrors.changed({ mirrors: [this.view({ state: 'syncing' })] })
+    Assert.equals('Copying changes', this.marks[1].rows[0].stateText)
+  }
+
+  async testRowNamesTheBucket() {
+    Assert.equals('Backup', (await this.loaded([MirrorServiceTest.VIEW], true)).rows[0].bucketName)
   }
 
   async testAskStopNamesTheMirror() {
