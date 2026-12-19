@@ -16,6 +16,22 @@
     </form>
   </div>
 </logic>
+<logic :if="upload.asking">
+  <div class="finder-backdrop">
+    <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-upload-title" aria-describedby="finder-upload-text" on:keydown.escape="upload.stopAll()">
+      <h2 id="finder-upload-title">{upload.clashName} is already here</h2>
+      <p id="finder-upload-text">Choose what to do with the file you are uploading.</p>
+      <label class="finder-check"><input type="checkbox" :checked="upload.applyToAll" on:change="upload.toggleApplyToAll()"> Do this for the other files too</label>
+      <div class="finder-dialog-buttons">
+        <button type="button" class="finder-button" on:click="upload.stopAll()">Stop uploading</button>
+        <button type="button" class="finder-button" on:click="upload.chooseClash('skip')">Skip</button>
+        <button type="button" class="finder-button" on:click="upload.chooseClash('keep_both')">Keep both</button>
+        <button type="button" class="finder-button finder-button-main" on:click="upload.chooseClash('replace')">Replace</button>
+      </div>
+      <p class="finder-hint">A replaced file goes to the drive's Trash.</p>
+    </div>
+  </div>
+</logic>
 <logic :if="action.dialog === 'clash'">
   <div class="finder-backdrop">
     <div class="finder-dialog" role="alertdialog" aria-modal="true" aria-labelledby="finder-clash-title" aria-describedby="finder-clash-text" on:keydown.escape="action.closeDialog()">

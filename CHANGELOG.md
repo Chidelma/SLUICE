@@ -33,6 +33,17 @@
   sent with byte ranges, so video can skip ahead, and web pages and pictures
   from a drive open in a locked sandbox so they cannot run code as the
   Sluice page.
+- Uploads. Drop files from the desktop into the open folder or onto a
+  folder, or use the Upload button. Each file is checked with its SHA-256
+  hash before it takes its name, so a broken or changed upload never
+  replaces a file. If the connection breaks, Sluice sends the file again
+  (up to three times) and the server skips the bytes it already saved. A
+  name clash asks for Replace, Keep both or Skip, with "Do this for the
+  other files too". Uploads show in the Transfers panel with progress and
+  Cancel. Folders cannot be dropped yet: drop the files inside them.
+- Folders download as a zip file, from the details pane or the toolbar. The
+  zip is built while it downloads, keeps each file's date, and leaves out
+  the drive's Trash and unfinished uploads.
 
 ### Fixed
 

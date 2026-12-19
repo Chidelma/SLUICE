@@ -23,6 +23,7 @@
     <div class="finder-commands" role="toolbar" aria-label="Commands">
       <logic :if="browse.writable">
         <button type="button" class="finder-cmd" aria-label="New folder" on:click="action.startNewFolder(browse.driveId, browse.path)"><w-svg-icon path="M2 6a2 2 0 0 1 2-2h5.2l2 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm9 4v2.5H8.5v2H11V17h2v-2.5h2.5v-2H13V10z"></w-svg-icon><span class="finder-cmd-label">New folder</span></button>
+        <button type="button" class="finder-cmd" aria-label="Upload files" on:click="upload.choose()"><w-svg-icon path="M11 16V7.8L8.4 10.4 7 9l5-5 5 5-1.4 1.4L13 7.8V16zm-7 2h16v2H4z"></w-svg-icon><span class="finder-cmd-label">Upload</span></button>
         <span class="finder-cmd-divider" aria-hidden="true"></span>
         <button type="button" class="finder-cmd" aria-label="Cut" :disabled="!browse.hasSelection" on:click="action.cut(browse.driveId, browse.selectedPaths)"><w-svg-icon path="M6.5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0 9a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM9.3 8.4 21 18.6V20h-1.6L8 10zm0 7.2L21 5.4V4h-1.6L8 14z"></w-svg-icon></button>
         <button type="button" class="finder-cmd" aria-label="Copy" :disabled="!browse.hasSelection" on:click="action.copy(browse.driveId, browse.selectedPaths)"><w-svg-icon path="M8 2h11a2 2 0 0 1 2 2v12h-2V4H8zM5 6h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v12h10V8z"></w-svg-icon></button>
@@ -83,6 +84,7 @@
       <logic :if="browse.writable">
         <button type="button" class="finder-cmd" aria-label="Trash" :aria-pressed="action.showTrash ? 'true' : 'false'" on:click="action.openTrash(browse.driveId)"><w-svg-icon path="M9 2h6l1 2h4v2H4V4h4zM5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zm2.2 2 .8 10h8l.8-10z"></w-svg-icon><span class="finder-cmd-label">Trash</span></button>
       </logic>
+      <a class="finder-cmd" :href="browse.zipUrl" download aria-label="Download this folder as zip"><w-svg-icon path="M11 4h2v8.2l2.6-2.6L17 11l-5 5-5-5 1.4-1.4 2.6 2.6zM4 18h16v2H4z"></w-svg-icon></a>
       <button type="button" class="finder-cmd" aria-label="Transfers" :aria-pressed="action.showJobs ? 'true' : 'false'" on:click="action.toggleJobs()"><w-svg-icon path="M8 2l5 5H9.5v9h-3V7H3zm8 20-5-5h3.5V8h3v9H21z"></w-svg-icon><span class="finder-cmd-label">Transfers</span><logic :if="action.runningCount > 0"><span class="finder-badge">{action.runningCount}</span></logic></button>
     </div>
   </logic>

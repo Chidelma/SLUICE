@@ -32,6 +32,14 @@ pub enum BrowseError {
     NoSuchJob,
     #[error("this is not a file")]
     NotAFile,
+    #[error("the upload is at byte {0}")]
+    WrongOffset(u64),
+    #[error("the upload is longer than the file")]
+    TooLong,
+    #[error("the upload is not complete")]
+    NotComplete,
+    #[error("the uploaded bytes do not match the file")]
+    WrongHash,
 }
 
 #[derive(Serialize)]
@@ -39,6 +47,8 @@ struct ErrorBody {
     message: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     clashes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    offset: Option<u64>,
 }
 
 impl BrowseError {
@@ -48,16 +58,27 @@ impl BrowseError {
             Self::BadPath
             | Self::NotAFolder
             | Self::NotAFile
+            | Self::TooLong
+            | Self::WrongHash
             | Self::BadName
             | Self::IntoItself => StatusCode::BAD_REQUEST,
             Self::OutsideDrive | Self::ReadOnly => StatusCode::FORBIDDEN,
-            Self::Clash(_) | Self::Cancelled => StatusCode::CONFLICT,
+            Self::Clash(_) | Self::Cancelled | Self::WrongOffset(_) | Self::NotComplete => {
+                StatusCode::CONFLICT
+            }
             Self::Unreadable(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 }
 
 impl BrowseError {
+    fn offset(&self) -> Option<u64> {
+        match self {
+            Self::WrongOffset(offset) => Some(*offset),
+            _ => None,
+        }
+    }
+
     fn clashes(&self) -> Vec<String> {
         match self {
             Self::Clash(names) => names.clone(),
@@ -77,6 +98,10 @@ impl From<FileError> for BrowseError {
             FileError::Clash { names } => Self::Clash(names),
             FileError::IntoItself => Self::IntoItself,
             FileError::Cancelled => Self::Cancelled,
+            FileError::WrongOffset { offset } => Self::WrongOffset(offset),
+            FileError::TooLong => Self::TooLong,
+            FileError::NotComplete => Self::NotComplete,
+            FileError::WrongHash => Self::WrongHash,
             FileError::Io(message) => Self::Unreadable(message),
         }
     }
@@ -87,6 +112,7 @@ impl IntoResponse for BrowseError {
         let body = ErrorBody {
             message: self.to_string(),
             clashes: self.clashes(),
+            offset: self.offset(),
         };
         (self.status(), Json(body)).into_response()
     }

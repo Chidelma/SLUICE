@@ -40,6 +40,9 @@
     },
     "blockingScripts": [
       "/shared/scripts/ThemeDefault.js"
+    ],
+    "browserApis": [
+      "files"
     ]
   }
 }

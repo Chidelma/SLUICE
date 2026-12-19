@@ -1,15 +1,17 @@
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::http::HeaderValue;
 use axum::http::header::{REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, put};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::{
     FileRoutes, HealthReport, HostRule, PreviewRoutes, RequestGuard, ServerOptions, ServerState,
+    UploadRoutes, ZipRoutes,
 };
 
 pub struct WebApp;
@@ -38,6 +40,12 @@ impl WebApp {
             )
             .route("/api/drives/{id}/restore", post(FileRoutes::restore))
             .route("/api/drives/{id}/transfer", post(FileRoutes::transfer))
+            .route(
+                "/api/drives/{id}/uploads",
+                put(UploadRoutes::send).layer(DefaultBodyLimit::disable()),
+            )
+            .route("/api/drives/{id}/uploads/check", post(UploadRoutes::check))
+            .route("/api/drives/{id}/zip", get(ZipRoutes::folder))
             .route("/api/jobs", get(FileRoutes::jobs))
             .route("/api/jobs/watch", get(FileRoutes::watch_jobs))
             .route("/api/jobs/clear", post(FileRoutes::clear))

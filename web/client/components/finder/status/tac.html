@@ -3,5 +3,8 @@
   <logic :if="action.notice !== '' && action.dialog === ''">
     <span class="finder-notice" role="status">{action.notice} <button type="button" class="finder-link" on:click="action.dismissNotice()">Dismiss</button></span>
   </logic>
+  <logic :if="upload.notice !== ''">
+    <span class="finder-notice" role="status">{upload.notice} <button type="button" class="finder-link" on:click="upload.dismissNotice()">Dismiss</button></span>
+  </logic>
   <span>{status.serverText}</span>
 </footer>

@@ -65,6 +65,14 @@ export default class ServerClient {
 
   /**
    * @param {string} drive
+   * @param {UploadStart} body
+   * @returns {Promise<UploadState | void>}
+   */
+  @PostRequest("/api/drives/{drive}/uploads/check")
+  async checkUpload(@PathVariable("drive") drive, @RequestBody body) {}
+
+  /**
+   * @param {string} drive
    * @param {TransferRequest} body
    * @returns {Promise<JobView | void>}
    */

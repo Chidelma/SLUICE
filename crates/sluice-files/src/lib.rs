@@ -12,6 +12,9 @@ mod transfer_step;
 mod trash_bin;
 mod trash_record;
 mod tree_copier;
+mod upload_file;
+mod upload_key;
+mod upload_start;
 
 pub use clash_rule::ClashRule;
 pub use drive_root::DriveRoot;
@@ -27,3 +30,6 @@ pub use transfer_step::TransferStep;
 pub use trash_bin::TrashBin;
 pub use trash_record::TrashRecord;
 pub use tree_copier::TreeCopier;
+pub use upload_file::UploadFile;
+pub use upload_key::UploadKey;
+pub use upload_start::UploadStart;

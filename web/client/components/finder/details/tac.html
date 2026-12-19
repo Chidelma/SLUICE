@@ -25,11 +25,11 @@
       <dt>Modified</dt>
       <dd>{browse.selected.modifiedText}</dd>
     </dl>
-    <logic :if="!browse.selected.folder">
-      <div class="finder-details-buttons">
+    <div class="finder-details-buttons">
+      <logic :if="!browse.selected.folder">
         <button type="button" class="finder-details-button" on:click="preview.show(browse.driveId, browse.selected)">Preview</button>
-        <a class="finder-details-button" :href="browse.selected.downloadUrl" download>Download</a>
-      </div>
-    </logic>
+      </logic>
+      <a class="finder-details-button" :href="browse.selected.downloadUrl" download>{browse.selected.folder ? 'Download as zip' : 'Download'}</a>
+    </div>
   </aside>
 </logic>

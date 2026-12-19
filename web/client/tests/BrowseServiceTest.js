@@ -132,6 +132,26 @@ export default class BrowseServiceTest {
     Assert.equals(true, (await this.inPhotos()).rows[0].downloadUrl.endsWith('&download=true'))
   }
 
+  async testFolderDownloadsAsZip() {
+    Assert.equals('/api/drives/a1/zip?path=Photos', (await this.opened()).rows[0].downloadUrl)
+  }
+
+  async testFolderRowTakesDropsForItself() {
+    Assert.equals('a1/Photos', (await this.opened()).rows[0].dropZone)
+  }
+
+  async testFileRowTakesDropsForItsFolder() {
+    Assert.equals('a1/Photos', (await this.inPhotos()).rows[0].dropZone)
+  }
+
+  async testOpenFolderTakesDrops() {
+    Assert.equals('a1/Photos', (await this.inPhotos()).dropZone)
+  }
+
+  async testOpenFolderDownloadsAsZip() {
+    Assert.equals('/api/drives/a1/zip?path=Photos', (await this.inPhotos()).zipUrl)
+  }
+
   async testSmallPicturesGetThumbnails() {
     Assert.equals(true, (await this.inPhotos()).rows[0].thumbnail)
   }

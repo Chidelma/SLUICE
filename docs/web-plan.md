@@ -121,6 +121,17 @@ Finder and File Explorer together, built from DuVay components:
 | W5 Views | Every Finder and File Explorer view: icons in four sizes, list, details, columns, gallery, tiles and content; sort and group by name, date, kind and size; show or hide hidden files; a details pane. The toolbar uses icon buttons. |
 | W6 Preview | Preview in the browser: images, video, audio, PDF and text, as a Quick Look window (Space), in a preview pane and in the gallery and column views; thumbnails for icons. |
 | W7 Transfers | Resumable uploads (also dropped from the desktop), range downloads, folder as zip, Transfers panel. |
+
+W7 notes: KWYCKR's `Files.upload` sends a whole file in one request with no
+progress events, and `Files.read` reads at most 32 KB a call. So the page
+sends each file once, with its SHA-256 hash; the server streams it to a
+hidden `.<key>.sluice-upload` file, shows progress as a transfer, skips the
+bytes it already holds when the page sends again after a broken connection,
+and checks the hash before the file takes its name. The bytes travel again
+on a resend; only the disk writes resume. KWYCKR stops one upload after 15
+minutes, so a very large file on a slow link may not finish. A dropped
+folder fails in the page with a clear message, because KWYCKR gives the
+page files only.
 | W8 Search | Name search in a folder tree with filters, streamed results. |
 | W9 S3 read | ListBuckets, ListObjectsV2, HeadObject, GetObject with ranges. |
 | W10 S3 write | PutObject (also aws-chunked), DeleteObject(s), CopyObject, multipart; tested with the AWS CLI and rclone. |

@@ -2,13 +2,14 @@ use std::fs::{self, DirEntry, Metadata};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
+use sluice_files::ItemName;
+
 use crate::{BrowseError, DriveFolder, FolderView, ItemKind, ItemView};
 
 pub struct FolderReader;
 
 impl FolderReader {
     const MOST_ITEMS: usize = 50_000;
-    const OWN_NAMES: [&'static str; 3] = [".sluice-drive", ".sluice", ".sluice-trash"];
     const HIDDEN_START: char = '.';
 
     pub fn read(root: &Path, path: &str) -> Result<FolderView, BrowseError> {
@@ -35,7 +36,7 @@ impl FolderReader {
     }
 
     fn shown(name: &str) -> bool {
-        !Self::OWN_NAMES.contains(&name)
+        !ItemName::is_own(name)
     }
 
     fn view(name: String, metadata: &Metadata) -> Option<ItemView> {

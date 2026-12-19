@@ -1,7 +1,9 @@
 import { ColumnUtils } from '/shared/utils/ColumnUtils.js'
 import { GroupUtils } from '/shared/utils/GroupUtils.js'
 import { ItemUtils } from '/shared/utils/ItemUtils.js'
+import { PreviewUtils } from '/shared/utils/PreviewUtils.js'
 import { RowUtils } from '/shared/utils/RowUtils.js'
+import { UploadUtils } from '/shared/utils/UploadUtils.js'
 
 @Service
 export default class BrowseService {
@@ -41,6 +43,8 @@ export default class BrowseService {
   hasSelection = false
   writable = false
   path = ''
+  dropZone = ''
+  zipUrl = ''
   /** @type {string[]} */
   _selectedNames = []
   message = ''
@@ -208,6 +212,8 @@ export default class BrowseService {
     this.canGoBack = this._backStack.length > 0
     this.canGoForward = this._forwardStack.length > 0
     this.path = target.path
+    this.dropZone = UploadUtils.zoneOf(target.drive, target.path)
+    this.zipUrl = PreviewUtils.zipUrl(target.drive, target.path)
     this._choose([])
     await this._load()
     /** @type {FolderWatch} */

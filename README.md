@@ -23,7 +23,7 @@ Sluice is becoming a web app: one server that shows the drives of its machine
 in the browser (like Finder and File Explorer) and serves each shared drive to
 S3 tools as one bucket. The plan and its slices are in
 [docs/web-plan.md](docs/web-plan.md). Slices W1 (the server and the empty page),
-W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views) and W6 (previews) are built.
+W2 (the drive list), W3 (browsing folders), W4 (file actions), W5 (views), W6 (previews) and W7 (uploads and downloads) are built.
 
 ## Using Sluice
 

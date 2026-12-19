@@ -18,6 +18,14 @@ pub enum FileError {
     IntoItself,
     #[error("the action was cancelled")]
     Cancelled,
+    #[error("the upload is at byte {offset}")]
+    WrongOffset { offset: u64 },
+    #[error("the upload is longer than the file")]
+    TooLong,
+    #[error("the upload is not complete")]
+    NotComplete,
+    #[error("the uploaded bytes do not match the file")]
+    WrongHash,
     #[error("the drive answered: {0}")]
     Io(String),
 }

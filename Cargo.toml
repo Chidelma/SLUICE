@@ -55,6 +55,7 @@ sluice-service = { path = "crates/sluice-service" }
 sluice-test-server = { path = "crates/sluice-test-server" }
 sluice-update = { path = "crates/sluice-update" }
 sluice-volumes = { path = "crates/sluice-volumes" }
+zip = { version = "9.10", default-features = false }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

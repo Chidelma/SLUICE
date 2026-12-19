@@ -1,6 +1,7 @@
 import { KindUtils } from '/shared/utils/KindUtils.js'
 import { PreviewUtils } from '/shared/utils/PreviewUtils.js'
 import { SizeUtils } from '/shared/utils/SizeUtils.js'
+import { UploadUtils } from '/shared/utils/UploadUtils.js'
 
 export class ItemUtils {
   /**
@@ -171,7 +172,8 @@ export class ItemUtils {
       preview,
       thumbnail: PreviewUtils.hasThumbnail(preview, item.size_bytes),
       fileUrl: PreviewUtils.fileUrl(drive, path),
-      downloadUrl: PreviewUtils.downloadUrl(drive, path),
+      downloadUrl: PreviewUtils.downloadUrl(drive, path, folder),
+      dropZone: UploadUtils.zoneOf(drive, [parent, path][Number(folder)]),
       selected: false,
       folder,
       kindText: kind.text,

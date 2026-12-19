@@ -54,10 +54,21 @@ export class PreviewUtils {
   /**
    * @param {string} drive
    * @param {string} path
+   * @param {boolean} folder
    * @returns {string}
    */
-  static downloadUrl(drive, path) {
-    return `${PreviewUtils.fileUrl(drive, path)}&download=true`
+  static downloadUrl(drive, path, folder) {
+    const addresses = [`${PreviewUtils.fileUrl(drive, path)}&download=true`, PreviewUtils.zipUrl(drive, path)]
+    return addresses[Number(folder)]
+  }
+
+  /**
+   * @param {string} drive
+   * @param {string} path
+   * @returns {string}
+   */
+  static zipUrl(drive, path) {
+    return `/api/drives/${encodeURIComponent(drive)}/zip?path=${encodeURIComponent(path)}`
   }
 
   /** @returns {number} */

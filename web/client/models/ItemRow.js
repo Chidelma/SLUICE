@@ -11,6 +11,7 @@
  * @property {boolean} thumbnail
  * @property {string} fileUrl
  * @property {string} downloadUrl
+ * @property {string} dropZone
  * @property {number} sizeBytes
  * @property {number} modifiedSeconds
  * @property {string} sizeText
